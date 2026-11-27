@@ -847,6 +847,7 @@ function formatTime(ms) {
 
 ;
 const features = {
+  control: {name:'Docq 控制台', subtitle:'多尺度时序、连续采集与异常回溯', href:'./Docq-Control.html', glyph:'◈'},
   flir: {name:'FLIR 相机', subtitle:'本地相机与回放', href:'./FLIR-Camera.html', glyph:'▣'},
   sequence: {name:'时序编排', subtitle:'实验阶段与通道时序', href:'./Sequence-Studio.html', glyph:'▤'},
   debug: {name:'连续调试', subtitle:'Shot 趋势与虚拟成像', href:'./Debug-Studio.html', glyph:'▦'},
@@ -963,7 +964,7 @@ window.addEventListener('storage',e=>{if(!e.key||e.key.startsWith('atom-hub.'))r
 renderHome();
 </script></head><body>
 <header><div class="brand"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+PHJlY3Qgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4IiByeD0iMTIiIGZpbGw9IiMxNzI4MjMiLz48ZyBmaWxsPSJub25lIiBzdHJva2U9IiM4YWUzYmYiIHN0cm9rZS13aWR0aD0iMi4yIj48ZWxsaXBzZSBjeD0iMjQiIGN5PSIyNCIgcng9IjE3IiByeT0iNyIgdHJhbnNmb3JtPSJyb3RhdGUoLTQ1IDI0IDI0KSIvPjxlbGxpcHNlIGN4PSIyNCIgY3k9IjI0IiByeD0iMTciIHJ5PSI3IiB0cmFuc2Zvcm09InJvdGF0ZSg0NSAyNCAyNCkiLz48L2c+PGNpcmNsZSBjeD0iMjQiIGN5PSIyNCIgcj0iMyIgZmlsbD0iIzhhZTNiZiIvPjwvc3ZnPgo=" alt=""> Atom Studio</div><span>冷原子实验平台</span><label>本地账号 <select id="profile" aria-label="切换本地账号"></select></label></header>
-<main><div class="heading"><h1>实验总览</h1><a href="./Workspace.html">打开联合工作区 ↗</a></div><div class="columns">
+<main><div class="heading"><h1>实验总览</h1><a href="./Docq-Control.html">打开 Docq 控制台</a><a href="./Workspace.html">联合工作区</a></div><div class="columns">
 <section><h2><i></i>当前专注</h2><article id="focus"></article></section>
 <section><h2>功能目录</h2><p>拖动排序 · 点击进入</p><div id="catalog"></div></section>
 <section><h2>我的收藏</h2><p>当前账号的快捷入口</p><div id="pinned"></div></section>

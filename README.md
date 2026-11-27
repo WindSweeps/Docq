@@ -1,6 +1,16 @@
 # Docq · 冷原子实验工作台
 
-[打开实验总览](https://windsweeps.github.io/Docq/) · [进入联合工作区](https://windsweeps.github.io/Docq/workspace.html)
+[打开实验总览](https://windsweeps.github.io/Docq/) · [进入 Docq 控制台](https://windsweeps.github.io/Docq/control.html) · [进入联合工作区](https://windsweeps.github.io/Docq/workspace.html)
+
+## Docq 控制台
+
+在同一屏幕上编辑分段时序、编译排队并诊断连续 Shot。时序滚轮按游标位置缩放，Alt + 滚轮调整单个阶段，双击阶段头折叠。拖动边沿或用方向键按板卡时钟量化编辑。Shift 从子节点起点拖到父节点边沿可建立因果锚定。点击边沿打开原位参数编辑器。
+
+单发用 Space，连续采集过程中用 Ctrl/⌘ + Enter 将草稿校验并排到下一发，Esc 立即结束正在运行的采集。底部胶片可回放发次，按 [ / ] 逐发回溯。拖动发次到诊断舱的黄金基准槽可查看 Live − Ref，右键胶片也可设为基准。模拟故障和 Shot Logbook 位于诊断舱内。
+
+控制台在浏览器中运行虚拟板卡、PDH 与联锁信号、吸收成像及对应拟合。打开 `Docq-Control.html` 可离线使用控制台。每一发完整结束后，总览保存本地账号的 OD 图、原子数、峰值 OD、TOF 温度、锁频 RMS 和执行版本。
+
+浏览器验收使用 Playwright。安装开发依赖和 Chromium 后运行 `npm run test:control`。已安装 Edge 时可以设置 `DOCQ_BROWSER_CHANNEL=msedge` 使用 Edge。测试会启动本地静态服务，也可通过 `DOCQ_TEST_URL` 指向已有预览。
 
 **画布编排和时序运行使用虚拟实验环境。** 可拖动、可编辑，所有状态、参数联动、时序播放和虚拟成像均在浏览器内运行。默认载入 **⁸⁷Rb · MOT 装载与冷却** 示例，原子种类和实验名称可修改。
 

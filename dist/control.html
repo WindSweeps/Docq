@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#07090D">
+  <title>Docq · 冷原子实验控制台</title>
+  <link rel="icon" href="./favicon.svg">
+  <link rel="stylesheet" href="./tokens.css">
+  <link rel="stylesheet" href="./control.css">
+  <script type="module" src="./control.js"></script>
+</head>
+<body>
+<div id="app" class="docq-shell">
+  <header class="bus">
+    <a class="brand" href="./index.html"><img src="./favicon.svg" alt="">Docq</a>
+    <span class="env">虚拟实验</span>
+    <div class="cycle">
+      <svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="14"/><circle id="cycle-ring" cx="18" cy="18" r="14" pathLength="100"/></svg>
+      <div><strong id="cycle-time" class="num-tabular">—.—— s</strong><small id="cycle-state">就绪</small></div>
+    </div>
+    <div class="circuits" aria-label="模拟锁频与联锁">
+      <div class="circuit" id="pdh-circuit">
+        <svg viewBox="0 0 44 20" aria-hidden="true"><path d="M1 13h9m23 0h10"/><path class="contact" d="M10 13h23"/><circle cx="10" cy="13" r="2"/><circle cx="33" cy="13" r="2"/></svg>
+        <span>主激光 PDH <small class="circuit-status"></small></span><button class="ack" data-ack="pdh" hidden>确认知悉</button>
+      </div>
+      <div class="circuit" id="coil-circuit">
+        <svg viewBox="0 0 44 20" aria-hidden="true"><path d="M1 13h9m23 0h10"/><path class="contact" d="M10 13h23"/><circle cx="10" cy="13" r="2"/><circle cx="33" cy="13" r="2"/></svg>
+        <span>线圈联锁 <small class="circuit-status"></small></span><button class="ack" data-ack="coil" hidden>确认知悉</button>
+      </div>
+    </div>
+    <div class="bus-actions">
+      <button id="single" title="Space">单发</button><button id="run">连续采集</button><button id="abort" class="danger" title="Esc">停机</button>
+      <a class="button" href="./workspace.html">停靠面板</a>
+    </div>
+  </header>
+  <main class="docq-main-workspace">
+    <section class="timing pane" aria-label="多尺度时序">
+      <header class="pane-heading">
+        <div><h1>多尺度时序</h1><div class="subline num-tabular"><span id="epoch"></span><span id="cursor">t = —</span></div></div>
+        <div class="actions">
+          <label class="sr-only" for="species">原子种类</label><select id="species"><option value="Yb-171">¹⁷¹Yb</option><option value="Sr-88">⁸⁸Sr</option><option value="Rb-87">⁸⁷Rb</option></select>
+          <button id="zoom-out" aria-label="缩小时序">−</button><button id="zoom-in" aria-label="放大时序">+</button>
+          <button id="queue" class="accent">Queue Next Shot</button>
+        </div>
+      </header>
+      <div id="historical" class="historical" hidden><span id="historical-label"></span><button id="historical-overlay" aria-pressed="false">叠加时序</button><button id="go-live">返回实时</button></div>
+      <div id="timeline" class="timeline" tabindex="0" aria-label="时序画布">
+        <div id="tracks" class="tracks">
+          <div id="ruler" class="ruler"><div class="ruler-label"><strong>物理通道</strong><button id="all-details" aria-expanded="false">全部参数</button></div><div id="stages"></div></div>
+          <div id="rows"></div>
+          <canvas id="waves" aria-hidden="true"></canvas>
+          <svg id="tethers" aria-hidden="true"></svg>
+          <div id="handles"></div>
+          <div id="offset" class="num-tabular" hidden></div>
+        </div>
+      </div>
+      <form id="inspector" class="inspector" hidden></form>
+      <div class="legend"><span><i class="key live"></i>执行中</span><span><i class="key staged"></i>已排队</span><span><i class="key draft"></i>草稿</span><span><i class="key history"></i>历史快照</span><span class="legend-help">滚轮缩放 · Alt 调整单个阶段 · Shift 拖线绑定</span></div>
+    </section>
+    <div id="gutter" role="separator" aria-label="调整时序与诊断宽度" aria-orientation="vertical" tabindex="0"></div>
+    <section class="diagnostics pane" aria-label="连续采集诊断舱">
+      <header class="pane-heading">
+        <div><h2>连续采集诊断舱</h2><div class="subline num-tabular"><span id="shot-id">SHOT #----</span><span id="stream">就绪</span></div></div>
+        <button id="reference" title="拖入发次或选择当前发次为基准">◇ 黄金基准</button>
+      </header>
+      <div class="diagnostics-body">
+        <div class="metrics" id="metrics" aria-label="核心遥测"></div>
+        <div class="reserves"><div><span>原子数包络</span><div class="meter"><i></i><b id="atom-bar"></b></div></div><div><span>激光功率裕量</span><div class="meter"><i></i><b id="power-bar"></b></div></div></div>
+        <div class="image-toolbar">
+          <div id="image-modes" aria-label="成像分量"><button data-image="od">OD</button><button data-image="atom">Atom</button><button data-image="reference">Ref</button><button data-image="dark">Dark</button><button data-image="residual" disabled>Live − Ref</button></div>
+          <label class="sr-only" for="fit-law">拟合模型</label><select id="fit-law"><option value="gaussian">Gaussian</option><option value="bimodal">Bimodal</option></select>
+        </div>
+        <div class="tri-view">
+          <div id="image-viewport">
+            <canvas id="image" tabindex="0" aria-label="吸收成像，滚轮缩放，右键平移"></canvas>
+            <svg id="roi-layer" aria-hidden="true"></svg>
+            <span id="image-label"></span><span id="scale" class="num-tabular"></span>
+          </div>
+          <svg id="y-profile" class="profile" role="img" aria-label="纵向积分与拟合"></svg>
+          <svg id="x-profile" class="profile" role="img" aria-label="横向积分与拟合"></svg>
+          <div id="fit-stat" class="num-tabular"></div>
+        </div>
+        <div class="roi-toolbar"><button id="roi-mode">手动框选 ROI</button><button id="auto-roi">自动寻峰</button><button id="clear-pins">清除标记</button><span id="pin-coordinates" class="num-tabular"></span></div>
+        <details class="simulation"><summary>模拟信号与故障注入</summary><div class="actions"><button id="simulate-pdh">主激光失锁</button><button id="simulate-coil">联锁断开</button><button id="simulate-loss">下一发掉原子</button></div></details>
+        <details id="logbook"><summary>Shot Logbook <span id="log-count" class="num-tabular">0</span></summary><label for="log-search" class="sr-only">筛选日志</label><input type="search" id="log-search" placeholder="筛选发次、版本或异常"><ol id="log"></ol></details>
+      </div>
+    </section>
+  </main>
+  <section id="film-dock" class="film" aria-label="发次胶片流"><header><button id="film-toggle" aria-expanded="true">发次胶片</button><span id="film-count" class="num-tabular"></span><span class="film-hint">[ / ] 逐发回溯 · 拖到黄金基准</span></header><div id="shots"></div></section>
+  <footer class="footer num-tabular"><span>● 浏览器模拟</span><span>TTL 4 ns · AO/DDS 2 μs</span><span id="status" role="status"></span><span id="clock"></span></footer>
+  <div id="portal"><div id="notices" aria-live="polite"></div></div>
+</div>
+</body>
+</html>

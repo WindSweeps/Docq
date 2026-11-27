@@ -14,7 +14,8 @@ const pages = [
   {id:'debug',entry:'debug.html',styles:['styles.css','debug.css'],scripts:['hub-store.js','core.js','debug-model.js','debug.js'],output:'Debug-Studio.html'},
   {id:'pdh',entry:'pdh.html',styles:['styles.css','pdh.css'],scripts:['hub-store.js','pdh-model.js','pdh.js'],output:'PDH-Lab.html'},
   {id:'mot',entry:'mot.html',styles:['mot.css'],scripts:['hub-store.js','mot.js'],output:'Yb-MOT-3D.html'},
-  {id:'workspace',entry:'workspace.html',styles:['workspace.css'],scripts:['hub-store.js','workspace.js'],output:'Workspace.html'}
+  {id:'workspace',entry:'workspace.html',styles:['workspace.css'],scripts:['hub-store.js','workspace.js'],output:'Workspace.html'},
+  {id:'control',entry:'control.html',styles:['tokens.css','control.css'],scripts:['hub-store.js','control-model.js','control-imaging.js','control-timing.js','control-diagnostics.js','control.js'],output:'Docq-Control.html'}
 ];
 const embeddedPages = {};
 for (const page of pages) {
@@ -23,7 +24,7 @@ for (const page of pages) {
     const css = await read(name);
     html = html.replace('<link rel="stylesheet" href="./'+name+'">',() => '<style>'+css+'</style>');
   }
-  const sources = await Promise.all([...sharedScripts,...page.scripts].map(read));
+  const sources = await Promise.all([...(page.id==='control'?[]:sharedScripts),...page.scripts].map(read));
   const code = sources.map(source => source.replace(/^export /gm,'').replace(/^import .* from ['"]\.\/[^'"]+['"];\r?\n/gm,'')).join('\n;\n');
   html = html.replace(/<script type="module" src="[^"]+"><\/script>/,() => '<script type="module">'+code.replace(/<\/script/gi,'<\\/script')+'</script>');
   html = html.replaceAll('./favicon.svg',icon);
@@ -36,6 +37,6 @@ for (const page of pages) {
     html = html.replace('</body>',() => '<script type="application/json" id="'+id+'">'+json+'</script></body>');
   }
   if (page.id !== 'workspace') embeddedPages[page.id] = html;
-  await writeFile(path.join(root,page.output),html,'utf8');
+  await writeFile(path.join(root,page.output),page.id==='control'?html.replaceAll('\r\n','\n'):html,'utf8');
   console.log(page.output);
 }
