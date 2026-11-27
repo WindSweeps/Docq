@@ -31,6 +31,55 @@ try {
   const sampleTime=async()=>page.locator('#cursor').textContent();
   const circuit=page.locator('#pdh-circuit');
 
+  await check('窄视口拖动脉冲不改变画布视口或弹出输入框',async()=>{
+    await page.setViewportSize({width:930,height:680});
+    const timeline=page.locator('#timeline');
+    await rowFor('probe').scrollIntoViewIfNeeded();
+    await probe.waitFor();
+    const geometry=()=>timeline.evaluate(node=>({
+      scrollTop:node.scrollTop,scrollLeft:node.scrollLeft,width:node.clientWidth,height:node.clientHeight,
+      ruler:node.querySelector('.stage').getBoundingClientRect().left
+    }));
+    const before=await geometry();
+    const box=await probe.boundingBox();
+    await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
+    await page.mouse.down();
+    await page.mouse.move(box.x+box.width/2+5,box.y+box.height/2,{steps:5});
+    await page.mouse.up();
+    await page.locator('#queue:not([disabled])').waitFor();
+    await wait(280);
+    assert.deepEqual(await geometry(),before);
+    assert.equal(await page.locator('#inspector').isVisible(),false);
+  });
+
+  await page.setViewportSize({width:1512,height:950});
+  await page.reload();
+
+  await check('数字框拒绝指数、非数字和不对齐的硬件时间',async()=>{
+    await rowFor('probe').scrollIntoViewIfNeeded();
+    await probe.click();
+    const form=page.locator('#inspector'), duration=form.locator('[name="duration"]');
+    const submit=form.getByRole('button',{name:'更新草稿'});
+    for (const badValue of ['1e1','—','0.003','-2','']) {
+      await duration.fill(badValue);
+      await submit.click();
+      assert.equal(await duration.inputValue(),badValue);
+      assert.equal(await duration.getAttribute('aria-invalid'),'true');
+      assert.equal(await page.locator('#queue').isDisabled(),true);
+    }
+    await duration.fill('20.004');
+    await submit.click();
+    assert.equal(await duration.inputValue(),'20.004');
+    assert.equal(await page.locator('#queue').isEnabled(),true);
+    await page.locator('.handle[data-node="probe"][data-edge="end"][title$="3433028.004 μs"]').waitFor();
+    await duration.fill('1e1');
+    await page.keyboard.press('Control+Enter');
+    assert.equal(await page.locator('#epoch').getAttribute('data-staged'),'');
+    assert.equal(await duration.inputValue(),'1e1');
+  });
+
+  await page.reload();
+
   await check('32 通道抽屉在 90 ms 折返',async()=>{
     const result=await page.evaluate(async()=>{
       const toggle=document.querySelector('#all-details');

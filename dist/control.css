@@ -39,7 +39,8 @@ h1,h2{font-size:16px;font-weight:650;line-height:1.2}
 .actions{gap:5px}
 #gutter{background:linear-gradient(90deg,var(--bg-void) 2px,#3a465b 2px,#3a465b 3px,var(--bg-void) 3px);cursor:col-resize;touch-action:none}
 #gutter:hover,#gutter:focus-visible{background:#38566a}
-.timeline{flex:1;overflow:auto;position:relative;scrollbar-color:#354454 var(--bg-void);--channel-w:220px;--ruler-h:56px}
+#timing-frame{flex:1;min-height:0;position:relative;isolation:isolate;--channel-w:220px;--ruler-h:56px}
+.timeline{position:absolute;inset:0;overflow:auto;overflow-anchor:none;scrollbar-gutter:stable;scrollbar-color:#354454 var(--bg-void)}
 .tracks{position:relative;isolation:isolate;min-height:100%;--time-width:600px;width:calc(var(--channel-w) + var(--time-width))}
 .ruler{position:sticky;top:0;z-index:21;display:flex;height:var(--ruler-h);background:var(--bg-void)}
 .ruler-label,.channel-label,.group strong{position:sticky;left:0;width:var(--channel-w);flex:0 0 var(--channel-w);z-index:20;border-right:1px solid #344255;background:var(--bg-track-odd)}
@@ -78,17 +79,20 @@ h1,h2{font-size:16px;font-weight:650;line-height:1.2}
 .detail-grid span{opacity:0;transition:opacity var(--dur-short) var(--ease-hud);transition-delay:var(--delay)}
 .detail-grid button{grid-column:1/-1;justify-self:start;font-size:11px;padding:2px 5px}
 .channel-detail.open span{opacity:1}
-#waves,#tethers,#handles{position:absolute;top:0;left:var(--channel-w);pointer-events:none}
-#waves{z-index:0}#tethers{z-index:10;overflow:visible}#handles{z-index:30}
+#wave-overlay{position:absolute;top:var(--ruler-h);left:var(--channel-w);overflow:clip;pointer-events:none;z-index:1}
+#waves,#tethers,#handles{position:absolute;inset:0;pointer-events:none}
+#waves{z-index:0}#tethers{z-index:10;overflow:hidden}#handles{z-index:30}
 .handle{position:absolute;left:0;top:0;pointer-events:auto;width:8px;height:24px;padding:0;border:0;background:transparent;cursor:ew-resize;touch-action:none}
 .handle.curve{width:12px;height:12px;border-radius:50%;background:var(--bg-elevated);border:1px solid var(--channel-color);cursor:ns-resize}
 .handle:hover,.handle:focus-visible,.handle.active{background-color:#ffffff45;z-index:1}
 #tethers path{fill:none;stroke:#62ead6;stroke-width:1.4;opacity:.85;filter:drop-shadow(0 0 2px #41bdb9)}
 #offset{position:absolute;top:0;left:0;z-index:40;pointer-events:none;background:var(--bg-elevated);border:1px solid var(--border-focus);border-radius:5px;padding:3px 6px;font-size:11px;white-space:nowrap}
 .historical{display:flex;gap:6px;align-items:center;padding:5px 8px;background:#3b2d18;color:#fbe0a4;font-size:12px}.historical span{flex:1}
-.inspector{display:flex;flex-wrap:wrap;align-items:end;gap:6px;padding:7px 8px;border-top:1px solid var(--border-hairline);background:#1A2130}
+.inspector{display:flex;flex:none;align-items:end;gap:6px;padding:7px 8px;border-top:1px solid var(--border-hairline);background:#1A2130;overflow-x:auto;scrollbar-width:thin}
+.inspector>b{flex:none;max-width:132px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;align-self:center}
 .inspector label{display:grid;gap:3px;font-size:10px;color:var(--text-secondary)}
-.inspector input{width:98px}.inspector input,.inspector select,.inspector button{font-size:12px}
+.inspector input{width:112px}.inspector input,.inspector select,.inspector button{font-size:12px}
+.inspector [aria-invalid="true"]{border-color:var(--state-fault-open)}
 .legend{display:flex;align-items:center;gap:10px;padding:7px 9px;border-top:1px solid var(--border-hairline);font-size:11px;color:var(--text-secondary);white-space:nowrap;overflow:auto}
 .key{display:inline-block;width:14px;border-top:2px solid currentColor;margin-right:4px;vertical-align:middle}.key.live{color:var(--state-live-hw)}.key.staged{color:var(--state-staged)}.key.draft{color:var(--state-draft);border-top-style:dashed}.key.history{color:var(--ch-rf-violet);border-top-style:dotted}
 .legend-help{margin-left:auto}
@@ -137,7 +141,7 @@ h1,h2{font-size:16px;font-weight:650;line-height:1.2}
 @media(max-width:965px){
   .docq-main-workspace{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,var(--top-pane-fr,46fr)) 6px minmax(0,var(--bottom-pane-fr,54fr))}
   #gutter{cursor:row-resize;background:linear-gradient(var(--bg-void) 2px,#3a465b 2px,#3a465b 3px,var(--bg-void) 3px)}
-  .timeline{--channel-w: min(220px,44vw)}
+  #timing-frame{--channel-w: min(220px,44vw)}
   .circuits{gap:8px}
   .image-toolbar{order:-2}.tri-view{order:-1}
 }

@@ -84,7 +84,8 @@ h1,h2{font-size:16px;font-weight:650;line-height:1.2}
 .actions{gap:5px}
 #gutter{background:linear-gradient(90deg,var(--bg-void) 2px,#3a465b 2px,#3a465b 3px,var(--bg-void) 3px);cursor:col-resize;touch-action:none}
 #gutter:hover,#gutter:focus-visible{background:#38566a}
-.timeline{flex:1;overflow:auto;position:relative;scrollbar-color:#354454 var(--bg-void);--channel-w:220px;--ruler-h:56px}
+#timing-frame{flex:1;min-height:0;position:relative;isolation:isolate;--channel-w:220px;--ruler-h:56px}
+.timeline{position:absolute;inset:0;overflow:auto;overflow-anchor:none;scrollbar-gutter:stable;scrollbar-color:#354454 var(--bg-void)}
 .tracks{position:relative;isolation:isolate;min-height:100%;--time-width:600px;width:calc(var(--channel-w) + var(--time-width))}
 .ruler{position:sticky;top:0;z-index:21;display:flex;height:var(--ruler-h);background:var(--bg-void)}
 .ruler-label,.channel-label,.group strong{position:sticky;left:0;width:var(--channel-w);flex:0 0 var(--channel-w);z-index:20;border-right:1px solid #344255;background:var(--bg-track-odd)}
@@ -123,17 +124,20 @@ h1,h2{font-size:16px;font-weight:650;line-height:1.2}
 .detail-grid span{opacity:0;transition:opacity var(--dur-short) var(--ease-hud);transition-delay:var(--delay)}
 .detail-grid button{grid-column:1/-1;justify-self:start;font-size:11px;padding:2px 5px}
 .channel-detail.open span{opacity:1}
-#waves,#tethers,#handles{position:absolute;top:0;left:var(--channel-w);pointer-events:none}
-#waves{z-index:0}#tethers{z-index:10;overflow:visible}#handles{z-index:30}
+#wave-overlay{position:absolute;top:var(--ruler-h);left:var(--channel-w);overflow:clip;pointer-events:none;z-index:1}
+#waves,#tethers,#handles{position:absolute;inset:0;pointer-events:none}
+#waves{z-index:0}#tethers{z-index:10;overflow:hidden}#handles{z-index:30}
 .handle{position:absolute;left:0;top:0;pointer-events:auto;width:8px;height:24px;padding:0;border:0;background:transparent;cursor:ew-resize;touch-action:none}
 .handle.curve{width:12px;height:12px;border-radius:50%;background:var(--bg-elevated);border:1px solid var(--channel-color);cursor:ns-resize}
 .handle:hover,.handle:focus-visible,.handle.active{background-color:#ffffff45;z-index:1}
 #tethers path{fill:none;stroke:#62ead6;stroke-width:1.4;opacity:.85;filter:drop-shadow(0 0 2px #41bdb9)}
 #offset{position:absolute;top:0;left:0;z-index:40;pointer-events:none;background:var(--bg-elevated);border:1px solid var(--border-focus);border-radius:5px;padding:3px 6px;font-size:11px;white-space:nowrap}
 .historical{display:flex;gap:6px;align-items:center;padding:5px 8px;background:#3b2d18;color:#fbe0a4;font-size:12px}.historical span{flex:1}
-.inspector{display:flex;flex-wrap:wrap;align-items:end;gap:6px;padding:7px 8px;border-top:1px solid var(--border-hairline);background:#1A2130}
+.inspector{display:flex;flex:none;align-items:end;gap:6px;padding:7px 8px;border-top:1px solid var(--border-hairline);background:#1A2130;overflow-x:auto;scrollbar-width:thin}
+.inspector>b{flex:none;max-width:132px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;align-self:center}
 .inspector label{display:grid;gap:3px;font-size:10px;color:var(--text-secondary)}
-.inspector input{width:98px}.inspector input,.inspector select,.inspector button{font-size:12px}
+.inspector input{width:112px}.inspector input,.inspector select,.inspector button{font-size:12px}
+.inspector [aria-invalid="true"]{border-color:var(--state-fault-open)}
 .legend{display:flex;align-items:center;gap:10px;padding:7px 9px;border-top:1px solid var(--border-hairline);font-size:11px;color:var(--text-secondary);white-space:nowrap;overflow:auto}
 .key{display:inline-block;width:14px;border-top:2px solid currentColor;margin-right:4px;vertical-align:middle}.key.live{color:var(--state-live-hw)}.key.staged{color:var(--state-staged)}.key.draft{color:var(--state-draft);border-top-style:dashed}.key.history{color:var(--ch-rf-violet);border-top-style:dotted}
 .legend-help{margin-left:auto}
@@ -182,7 +186,7 @@ h1,h2{font-size:16px;font-weight:650;line-height:1.2}
 @media(max-width:965px){
   .docq-main-workspace{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,var(--top-pane-fr,46fr)) 6px minmax(0,var(--bottom-pane-fr,54fr))}
   #gutter{cursor:row-resize;background:linear-gradient(var(--bg-void) 2px,#3a465b 2px,#3a465b 3px,var(--bg-void) 3px)}
-  .timeline{--channel-w: min(220px,44vw)}
+  #timing-frame{--channel-w: min(220px,44vw)}
   .circuits{gap:8px}
   .image-toolbar{order:-2}.tri-view{order:-1}
 }
@@ -343,8 +347,14 @@ function resolveSequence(sequence) {
     if (!node) throw new Error('找不到因果锚点 ' + id);
     const channel = channels[node.channelId];
     if (!channel) throw new Error('未知物理通道');
+    const stage = stageById.get(node.stageId);
+    if (!stage || !Number.isFinite(node.offsetUs) || !Number.isFinite(node.durationUs) ||
+        node.durationUs<channel.tick || (node.anchor &&
+        (!Number.isFinite(node.anchor.offsetUs) || !['START','END'].includes(node.anchor.referenceEdge)))) {
+      throw new Error(id + ' 的时序参数类型或时钟步长无效');
+    }
     visiting.add(id);
-    let start = stageById.get(node.stageId).tStartUs + node.offsetUs;
+    let start = stage.tStartUs + node.offsetUs;
     if (node.anchor) {
       const parent = resolve(node.anchor.parentNodeId);
       const edge = parent.resolvedStartUs + (node.anchor.referenceEdge === 'END' ? parent.durationUs : 0);
@@ -353,7 +363,7 @@ function resolveSequence(sequence) {
     const resolvedStartUs = snapTime(start,channel.tick);
     const durationUs = snapTime(node.durationUs,channel.tick);
     const validValues = [node.vStart,node.vEnd].every(value => Number.isFinite(value) && value >= channel.min && value <= channel.max && (channel.kind !== 'TTL' || Number.isInteger(value)));
-    if (!Number.isFinite(resolvedStartUs) || !Number.isFinite(durationUs) || durationUs < channel.tick || resolvedStartUs < 0 || stamp(resolvedStartUs + durationUs) > total)
+    if (!Number.isFinite(resolvedStartUs) || !Number.isFinite(durationUs) || start < 0 || resolvedStartUs < 0 || stamp(resolvedStartUs + durationUs) > total)
       throw new Error(id + ' 的边沿超出序列范围或板卡时钟精度');
     if (!validValues || !rampLaws.includes(node.law) || (channel.kind === 'TTL' && node.law !== 'STEP') ||
       (node.law === 'EXPONENTIAL' && !(node.tauUs > 0 && Number.isFinite(node.tauUs))) ||
@@ -654,13 +664,33 @@ const svgNS = 'http://www.w3.org/2000/svg';
 const cssColor = name => getComputedStyle(document.documentElement).getPropertyValue('--'+name).trim();
 const displayTime = time => time.toFixed(3) + ' μs';
 
+function decimalValue(input, {label,min,max,tick}, previous) {
+  const text=input.value.trim();
+  const value=Number(text);
+  if (!/^-?(?:\d+(?:\.\d+)?|\.\d+)$/.test(text) || !Number.isFinite(value)) {
+    throw new Error(label+'须填写十进制数字');
+  }
+  if (value<min || value>max) throw new Error(label+'须在 '+min+' 到 '+max+' 之间');
+  if (tick && value!==previous) {
+    const fraction=(text.split('.')[1]??'').replace(/0+$/,'');
+    const nanos=Math.round(value*1000);
+    if (fraction.length>3 || nanos%Math.round(tick*1000)!==0) {
+      throw new Error(label+'须对齐 '+durationLabel(tick,0)+' 时钟步长');
+    }
+  }
+  return value;
+}
+
 function mountTiming({state,changed,status,reduceMotion}) {
   const id = name => document.getElementById(name);
+  const view=id('timing-frame'), overlay=id('wave-overlay');
   const timeline=id('timeline'), tracks=id('tracks'), rows=id('rows'), stages=id('stages'), waves=id('waves');
   const handles=id('handles'), tethers=id('tethers'), inspector=id('inspector'), offset=id('offset');
   const original = state.draftWorkingCopy.stages;
   let viewStages=original.map(stage=>({...stage})), zoom=1, lens, labelWidth, drawFrame=0, interaction, hover, selected;
-  let nativeScroll=0, scrollBias=0, pointerX;
+  let nativeScroll=0, scrollBias=0, pointerX, lensWidth, editor;
+  const scrollX = () => timeline.scrollLeft+scrollBias;
+  const projectX = x => x-timeline.getBoundingClientRect().left-labelWidth+scrollX();
   const rowByChannel=new Map();
   const primaryPalette = {'Yb-171':'#38bdf8','Sr-88':'#63baff','Rb-87':'#d3809d'};
   const channelColor = channel => channel.color==='singlet-blue' ? primaryPalette[state.draftWorkingCopy.species] : cssColor('ch-'+channel.color);
@@ -783,18 +813,26 @@ function mountTiming({state,changed,status,reduceMotion}) {
   }
   function recalc() {
     const width=rightWidth();
+    lensWidth=width;
     lens=createStageLens(viewStages,width,zoom);
     tracks.style.setProperty('--time-width',lens.width+'px');
     ruler(lens);
     render();
   }
   function zoomAt(cursor,factor,local) {
-    const absolute=cursor+timeline.scrollLeft+scrollBias;
+    const absolute=cursor+scrollX();
     const stage=lens.atX(absolute);
     if (stage.collapsed) return;
     const anchor=lens.toTime(absolute);
-    if (local) viewStages=viewStages.map(item=>item.id===stage.id?{...item,visualWeight:clamp(item.visualWeight*factor,.14,20)}:item);
-    else zoom=clamp(zoom*factor,1,32);
+    if (local) {
+      const weight=clamp(stage.visualWeight*factor,.14,20);
+      if (weight===stage.visualWeight) return;
+      viewStages=viewStages.map(item=>item.id===stage.id?{...item,visualWeight:weight}:item);
+    } else {
+      const next=clamp(zoom*factor,1,32);
+      if (next===zoom) return;
+      zoom=next;
+    }
     recalc();
     const desired=lens.toX(anchor)-cursor;
     timeline.scrollLeft=desired;
@@ -898,24 +936,21 @@ function mountTiming({state,changed,status,reduceMotion}) {
           button.onpointerdown=event=>grab(event,node.id,edge);
           button.onmouseenter=()=>{hover=node.id;render();};
           button.onmouseleave=()=>{hover=null;render();};
-          button.onclick=()=>{if (!interaction) select(node.id);};
+          button.onclick=event=>{if (event.detail===0 && !interaction) select(node.id);};
           button.onkeydown=event=>keyMove(event,node.id,edge);
           handles.append(button);
         }
         const label=chLabel(node)+' '+({start:'起点',end:'终点',curve:'曲率'})[edge];
         button.setAttribute('aria-label',label);button.title=label+' · '+(edge==='curve'?durationLabel(node.tauUs??node.durationUs):displayTime(edge==='end'?node.resolvedStartUs+node.durationUs:node.resolvedStartUs));
         button.style.setProperty('--channel-color',channelColor(channels[node.channelId]));
-        button.style.transform='translate3d('+(x-scrollBias-(edge==='curve'?6:4))+'px,'+(centerY-(edge==='curve'?6:12))+'px,0)';
+        button.style.transform='translate3d('+(x-x0-(edge==='curve'?6:4))+'px,'+(centerY-y0-(edge==='curve'?6:12))+'px,0)';
       }
     }
     for (const button of handles.children) button.classList.toggle('active',interaction?.button===button);
     for (const button of [...handles.children]) if (!desired.has(button.dataset.key) && interaction?.button!==button) button.remove();
-    handles.style.width=lens.width+'px';handles.style.height=tracks.scrollHeight+'px';
-    handles.style.clipPath='inset('+y0+'px '+Math.max(0,lens.width-timeline.scrollLeft-width)+'px '+Math.max(0,tracks.scrollHeight-y0-height)+'px '+timeline.scrollLeft+'px)';
   }
   function drawTethers(layout,x0,y0,width,height) {
-    tethers.style.transform='translate('+timeline.scrollLeft+'px,'+y0+'px)';
-    tethers.setAttribute('width',width);tethers.setAttribute('height',height);tethers.style.overflow='hidden';
+    tethers.setAttribute('width',width);tethers.setAttribute('height',height);
     const nodes=state.draftWorkingCopy.nodes, active=interaction?.id??hover??selected;
     const connected=new Set(active?[active]:[]);
     for (let i=0;i<Object.keys(nodes).length;i++) {
@@ -941,9 +976,9 @@ function mountTiming({state,changed,status,reduceMotion}) {
   function paint() {
     drawFrame=0;
     if (!lens) return;
-    const x0=timeline.scrollLeft+scrollBias, y0=timeline.scrollTop+56, width=rightWidth(), height=Math.max(0,timeline.clientHeight-56);
+    const x0=scrollX(), y0=timeline.scrollTop+56, width=lensWidth, height=Math.max(0,timeline.clientHeight-56);
+    overlay.style.width=width+'px';overlay.style.height=height+'px';
     if (!height) return;
-    waves.style.transform='translate('+timeline.scrollLeft+'px,'+y0+'px)';
     const ctx=clearAndSize(waves,width,height), layout=rowLayout();
     ctx.translate(-x0,-y0);
     const rowColors=['#0f141d','#121824'];
@@ -993,35 +1028,103 @@ function mountTiming({state,changed,status,reduceMotion}) {
       state.draftWorkingCopy=editNode(sequence,nodeId,node);changed('draft');select(nodeId);
     } catch (error) {status(error.message);}
   }
-  function select(nodeId) {
-    selected=nodeId;
-    const node=state.draftWorkingCopy.nodes[nodeId], channel=channels[node.channelId];
-    inspector.hidden=false;
-    inspector.innerHTML='<b></b><label>起点 μs<input type="number" name="start" required></label><label>持续 μs<input type="number" name="duration" required></label>'+
-      (channel.kind==='TTL'?'':'<label>起值 '+channel.unit+'<input type="number" name="from" step="any" required></label><label>终值 '+channel.unit+'<input type="number" name="to" step="any" required></label><label>曲线<select name="law"></select></label><label>采样 μs<input type="number" name="sample" step="any" required></label>')+
-      '<button type="submit">更新草稿</button><button type="button" name="close">关闭</button>';
-    inspector.querySelector('b').textContent=chLabel(node);
-    const fields=inspector.elements;
-    fields.start.value=node.resolvedStartUs;fields.duration.value=node.durationUs;
-    fields.start.step='any';fields.duration.step='any';
-    if (fields.law) {
-      for (const law of rampLaws) fields.law.add(new Option(({STEP:'Step',LINEAR:'Linear',EXPONENTIAL:'Exponential',MIN_JERK:'Minimum-Jerk'})[law],law));
-      fields.law.value=node.law;fields.from.value=node.vStart;fields.to.value=node.vEnd;fields.sample.value=node.dacSampleStepUs??channel.tick;
+  const fieldFormat=new Intl.NumberFormat('en-US',{useGrouping:false,maximumSignificantDigits:17});
+  const unsavedEditor = () => editor?.fields.some(field=>field.input.value!==field.baseline);
+  function closeInspector() {
+    inspector.hidden=true;editor=null;selected=null;render();
+  }
+  function syncEditor() {
+    if (!editor || unsavedEditor()) return;
+    const node=state.draftWorkingCopy.nodes[editor.nodeId];
+    for (const field of editor.fields) {
+      const value=node[field.key]??field.defaultValue;
+      const formatted=field.key==='law'?value:fieldFormat.format(value);
+      if (formatted!==field.baseline) field.input.value=formatted;
+      field.baseline=formatted;
     }
-    fields.close.onclick=()=>{inspector.hidden=true;selected=null;render();};
-    inspector.onsubmit=event=>{
-      event.preventDefault();
-      try {
-        const start=snapTime(fields.start.valueAsNumber,channel.tick);
-        const updates=shiftStart(node,start-node.resolvedStartUs);
-        updates.durationUs=fields.duration.valueAsNumber;
-        if (fields.law) Object.assign(updates,{law:fields.law.value,vStart:fields.from.valueAsNumber,vEnd:fields.to.valueAsNumber,dacSampleStepUs:fields.sample.valueAsNumber,tauUs:node.tauUs??updates.durationUs/3.2});
-        state.draftWorkingCopy=editNode(state.draftWorkingCopy,nodeId,updates);
-        changed('draft');select(nodeId);
-      } catch (error) {status(error.message);}
-    };
+  }
+  function select(nodeId) {
+    if (editor?.nodeId===nodeId) return;
+    if (unsavedEditor()) {status('请先更新或关闭当前脉冲参数');return;}
+    selected=nodeId;
+    const sequence=state.draftWorkingCopy;
+    const node=sequence.nodes[nodeId], channel=channels[node.channelId], total=sequenceDuration(sequence);
+    const specs=[
+      {key:'resolvedStartUs',name:'start',label:'起点',unit:'μs',min:0,max:total-channel.tick,tick:channel.tick},
+      {key:'durationUs',name:'duration',label:'持续时间',unit:'μs',min:channel.tick,max:total,tick:channel.tick}
+    ];
+    if (channel.kind!=='TTL') specs.push(
+      {key:'vStart',name:'from',label:'起值',unit:channel.unit,min:channel.min,max:channel.max},
+      {key:'vEnd',name:'to',label:'终值',unit:channel.unit,min:channel.min,max:channel.max},
+      {key:'law',name:'law',label:'曲线'},
+      {key:'dacSampleStepUs',name:'sample',label:'采样间隔',unit:'μs',min:channel.tick,max:total,tick:channel.tick,defaultValue:channel.tick}
+    );
+    const heading=document.createElement('b');
+    heading.textContent=chLabel(node);heading.title=chLabel(node);
+    const fields=specs.map(spec=>{
+      const label=document.createElement('label');
+      const input=document.createElement(spec.key==='law'?'select':'input');
+      input.name=spec.name;
+      if (input instanceof HTMLSelectElement) {
+        for (const law of rampLaws) input.add(new Option(({STEP:'Step',LINEAR:'Linear',EXPONENTIAL:'Exponential',MIN_JERK:'Minimum-Jerk'})[law],law));
+      } else {
+        input.type='text';input.inputMode='decimal';input.autocomplete='off';input.spellcheck=false;
+        input.required=true;input.className='num-tabular';
+        input.title=spec.min+' 到 '+spec.max+' '+spec.unit+(spec.tick?'，步长 '+durationLabel(spec.tick,0):'');
+        input.setAttribute('aria-describedby','status');
+      }
+      label.append(spec.label+(spec.unit?' '+spec.unit:''),input);
+      input.oninput=()=>{
+        if (input.hasAttribute('aria-invalid')) {input.removeAttribute('aria-invalid');status('');}
+      };
+      return {...spec,labelElement:label,input,baseline:''};
+    });
+    const submit=document.createElement('button'),close=document.createElement('button');
+    submit.type='submit';submit.textContent='更新草稿';
+    close.type='button';close.textContent='关闭';close.onclick=closeInspector;
+    inspector.replaceChildren(heading,...fields.map(field=>field.labelElement),submit,close);
+    editor={nodeId,fields};
+    for (const field of fields) field.baseline=field.input.value;
+    syncEditor();
+    inspector.hidden=false;
     render();
   }
+  function commitInspector() {
+    if (!unsavedEditor()) return true;
+    const {nodeId,fields}=editor, sequence=state.draftWorkingCopy;
+    const node=sequence.nodes[nodeId], values={};
+    const invalid=(field,message)=>{
+      field.input.setAttribute('aria-invalid','true');
+      field.input.focus({preventScroll:true});status(message);return false;
+    };
+    for (const field of fields) {
+      const {key,input,baseline}=field;
+      const previous=node[key]??field.defaultValue;
+      try {
+        input.removeAttribute('aria-invalid');
+        if (input.value===baseline) values[key]=previous;
+        else if (key==='law') {
+          if (!rampLaws.includes(input.value)) throw new Error('请选择有效的曲线类型');
+          values[key]=input.value;
+        } else values[key]=decimalValue(input,field,previous);
+      } catch (error) {
+        return invalid(field,error.message);
+      }
+    }
+    try {
+      const {resolvedStartUs,...updates}=values;
+      if (stamp(resolvedStartUs+updates.durationUs)>sequenceDuration(sequence)) {
+        return invalid(fields[updates.durationUs!==node.durationUs?1:0],'脉冲终点超出序列范围');
+      }
+      if (updates.law==='EXPONENTIAL') updates.tauUs=node.tauUs??updates.durationUs/3.2;
+      state.draftWorkingCopy=editNode(sequence,nodeId,{...updates,...shiftStart(node,resolvedStartUs-node.resolvedStartUs)});
+      for (const field of fields) field.baseline=field.input.value;
+      syncEditor();status('草稿已更新');changed('draft');return true;
+    } catch (error) {
+      status(error.message);return false;
+    }
+  }
+  inspector.onsubmit=event=>{event.preventDefault();commitInspector();};
   const shiftStart=(node,delta)=>node.anchor?{anchor:{...node.anchor,offsetUs:stamp(node.anchor.offsetUs+delta)}}:{offsetUs:stamp(node.offsetUs+delta)};
   function dragField(node,edge,target) {
     if (edge==='start') return shiftStart(node,target-node.resolvedStartUs);
@@ -1030,29 +1133,32 @@ function mountTiming({state,changed,status,reduceMotion}) {
   function keyMove(event,nodeId,edge) {
     if (!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key)) return;
     event.preventDefault();
+    if (unsavedEditor()) {status('请先更新或关闭当前脉冲参数');return;}
     const node=state.draftWorkingCopy.nodes[nodeId], step=channels[node.channelId].tick*(event.shiftKey?100:1), sign=['ArrowRight','ArrowUp'].includes(event.key)?1:-1;
     try {
       const updates=edge==='curve'?{law:'EXPONENTIAL',tauUs:Math.max(step,(node.tauUs??node.durationUs/3.2)*(1+sign*.1))}:dragField(node,edge,stamp(node.resolvedStartUs+(edge==='end'?node.durationUs:0)+step*sign));
-      state.draftWorkingCopy=editNode(state.draftWorkingCopy,nodeId,updates);changed('draft');select(nodeId);
+      state.draftWorkingCopy=editNode(state.draftWorkingCopy,nodeId,updates);syncEditor();changed('draft');
     } catch (error) {status(error.message);}
   }
   function grab(event,nodeId,edge) {
-    if (event.button!==0) return;
+    if (event.button!==0 || interaction) return;
     const button=event.currentTarget, original=state.draftWorkingCopy, node=original.nodes[nodeId], channel=channels[node.channelId];
+    if (unsavedEditor()) {status('请先更新或关闭当前脉冲参数');return;}
+    event.preventDefault();
+    button.focus({preventScroll:true});
     const bind=event.shiftKey&&edge==='start';
     interaction={id:nodeId,button,original,bind};
     button.setPointerCapture(event.pointerId);
-    const startX=event.clientX,startY=event.clientY;
+    const startX=event.clientX,startY=event.clientY,startTime=lens.toTime(projectX(startX));
     let moved=false;
     const move=e=>{
-      const base=tracks.getBoundingClientRect(), x=e.clientX-base.left-labelWidth+scrollBias,y=e.clientY-base.top;
+      const x=projectX(e.clientX),y=e.clientY-tracks.getBoundingClientRect().top;
       if (!moved && Math.hypot(e.clientX-startX,e.clientY-startY)<1) return;
       moved=true;
       if (bind) {interaction.position={x,y};render();return;}
       const stage=lens.atX(x);
       if (stage.collapsed) return;
-      const time0=lens.toTime(startX-base.left-labelWidth+scrollBias);
-      const time=snapTime(node.resolvedStartUs+(edge==='end'?node.durationUs:0)+lens.toTime(x)-time0,channel.tick);
+      const time=snapTime(node.resolvedStartUs+(edge==='end'?node.durationUs:0)+lens.toTime(x)-startTime,channel.tick);
       try {
         const update=edge==='curve'?{law:'EXPONENTIAL',tauUs:clamp((node.tauUs??node.durationUs/3.2)*Math.exp((startY-e.clientY)/24),channel.tick,node.durationUs*12)}:dragField(node,edge,time);
         if (edge!=='curve' && channel.kind!=='TTL' && Math.abs(startY-e.clientY)>2) {
@@ -1062,8 +1168,11 @@ function mountTiming({state,changed,status,reduceMotion}) {
         state.draftWorkingCopy=editNode(original,nodeId,update);
         const delta=stamp(time-(node.resolvedStartUs+(edge==='end'?node.durationUs:0)));
         offset.textContent=edge==='curve'?'τ '+durationLabel(update.tauUs):((delta>=0?'+':'')+durationLabel(delta,3)+' | t = '+displayTime(time));
-        offset.style.transform='translate3d('+Math.max(labelWidth,x-scrollBias+labelWidth-36)+'px,'+Math.max(timeline.scrollTop+57,y-30)+'px,0)';
-        offset.hidden=false;changed('preview');
+        offset.hidden=false;
+        const left=clamp(x-scrollX()-36,0,Math.max(0,lensWidth-offset.offsetWidth));
+        const top=Math.max(0,y-timeline.scrollTop-56-30);
+        offset.style.transform='translate3d('+left+'px,'+top+'px,0)';
+        changed('preview');
       } catch (error) {status(error.message);}
     };
     const finish=e=>{
@@ -1087,7 +1196,8 @@ function mountTiming({state,changed,status,reduceMotion}) {
         state.ghostTimer=setTimeout(()=>{state.ghost=null;render();},reduceMotion()?0:420);
       }
       interaction=null;offset.hidden=true;
-      if (e.type!=='pointercancel' && (!moved || selected===nodeId)) select(nodeId);
+      if (e.type!=='pointercancel' && !moved) select(nodeId);
+      if (moved) syncEditor();
       if (original!==state.draftWorkingCopy) changed('draft');else render();
     };
     button.addEventListener('pointermove',move);
@@ -1132,19 +1242,23 @@ function mountTiming({state,changed,status,reduceMotion}) {
     }
     render();
   },{passive:true});
-  timeline.addEventListener('wheel',event=>{
-    if (event.shiftKey || Math.abs(event.deltaX)>Math.abs(event.deltaY) || event.target.closest('.channel-label,.ruler-label,.group')) return;
+  view.addEventListener('wheel',event=>{
+    if (event.shiftKey || Math.abs(event.deltaX)>Math.abs(event.deltaY) || event.target.closest('.channel-label,.ruler-label,.group')) {
+      if (overlay.contains(event.target)) {event.preventDefault();timeline.scrollLeft+=event.deltaX||event.deltaY;}
+      return;
+    }
     // Chromium wheel events may round clientX to a CSS pixel while pointer events retain subpixels.
     const clientX=Math.abs(pointerX-event.clientX)<1?pointerX:event.clientX;
     const cursor=clientX-timeline.getBoundingClientRect().left-labelWidth;
     if (cursor<0) return;
     event.preventDefault();
+    if (interaction) return;
     zoomAt(cursor,Math.exp(-clamp(event.deltaY,-140,140)*.002),event.altKey);
   },{passive:false});
-  timeline.addEventListener('pointermove',event=>{
+  view.addEventListener('pointermove',event=>{
     pointerX=event.clientX;
-    const x=pointerX-timeline.getBoundingClientRect().left-labelWidth+timeline.scrollLeft+scrollBias;
-    if (x<timeline.scrollLeft+scrollBias || interaction) return;
+    const x=projectX(pointerX);
+    if (x<scrollX() || interaction) return;
     const time=lens.toTime(x), stage=lens.atX(x);
     id('cursor').textContent=stage.collapsed?stage.label+' · 已折叠':'t = '+displayTime(time);
     const node=state.draftWorkingCopy.nodes[hover];
@@ -1154,17 +1268,20 @@ function mountTiming({state,changed,status,reduceMotion}) {
       id('cursor').textContent+=' · '+slope.toFixed(3)+' '+channels[node.channelId].unit+'/ms';
     }
   });
-  timeline.addEventListener('pointerleave',()=>{pointerX=undefined;});
+  view.addEventListener('pointerleave',()=>{pointerX=undefined;});
   id('zoom-out').onclick=()=>zoomAt(rightWidth()*.5,1/1.4,false);
   id('zoom-in').onclick=()=>zoomAt(rightWidth()*.5,1.4,false);
-  new ResizeObserver(recalc).observe(timeline);
+  new ResizeObserver(()=>{
+    if (rightWidth()!==lensWidth) recalc();
+    else render();
+  }).observe(timeline);
   new ResizeObserver(render).observe(rows);
   recalc();
-  return {render,outputs,updatePalette,closeInspector:()=>{inspector.hidden=true;selected=null;render();},resetDraft:()=>{
+  return {render,outputs,updatePalette,closeInspector,commitInspector,hasInteraction:()=>Boolean(interaction),resetDraft:()=>{
     if (interaction) {
       interaction.button.dispatchEvent(new PointerEvent('pointercancel'));
     }
-    inspector.hidden=true;selected=null;hover=null;render();
+    hover=null;closeInspector();
   }};
 }
 
@@ -1716,6 +1833,8 @@ function refresh(reason,channelId) {
   }
 }
 function queue() {
+  if (timing.hasInteraction()) {status('请先结束脉冲拖拽');return;}
+  if (!timing.commitInspector()) return;
   if (!state.isDirty) return;
   try {
     const staged=state.queue(Date.now());
@@ -1982,17 +2101,21 @@ window.addEventListener('pageshow',event=>{if (event.persisted) frame=requestAni
         </div>
       </header>
       <div id="historical" class="historical" hidden><span id="historical-label"></span><button id="historical-overlay" aria-pressed="false">叠加时序</button><button id="go-live">返回实时</button></div>
-      <div id="timeline" class="timeline" tabindex="0" aria-label="时序画布">
-        <div id="tracks" class="tracks">
-          <div id="ruler" class="ruler"><div class="ruler-label"><strong>物理通道</strong><button id="all-details" aria-expanded="false">全部参数</button></div><div id="stages"></div></div>
-          <div id="rows"></div>
+      <div id="timing-frame">
+        <div id="timeline" class="timeline" tabindex="0" aria-label="时序画布">
+          <div id="tracks" class="tracks">
+            <div id="ruler" class="ruler"><div class="ruler-label"><strong>物理通道</strong><button id="all-details" aria-expanded="false">全部参数</button></div><div id="stages"></div></div>
+            <div id="rows"></div>
+          </div>
+        </div>
+        <div id="wave-overlay">
           <canvas id="waves" aria-hidden="true"></canvas>
           <svg id="tethers" aria-hidden="true"></svg>
           <div id="handles"></div>
           <div id="offset" class="num-tabular" hidden></div>
         </div>
       </div>
-      <form id="inspector" class="inspector" hidden></form>
+      <form id="inspector" class="inspector" novalidate hidden></form>
       <div class="legend"><span><i class="key live"></i>执行中</span><span><i class="key staged"></i>已排队</span><span><i class="key draft"></i>草稿</span><span><i class="key history"></i>历史快照</span><span class="legend-help">滚轮缩放 · Alt 调整单个阶段 · Shift 拖线绑定</span></div>
     </section>
     <div id="gutter" role="separator" aria-label="调整时序与诊断宽度" aria-orientation="vertical" tabindex="0"></div>
