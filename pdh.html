@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0d1215">
+  <meta name="description" content="Atom Studio PDH 锁频实验室：在浏览器中探索虚拟光路、鉴频信号与 PI 闭环控制。">
+  <title>PDH 锁频实验室 · Atom Studio</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./pdh.css">
+  <link rel="stylesheet" href="./dock.css">
+  <script type="module" src="./pdh.js"></script>
+</head>
+<body class="pdh-page">
+  <div id="pdh-app"></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <dialog id="pdh-modal"></dialog>
+  <input type="file" id="pdh-import" accept=".json" hidden>
+</body>
+</html>

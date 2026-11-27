@@ -1,0 +1,34 @@
+:root {color-scheme:dark;font:14px/1.5 "Segoe UI","Microsoft YaHei",sans-serif;color:#e0e9e5;background:#0d1518}
+* {box-sizing:border-box}
+.mot-page {margin:0;display:flex;flex-direction:column;height:100dvh;min-width:290px}
+.mot-header {display:flex;align-items:center;flex:none;gap:16px;min-height:54px;padding:8px 16px;border-bottom:1px solid #2c393d;background:#111a1d}
+.mot-brand,.mot-workspace-link {display:inline-flex;align-items:center;gap:8px;text-decoration:none;color:inherit}
+.mot-brand {font-weight:650;font-size:17px}
+.mot-header h1 {font-size:15px;font-weight:550;margin:0;padding-inline-start:16px;border-left:1px solid #3b4b50}
+.mot-workspace-link {color:#a3d8bb;font-size:13px;margin-left:auto}
+#mot-workspace {min-height:0;flex:1;padding:10px}
+.mot-surface,.mot-engine {width:100%;height:100%;border:0;display:block;background:#0b121b}
+.mot-engine[hidden] {display:none!important}
+#mot-engines {display:contents}
+#mot-engines>.mot-engine {position:fixed}
+.mot-page.dock-dragging .mot-engine {pointer-events:none}
+#mot-results {padding:16px 15px;max-width:900px;margin:0 auto;overflow-wrap:anywhere}
+#mot-results h2 {font-size:18px;line-height:1.4;margin:4px 0 6px}
+#mot-results h3 {color:#b6c9c0;margin:20px 0 6px;font-size:13px}
+#mot-results time,.mot-pending {color:#9fb2ab;font-size:12px}
+.mot-summary {margin:14px 0;display:flex;flex-wrap:wrap;gap:6px}
+.mot-summary span {color:#c7e8d7;border-left:2px solid #709e88;background:#1a2926;padding:4px 7px;font-size:13px}
+.mot-figure {margin:16px 0 0}
+.mot-figure figcaption {font-size:13px;color:#b6c9c0;margin-bottom:5px}
+.mot-figure img {display:block;width:100%;height:auto;border:1px solid #2e4041;border-radius:4px}
+.mot-conditions {font:12px/1.55 "Segoe UI","Microsoft YaHei",sans-serif;width:100%;border-collapse:collapse}
+.mot-conditions th,.mot-conditions td {text-align:left;vertical-align:top;padding:6px 4px;border-bottom:1px solid #273639;font-weight:400}
+.mot-conditions th {color:#a7bbb2;width:45%}
+@media(max-width:760px) {
+  .mot-page {height:auto;min-height:100dvh}
+  .mot-header {gap:8px;flex-wrap:wrap;padding:8px 10px}
+  .mot-header h1 {font-size:13px;padding-inline-start:8px}
+  .mot-workspace-link {font-size:12px}
+  #mot-workspace {padding:6px}
+  .dock-tree .mot-surface {height:78dvh;min-height:380px}
+}

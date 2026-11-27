@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#10191c">
+  <title>联合工作区 · Atom Studio</title>
+  <link rel="icon" href="./favicon.svg">
+  <link rel="stylesheet" href="./dock.css">
+  <link rel="stylesheet" href="./workspace.css">
+  <script type="module" src="./workspace.js"></script>
+</head>
+<body class="studio-workspace">
+  <header class="workspace-header">
+    <a href="./index.html" class="workspace-brand" title="返回实验总览"><img src="./favicon.svg" width="30" height="30" alt=""><b>Atom Studio</b></a>
+    <span class="workspace-heading">实验工作区</span>
+    <span class="workspace-environment"><i></i>虚拟实验室</span>
+    <a class="workspace-profile" href="./index.html" title="在总览中管理本地账号"><span aria-hidden="true">◎</span> <span id="workspace-profile"></span></a>
+  </header>
+  <main class="workspace-main">
+    <div class="workspace-toolbar">
+      <nav id="views" aria-label="工作区视图"></nav>
+      <div id="workspace-actions">
+        <button type="button" id="add-panel" aria-haspopup="dialog" aria-expanded="false"><span aria-hidden="true">＋</span> 添加面板</button>
+      </div>
+    </div>
+    <div id="surface" aria-label="可停靠实验面板"></div>
+  </main>
+  <footer class="workspace-status">
+    <span id="view-name"></span><span id="panel-count"></span>
+    <span class="dock-instructions">拖动标题到边缘分屏，放在中央合并标签</span>
+  </footer>
+  <p id="workspace-notice" role="status" aria-live="polite" hidden></p>
+  <div id="engines"></div>
+</body>
+</html>

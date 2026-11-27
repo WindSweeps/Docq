@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FLIR 相机 · Docq</title><link rel="stylesheet" href="./dock.css">
+<script type="module" src="./flir.js"></script></head>
+<body style="margin:0;background:#10191c;color:#dce9e5;font:14px system-ui">
+<header style="display:flex;align-items:center;gap:16px;padding:12px"><a style="color:inherit" href="./index.html">实验总览</a><strong>FLIR 相机</strong><div id="flir-layout"></div></header>
+<main id="flir-dock" style="height:calc(100dvh - 60px);padding:8px">
+<section id="flir-controls" style="padding:12px"><button id="flir-connect">连接本地相机运行时</button><p id="flir-status" role="status"></p>
+<div id="flir-live" hidden>
+  <fieldset><legend>全幅预览</legend><div id="flir-cameras"></div><button data-camera="view">预览所选相机</button> <button data-camera="closeView">关闭预览</button></fieldset>
+  <fieldset><legend>ROI 和连续记录</legend><p>在正在采集的相机画面上拖动选区。</p>
+  <button data-camera="open">打开所选采集相机</button> <button data-camera="capture">开始采集</button>
+  <button data-camera="curve">读取 60 秒曲线</button> <button data-camera="start">开始记录</button> <button data-camera="stop">停止记录</button>
+  <p><label>CSV 保存路径 <input id="flir-export-path" placeholder="完整本机路径"></label></p>
+  <button data-camera="saveRecord">导出记录</button> <button data-camera="saveCurve">导出短曲线</button>
+  </fieldset>
+</div>
+<details id="flir-advanced" hidden><summary>高级操作与相机参数</summary><form id="flir-command"><label>相机操作 <select id="flir-tool"></select></label><div id="flir-arguments"></div><button>执行</button></form></details></section>
+<section id="flir-output" style="padding:12px"><div id="flir-images"></div><canvas id="flir-curve" width="640" height="170" style="width:100%;max-width:640px;background:#0d1518" aria-label="最近 60 秒 ROI 强度曲线，单位 DN"></canvas><pre id="flir-data" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></section>
+</main>
+<dialog id="flir-warning"><form method="dialog"><h2>这份记录曾过曝</h2><p>饱和会影响 ROI 强度读数。可以保留这份带过曝标记的记录，或返回检查数据。</p><button value="cancel" autofocus>返回</button> <button value="save">继续保存</button></form></dialog>
+</body></html>

@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0d1215">
+  <meta name="description" content="Atom Studio 纯前端冷原子虚拟实验室：拖放实验模块、编排通道时序、调整参数并模拟运行。">
+  <title>Atom Studio · 冷原子实验工作台</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./dock.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <div id="app"></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <dialog id="modal"></dialog>
+  <input id="import-file" type="file" accept=".json,.atom" hidden>
+</body>
+</html>
