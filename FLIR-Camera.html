@@ -1,0 +1,995 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FLIR 相机 · Docq</title><style>.dock-root,.dock-floats,.dock-menu,.dock-preview,.dock-ghost,.dock-layout-button {
+  --dock-border:#334247; --dock-head:#192429; --dock-surface:#111a1e;
+  --dock-text:#dce9e5; --dock-muted:#9aacae; --dock-accent:#9ae0c1;
+  box-sizing:border-box;
+}
+.dock-root {display:flex;flex-direction:column;min-width:0;min-height:0;position:relative}
+.dock-tools {display:flex;justify-content:flex-end;margin:0 0 8px}
+.dock-tree,.dock-split {display:flex;min-width:0;min-height:0;flex:1 1 0;overflow:hidden}
+.dock-tree {flex-direction:column}
+.dock-row {flex-direction:row}
+.dock-column {flex-direction:column}
+.dock-tree>.dock-group,.dock-split>.dock-group,.dock-split>.dock-split {flex:1 1 0}
+.dock-group {position:relative;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;border:1px solid var(--dock-border);border-radius:7px;background:var(--dock-surface);color:var(--dock-text)}
+.dock-bar {flex:0 0 34px;display:flex;align-items:stretch;height:34px;min-width:0;overflow:hidden;border-bottom:1px solid var(--dock-border);background:var(--dock-head);user-select:none}
+.dock-tabs {display:flex;min-width:0;overflow-x:auto;scrollbar-width:thin}
+.dock-bar button,.dock-layout-button,.dock-menu button {position:static;transform:none;margin:0;box-sizing:border-box;cursor:pointer;color:var(--dock-text);font:inherit;letter-spacing:normal}
+.dock-bar .dock-tab {height:100%;display:flex;align-items:center;gap:6px;flex:none;padding:0 10px;background:transparent;border:0;border-radius:0;color:var(--dock-muted);font-size:12px;line-height:1.2;white-space:nowrap;cursor:grab;touch-action:none}
+.dock-tab::before {content:"";width:7px;height:12px;background:radial-gradient(circle,#74888a 1px,transparent 1.4px) left top / 4px 4px;opacity:.75}
+.dock-tabs .dock-tab[aria-selected=true] {color:var(--dock-text);background:#21312f;box-shadow:inset 0 -2px 0 var(--dock-accent);font-weight:650}
+.dock-grip {flex:1 1 10px;min-width:8px;cursor:grab;touch-action:none}
+.dock-bar .dock-more {flex:0 0 34px;align-self:center;height:26px;padding:0;margin-right:3px;background:transparent;border:0;border-radius:4px;color:#acbdbc;font:700 19px/20px system-ui}
+.dock-bar .dock-more:hover,.dock-menu .dock-menu-action:hover {background:#293c3e;color:white}
+.dock-body {position:relative;flex:1 1 0;min-height:0;min-width:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#3b5154 transparent}
+.dock-body[hidden],.dock-parking,.dock-ghost[hidden],.dock-preview[hidden] {display:none!important}
+.dock-divider {position:relative;flex:0 0 7px;z-index:1;touch-action:none;user-select:none}
+.dock-row>.dock-divider {cursor:col-resize}
+.dock-column>.dock-divider {cursor:row-resize}
+.dock-divider::after {content:"";position:absolute;background:#435658;border-radius:10px;opacity:.7}
+.dock-row>.dock-divider::after {left:calc(50% - 1px);top:calc(50% - 10px);width:2px;height:20px}
+.dock-column>.dock-divider::after {top:calc(50% - 1px);left:calc(50% - 10px);height:2px;width:20px}
+.dock-divider:hover::after,.dock-divider:focus-visible::after {background:var(--dock-accent);opacity:1}
+.dock-layout-button {display:inline-flex;align-items:center;justify-content:center;gap:7px;flex:none;height:32px;padding:0 10px;border:1px solid var(--dock-border);border-radius:5px;background:#182326;color:var(--dock-text);font-size:12px;white-space:nowrap}
+.dock-layout-button::before {content:"";width:13px;height:11px;border:1px solid currentColor;border-radius:2px;background:linear-gradient(90deg,transparent 38%,currentColor 39% 46%,transparent 47%),linear-gradient(currentColor,currentColor) right 45% / 53% 1px no-repeat;color:var(--dock-accent)}
+.dock-layout-button:hover {border-color:#75938b}
+.dock-menu {position:fixed;z-index:2147483001;width:224px;max-width:calc(100vw - 12px);max-height:calc(100dvh - 12px);overflow:auto;padding:7px;border:1px solid #4a605f;border-radius:8px;background:#182326;color:var(--dock-text);box-shadow:0 10px 36px #0008;font:13px/1.4 "Segoe UI","Microsoft YaHei",sans-serif}
+.dock-menu-heading,.dock-menu-caption {display:block;padding:5px 7px;color:var(--dock-muted);font-size:12px}
+.dock-menu .dock-menu-action {display:block;width:100%;border:0;background:transparent;border-radius:4px;padding:7px;text-align:left;font-size:13px;line-height:1.4}
+.dock-menu button.dock-check::before {content:"";display:inline-block;width:12px;height:12px;box-sizing:border-box;margin-right:8px;vertical-align:-1px;border:1px solid #708885;border-radius:2px}
+.dock-menu button.dock-check[aria-checked=true]::before {background:#a4e6c8;border-color:#a4e6c8;box-shadow:inset 0 0 0 2px #182326}
+.dock-menu-rule {margin:5px 1px;border:0;border-top:1px solid var(--dock-border)}
+.dock-target-select {width:100%;max-width:100%;height:30px;padding:3px 6px;border:1px solid var(--dock-border);border-radius:4px;background:#10191c;color:var(--dock-text)}
+.dock-choices {display:grid;grid-template-columns:1fr 1fr;gap:3px;margin-top:4px}
+.dock-choices .dock-menu-action {background:#213033;text-align:center}
+.dock-choices .dock-menu-action:last-child {grid-column:1/-1}
+.dock-preview,.dock-ghost {position:fixed;z-index:2147483000;pointer-events:none}
+.dock-preview {display:grid;place-items:center;border:2px solid #9ae0c1;background:#66c7a22e;border-radius:6px}
+.dock-preview-label,.dock-ghost {color:#e1f6ed;background:#213930;border:1px solid #638d7c;padding:5px 9px;border-radius:4px;font:12px/1.4 "Segoe UI","Microsoft YaHei",sans-serif}
+.dock-ghost {z-index:2147483001;box-shadow:0 3px 12px #0006}
+.dock-dragging,.dock-dragging * {cursor:grabbing!important;user-select:none!important}
+.dock-float {position:fixed;box-shadow:0 12px 48px #0009;border-color:#658579}
+.dock-float.dock-in-drag {pointer-events:none;opacity:.45}
+.dock-float-size {position:absolute;bottom:0;right:0;width:16px;height:16px;cursor:nwse-resize;touch-action:none;background:repeating-linear-gradient(135deg,transparent 0 2px,#9eb4aa 3px 4px);clip-path:polygon(100% 0,100% 100%,0 100%)}
+.dock-float.dock-maximized {inset:6px!important;width:auto!important;height:auto!important;z-index:700!important}
+.dock-float.dock-maximized .dock-float-size {display:none}
+.dock-zooming .dock-divider,.dock-zooming .dock-group:not(.dock-maximized),.dock-zooming .dock-split:not(:has(.dock-maximized)) {display:none}
+.dock-empty {display:flex;flex:1;align-items:center;justify-content:center;gap:12px;min-height:120px;border:1px dashed var(--dock-border);color:var(--dock-muted)}
+.dock-bar button:focus-visible,.dock-menu :focus-visible,.dock-layout-button:focus-visible,.dock-divider:focus-visible {outline:2px solid var(--dock-accent);outline-offset:-2px}
+.dock-workspace-link {display:inline-flex;align-items:center;white-space:nowrap;margin-inline:6px;padding:5px;color:#a4d8c3;font-size:12px;text-decoration:none}
+
+/* The shell positions these live panels independently, including when their tabs are hidden. */
+html.embedded-studio,html.embedded-studio body {background:transparent!important;margin:0!important;height:100%;overflow:hidden!important}
+.embedded-studio .embedded-ancestor {display:contents!important;transform:none!important;contain:none!important}
+.embedded-studio :is(body,.embedded-ancestor)>:not(.embedded-ancestor,.embedded-panel,dialog,input[type=file],style,script) {display:none!important}
+.embedded-panel {position:fixed;box-sizing:border-box;min-width:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#405452 transparent;container-type:size;background:#111a1e;color:var(--text,#dce9e5)}
+.embedded-panel[hidden] {display:none!important}
+.embedded-panel> :is(.editor,.timeline,.library,.inspector,.image-monitor,.debug-sidebar,.pdh-controls) {position:relative!important;inset:auto!important;width:100%!important;min-width:0;max-width:none!important;height:100%!important;max-height:none!important;margin:0!important;transform:none!important;box-shadow:none!important;overflow:auto}
+.embedded-panel> :is(.inspector,.library,.editor) {display:flex!important}
+.embedded-panel> :is(.pdh-controls,.debug-sidebar) {display:block!important}
+.embedded-panel .pdh-mobile-controls,.embedded-panel .mobile-debug {display:none}
+.embedded-panel> :is(.projectbar,.pdh-header,.debug-header) {display:flex;flex-wrap:wrap;align-content:flex-start;align-items:center;gap:12px;width:100%;min-height:0;margin:0;padding:16px 18px;background:transparent;border:0}
+.embedded-panel :is(.project-actions,.debug-actions,.pdh-actions) {display:flex;flex-wrap:wrap;gap:7px;margin:0;align-items:center}
+.embedded-panel .project-actions .save-state {flex:none}
+.embedded-panel :is(.projectbar,.pdh-header,.debug-header) :is(.breadcrumb,.eyebrow) {display:none}
+.embedded-panel :is(.projectbar,.pdh-header,.debug-header) h1 {font-size:clamp(16px,4cqw,21px);line-height:1.2}
+.embedded-panel> :is(.projectbar,.pdh-header,.debug-header) {padding:10px 15px;gap:8px}
+.embedded-panel :is(.project-title,.debug-title,.pdh-title-row) {margin:0}
+.embedded-panel .statusbar {display:flex;flex-wrap:wrap;height:auto;min-height:25px;padding:6px 18px;margin:0}
+.embedded-panel .rail {position:static;display:flex;width:100%;height:auto;flex-flow:row wrap;padding:12px;gap:8px}
+.embedded-panel .rail-bottom {display:contents}
+.embedded-panel[data-panel=focus],.embedded-panel[data-panel=catalog],.embedded-panel[data-panel=pinned] {padding:16px}
+.embedded-panel .observation-panel {min-height:100%;height:auto}
+.embedded-panel .trend-wrap {min-height:150px}
+.embedded-panel .pdh-card {height:100%;min-height:235px}
+.embedded-panel>.image-section {height:100%;min-height:260px}
+.embedded-panel .debug-overview,.embedded-panel .pdh-metrics {grid-template-columns:repeat(auto-fit,minmax(min(132px,100%),1fr))}
+@container (max-width:480px) {
+  .embedded-panel .projectbar,.embedded-panel .pdh-header,.embedded-panel .debug-header {padding:11px;gap:9px}
+  .embedded-panel .pdh-title-row h1,.embedded-panel .project-title h1,.embedded-panel .debug-title h1 {font-size:18px}
+  .embedded-panel .breadcrumb,.embedded-panel .debug-header .eyebrow {display:none}
+  .embedded-panel .timeline-note {display:none}
+}
+@media(max-width:760px) {
+  .dock-root {height:auto!important;max-height:none!important}
+  .dock-tree,.dock-split {display:flex;flex-direction:column;flex:auto;overflow:visible;gap:8px}
+  .dock-split>.dock-group,.dock-tree>.dock-group,.dock-split>.dock-split {flex:0 0 auto!important}
+  .dock-tree .dock-divider {display:none}
+  .dock-tree .dock-body {flex:0 0 auto}
+  .dock-bar {flex-basis:38px;height:38px}
+  .dock-bar .dock-more {flex-basis:38px;height:32px}
+}
+</style>
+<script type="module">// The same catalog identifies live DOM panels in the feature pages and in the workspace.
+const studioPanels = [
+  {id:'flirControls',feature:'flir',title:'FLIR 相机操作',selector:'#flir-controls'},
+  {id:'flirOutput',feature:'flir',title:'FLIR 图像与结果',selector:'#flir-output'},
+  {id:'focus', feature:'hub', title:'当前专注', selector:'section:has(> #focus)'},
+  {id:'catalog', feature:'hub', title:'功能目录', selector:'section:has(> #catalog)'},
+  {id:'pinned', feature:'hub', title:'我的收藏', selector:'section:has(> #pinned)'},
+  {id:'seqRun', feature:'sequence', title:'时序运行', selector:'.projectbar'},
+  {id:'timeline', feature:'sequence', title:'通道时序', selector:'.timeline'},
+  {id:'flow', feature:'sequence', title:'流程画布', selector:'.editor'},
+  {id:'tools', feature:'sequence', title:'画布工具', selector:'.canvas-toolbar', detachable:true},
+  {id:'library', feature:'sequence', title:'实验组件库', selector:'.library'},
+  {id:'inspector', feature:'sequence', title:'模块参数', selector:'#inspector'},
+  {id:'camera', feature:'sequence', title:'虚拟相机', selector:'.image-monitor'},
+  {id:'seqTools', feature:'sequence', title:'时序工具', selector:'.rail'},
+  {id:'shotRun', feature:'debug', title:'Shot 运行', selector:'.debug-header'},
+  {id:'shotSettings', feature:'debug', title:'调试参数', selector:'.debug-sidebar'},
+  {id:'trend', feature:'debug', title:'Shot 趋势', selector:'.observation-panel'},
+  {id:'signal', feature:'debug', title:'观测信号', selector:'.observation-heading', detachable:true},
+  {id:'image', feature:'debug', title:'Shot 图像', selector:'.image-section'},
+  {id:'feed', feature:'debug', title:'Shot 结果流', selector:'.shot-feed'},
+  {id:'overview', feature:'debug', title:'调试概况', selector:'.debug-overview'},
+  {id:'pdhRun', feature:'pdh', title:'PDH 运行', selector:'.pdh-header'},
+  {id:'frequency', feature:'pdh', title:'PDH 鉴频曲线', selector:'article:has(#frequency-plot)'},
+  {id:'time', feature:'pdh', title:'锁定时域', selector:'article:has(#time-plot)'},
+  {id:'parameters', feature:'pdh', title:'PDH 参数', selector:'#pdh-parameter-panel'},
+  {id:'optics', feature:'pdh', title:'光路与反馈链', selector:'#pdh-bench-panel'},
+  {id:'readings', feature:'pdh', title:'锁频读数', selector:'.pdh-metrics'},
+  {id:'diagnostics', feature:'pdh', title:'锁定诊断', selector:'#diagnostics'},
+  {id:'motBlue', feature:'mot', title:'399 nm 蓝 MOT', selector:'#mot-blue'},
+  {id:'motSequence', feature:'mot', title:'双色 MOT 实验时序', selector:'#mot-sequence'},
+  {id:'motResults', feature:'mot', title:'MOT 运行快照', selector:'#mot-results'}
+];
+
+const studioViews = {
+  flir:{title:'FLIR 相机',layout:{axis:'row',sizes:[32,68],children:['flirControls','flirOutput']}},
+  mixed: {title:'联合观测', layout:{axis:'row', children:[
+    {axis:'column', sizes:[7,3], children:[{tabs:['timeline','flow']},{tabs:['seqRun','inspector']}]},
+    {axis:'column', sizes:[7,3], children:[{tabs:['frequency','time']},{tabs:['pdhRun','parameters']}]}
+  ]}},
+  sequence: {title:'时序编排', layout:{axis:'row', sizes:[19,56,25], children:[
+    {tabs:['library','seqTools']},
+    {axis:'column', sizes:[56,44], children:['flow','timeline']},
+    {axis:'column', sizes:[30,70], children:['seqRun',{tabs:['inspector','camera']}]}
+  ]}},
+  debug: {title:'连续调试', layout:{axis:'row', sizes:[25,75], children:[
+    {tabs:['shotSettings','overview']},
+    {axis:'column', sizes:[21,54,25], children:[
+      'shotRun',{axis:'row',sizes:[58,42],children:['trend','image']},'feed'
+    ]}
+  ]}},
+  pdh: {title:'PDH 锁频', layout:{axis:'row', sizes:[25,75], children:[
+    {tabs:['parameters','diagnostics']},
+    {axis:'column',sizes:[22,39,39],children:[
+      'pdhRun',{tabs:['optics','readings']},{axis:'row',children:['frequency','time']}
+    ]}
+  ]}},
+  mot: {title:'3D MOT 模拟', layout:{axis:'row',sizes:[78,22],children:[
+    {tabs:['motBlue','motSequence']},'motResults'
+  ]}},
+  hub: {title:'实验总览', layout:{axis:'row',sizes:[52,27,21],children:['focus','catalog','pinned']}}
+};
+
+;
+
+function inStudioWorkspace() {
+  return parent !== window && (window.name.startsWith('atom-workspace-') || new URLSearchParams(location.search).get('dock') === '1');
+}
+
+// One browsing context owns each experiment. Moving a viewport only changes its rectangle.
+function mountDockChild(feature) {
+  const slots = new Map();
+  const detachable = new Map();
+  const parentOrigin = location.protocol === 'file:' || location.protocol === 'about:' ? '*' : location.origin;
+  const send = (action, detail = {}) => parent.postMessage({studioDock:action, ...detail}, parentOrigin);
+  document.documentElement.classList.add('embedded-studio');
+  for (const panel of studioPanels.filter(item => item.feature === feature)) {
+    const content = document.querySelector(panel.selector);
+    if (!content) continue;
+    const slot = document.createElement('div');
+    slot.className = 'embedded-panel';
+    slot.dataset.panel = panel.id;
+    slot.hidden = true;
+    if (panel.detachable) {
+      const original = document.createComment(panel.title);
+      content.before(original);
+      detachable.set(panel.id,{content,original});
+      document.body.append(slot);
+    } else {
+      content.before(slot);
+      slot.append(content);
+    }
+    if (panel.id === 'seqRun') slot.append(document.querySelector('.statusbar'));
+    for (let node = slot.parentElement; node && node !== document.body; node = node.parentElement) {
+      node.classList.add('embedded-ancestor');
+    }
+    slots.set(panel.id,slot);
+  }
+  const localId = id => feature === 'debug' && id === 'settings' ? 'shotSettings' : id;
+  window.addEventListener('message', event => {
+    if (event.source !== parent || event.data?.studioDock !== 'geometry') return;
+    if (parentOrigin !== '*' && event.origin !== parentOrigin) return;
+    for (const [id, slot] of slots) {
+      const rect = event.data.rects[id];
+      const toolbar = detachable.get(id);
+      if (toolbar) {
+        if (rect && toolbar.content.parentElement !== slot) slot.append(toolbar.content);
+        if (!rect && toolbar.content.parentElement === slot) toolbar.original.after(toolbar.content);
+      }
+      if (!rect) { slot.hidden = true; continue; }
+      slot.hidden = false;
+      const [x,y,w,h,z] = rect;
+      Object.assign(slot.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px',zIndex:String(z)});
+    }
+  });
+  document.addEventListener('pointerdown',event => {
+    const slot = event.target.closest('.embedded-panel');
+    if (slot) send('focus',{id:slot.dataset.panel});
+  },true);
+  document.addEventListener('focusin',event => {
+    const slot = event.target.closest('.embedded-panel');
+    if (slot) send('focus',{id:slot.dataset.panel});
+  });
+  document.addEventListener('click',event => {
+    const anchor = event.target.closest('a[href]');
+    if (!anchor || event.ctrlKey || event.metaKey || event.shiftKey || anchor.download || anchor.target === '_blank') return;
+    const dest = new URL(anchor.href);
+    const name = dest.pathname.split('/').pop().toLowerCase();
+    const route = {'index.html':'hub','atom-studio.html':'hub','sequence.html':'sequence','sequence-studio.html':'sequence',
+      'debug.html':'debug','debug-studio.html':'debug','pdh.html':'pdh','pdh-lab.html':'pdh',
+      'mot.html':'mot','yb-mot-3d.html':'mot','flir.html':'flir','flir-camera.html':'flir','workspace.html':'mixed'}[name];
+    if (!route || dest.origin !== new URL(document.baseURI).origin) return;
+    event.preventDefault();
+    send('navigate',{view:dest.searchParams.get('feature') || route});
+  });
+  const dialogObserver = new MutationObserver(() => send('modal',{open:Boolean(document.querySelector('dialog[open]'))}));
+  for (const dialog of document.querySelectorAll('dialog')) dialogObserver.observe(dialog,{attributes:true,attributeFilter:['open']});
+  const toast = document.querySelector('#toast');
+  if (toast) new MutationObserver(() => {
+    if (toast.classList.contains('visible')) send('notice',{message:toast.textContent});
+  }).observe(toast,{attributes:true,attributeFilter:['class'],childList:true});
+  send('ready');
+  return {
+    reveal:id => send('reveal',{id:localId(id)}),
+    maximize:id => send('maximize',{id:localId(id)}),
+    restore:() => send('restore')
+  };
+}
+
+;
+
+// A workspace stores panel IDs and geometry. Each panel keeps its original DOM and listeners.
+function mountDock({root, key, panels, layout, resetHost}) {
+  if (inStudioWorkspace()) return mountDockChild(key);
+  const catalog = new Map(panels.map(panel => [panel.id, panel]));
+  let storageKey = 'atom-studio.dock.v1.' + key;
+  const group = id => ({tabs: [id], active: id});
+  const limit = (value, min, max) => Math.max(min, Math.min(max, value));
+  const el = (tag, className, label) => {
+    const element = document.createElement(tag);
+    element.className = className;
+    if (label) element.textContent = label;
+    return element;
+  };
+  const button = (className, label, action) => {
+    const item = el('button', className, label);
+    item.type = 'button';
+    item.addEventListener('click', action);
+    return item;
+  };
+  function initial(node) {
+    if (typeof node === 'string') return group(node);
+    if (node.tabs) return {tabs:[...node.tabs],active:node.active || node.tabs[0]};
+    const sizes = node.children.map((_, i) => node.sizes?.[i] || 1);
+    return {axis: node.axis, children: node.children.map(initial), sizes};
+  }
+  function defaults() {
+    const tree = initial(layout);
+    return {tree,floats:[],hidden:panels.filter(p => !find(p.id,tree)).map(p => p.id)};
+  }
+  function load() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey));
+      if (!saved) return defaults();
+      const used = new Set();
+      function claim(id) {
+        if (!catalog.has(id) || used.has(id)) throw Error();
+        used.add(id);
+      }
+      function validate(node) {
+        if (Array.isArray(node.tabs)) {
+          if (!node.tabs.length || !node.tabs.includes(node.active)) throw Error();
+          node.tabs.forEach(claim);
+          return;
+        }
+        if (!['row','column'].includes(node.axis) || node.children.length < 2 ||
+            node.sizes.length !== node.children.length || !node.sizes.every(n => Number.isFinite(n) && n > 0)) throw Error();
+        node.children.forEach(validate);
+      }
+      if (saved.tree) validate(saved.tree);
+      saved.floats.forEach(f => {
+        claim(f.id);
+        if (![f.x,f.y,f.w,f.h].every(Number.isFinite) || f.w <= 0 || f.h <= 0) throw Error();
+      });
+      saved.hidden.forEach(claim);
+      for (const p of panels) if (!used.has(p.id)) saved.hidden.push(p.id);
+      return saved;
+    } catch { return defaults(); }
+  }
+  let model = load();
+  let zoom = null, popup = null, popupAnchor = null, pendingDrag = null;
+  const bodies = new Map();
+  root.classList.add('dock-root');
+  const treeHost = el('div', 'dock-tree');
+  const parking = el('div', 'dock-parking');
+  parking.hidden = true;
+  for (const {id, element, title} of panels) {
+    const body = el('div', 'dock-body');
+    body.setAttribute('role', 'tabpanel');
+    body.setAttribute('aria-label', title);
+    body.id = 'dock-body-' + key + '-' + id;
+    body.append(element);
+    bodies.set(id, body);
+  }
+  const layoutButton = button('dock-layout-button', '面板布局', () => layoutMenu());
+  layoutButton.setAttribute('aria-haspopup', 'dialog');
+  layoutButton.title = '显示面板或恢复初始布局';
+  const toolsBar = el('div', 'dock-tools');
+  (resetHost || toolsBar).append(layoutButton);
+  if (['sequence','debug','pdh'].includes(key)) {
+    const workspaceLink = el('a','dock-workspace-link','联合工作区');
+    workspaceLink.href = './Workspace.html?feature=' + key;
+    (resetHost || toolsBar).append(workspaceLink);
+  }
+  root.replaceChildren(...(resetHost ? [] : [toolsBar]), treeHost, parking);
+  const floatHost = el('div', 'dock-floats');
+  root.append(floatHost);
+  const ghost = el('div', 'dock-ghost');
+  const preview = el('div', 'dock-preview');
+  const hint = el('span', 'dock-preview-label');
+  preview.append(hint);
+  ghost.hidden = preview.hidden = true;
+  document.body.append(ghost, preview);
+  function save() {
+    try { localStorage.setItem(storageKey, JSON.stringify(model)); } catch {}
+  }
+  function find(id, node = model.tree) {
+    if (!node) return null;
+    if (node.tabs) return node.tabs.includes(id) ? node : null;
+    for (const child of node.children) { const match = find(id, child); if (match) return match; }
+    return null;
+  }
+  function firstId(node) {
+    if (!node) return null;
+    return node.tabs ? node.active : firstId(node.children[0]);
+  }
+  function removeFrom(node, id) {
+    if (!node) return null;
+    if (node.tabs) {
+      const idx = node.tabs.indexOf(id);
+      if (idx >= 0) {
+        node.tabs.splice(idx, 1);
+        if (node.active === id) node.active = node.tabs[Math.min(idx, node.tabs.length - 1)];
+      }
+      return node.tabs.length ? node : null;
+    }
+    for (let i = node.children.length - 1; i >= 0; i--) {
+      const next = removeFrom(node.children[i], id);
+      if (next) node.children[i] = next;
+      else { node.children.splice(i, 1); node.sizes.splice(i, 1); }
+    }
+    return node.children.length === 1 ? node.children[0] : node.children.length ? node : null;
+  }
+  function detach(id) {
+    model.tree = removeFrom(model.tree, id);
+    model.floats = model.floats.filter(f => f.id !== id);
+    model.hidden = model.hidden.filter(p => p !== id);
+    zoom = null;
+  }
+  function replaceNode(node, target, next) {
+    if (node === target) return next;
+    if (node.children) node.children = node.children.map(child => replaceNode(child, target, next));
+    return node;
+  }
+  const directions = {left:'左侧', right:'右侧', top:'上方', bottom:'下方', center:'合并为标签'};
+  function place(id, targetId, side) {
+    const origin = find(id);
+    if (origin && origin === find(targetId)) {
+      if (side === 'center' || origin.tabs.length < 2) { reveal(id); return; }
+      targetId = origin.tabs.find(other => other !== id);
+    }
+    detach(id);
+    const target = find(targetId) || find(firstId(model.tree));
+    if (!target) model.tree = group(id);
+    else if (side === 'center') { target.tabs.push(id); target.active = id; }
+    else {
+      const before = side === 'left' || side === 'top';
+      const fresh = group(id);
+      const split = {axis: side === 'left' || side === 'right' ? 'row' : 'column',
+        children: before ? [fresh,target] : [target,fresh], sizes: [1,1]};
+      model.tree = replaceNode(model.tree, target, split);
+    }
+    commit();
+  }
+  function floatBounds(f) {
+    const w = limit(f.w, Math.min(210,innerWidth-12), innerWidth-12);
+    const h = limit(f.h, Math.min(132,innerHeight-12), innerHeight-12);
+    return {w,h,x:limit(f.x,6,innerWidth-w-6),y:limit(f.y,6,innerHeight-h-6)};
+  }
+  function floatPanel(id, x, y) {
+    const current = model.floats.find(f => f.id === id);
+    const bounds = floatBounds({x,y,w:current?.w || Math.min(520,innerWidth*.7),h:current?.h || Math.min(400,innerHeight*.55)});
+    detach(id);
+    model.floats.push({id,...bounds});
+    commit();
+  }
+  function closeMenu() {
+    if (popupAnchor) popupAnchor.setAttribute('aria-expanded','false');
+    popup?.remove(); popup = popupAnchor = null;
+  }
+  function openMenu(anchor, title) {
+    closeMenu(); popupAnchor = anchor;
+    anchor.setAttribute('aria-expanded','true');
+    const box = popup = el('div','dock-menu');
+    box.setAttribute('role','dialog'); box.setAttribute('aria-label',title);
+    box.append(el('strong','dock-menu-heading',title));
+    document.body.append(box);
+    return box;
+  }
+  function positionMenu(anchor) {
+    const rect = anchor.getBoundingClientRect();
+    popup.style.left = limit(rect.right-popup.offsetWidth,6,innerWidth-popup.offsetWidth-6)+'px';
+    popup.style.top = limit(rect.bottom+5,6,innerHeight-popup.offsetHeight-6)+'px';
+    popup.querySelector('button,select')?.focus({preventScroll:true});
+  }
+  function menuAction(box,label,fn) {
+    const item = button('dock-menu-action',label,() => { closeMenu(); fn(); });
+    box.append(item);
+  }
+  function layoutMenu() {
+    if (popupAnchor === layoutButton) { closeMenu(); return; }
+    const box = openMenu(layoutButton,'工作区面板');
+    let heading;
+    for (const {id,title,section} of panels) {
+      if (section && section !== heading) {
+        box.append(el('span','dock-menu-caption',section));
+        heading = section;
+      }
+      const visible = !model.hidden.includes(id);
+      const toggle = button('dock-menu-action dock-check',title,() => {
+        closeMenu(); if (visible) hide(id); else reveal(id);
+      });
+      toggle.setAttribute('role','checkbox');
+      toggle.setAttribute('aria-checked',String(visible));
+      box.append(toggle);
+    }
+    box.append(el('hr','dock-menu-rule'));
+    menuAction(box,'恢复默认布局',() => {model = defaults(); zoom = null; commit();});
+    positionMenu(layoutButton);
+  }
+  function hide(id) { detach(id); model.hidden.push(id); commit(); }
+  function panelMenu(anchor,id) {
+    if (popupAnchor === anchor) { closeMenu(); return; }
+    const box = openMenu(anchor,catalog.get(id).title);
+    const floating = model.floats.some(f => f.id === id);
+    menuAction(box,zoom === id ? '还原面板大小' : '最大化面板',() => zoom === id ? restore() : maximize(id));
+    if (floating) menuAction(box,'停靠回工作区',() => place(id,firstId(model.tree),'right'));
+    else menuAction(box,'浮动面板',() => {
+      const r = bodies.get(id).getBoundingClientRect(); floatPanel(id,r.x+20,r.y);
+    });
+    const targets = panels.filter(p => p.id !== id && find(p.id));
+    if (targets.length) {
+      box.append(el('hr','dock-menu-rule'),el('span','dock-menu-caption','停靠到面板'));
+      const select = el('select','dock-target-select');
+      select.setAttribute('aria-label','停靠目标');
+      for (const p of targets) { const opt = el('option','',p.title);opt.value=p.id;select.append(opt); }
+      const choices = el('div','dock-choices');
+      for (const [side,label] of Object.entries(directions)) menuAction(choices,label,() => place(id,select.value,side));
+      box.append(select,choices);
+    }
+    box.append(el('hr','dock-menu-rule'));
+    menuAction(box,'隐藏面板',() => hide(id));
+    positionMenu(anchor);
+  }
+  document.addEventListener('pointerdown',event => {
+    if (popup && !popup.contains(event.target) && !popupAnchor.contains(event.target)) closeMenu();
+  });
+  document.addEventListener('keydown',event => {
+    if (event.key === 'Escape') {
+      if (pendingDrag) pendingDrag.cancel();
+      else if (popup) {const anchor = popupAnchor;closeMenu();anchor?.focus();}
+      else if (zoom) restore();
+    }
+  });
+  function reveal(id, targetId) {
+    if (!catalog.has(id)) return;
+    if (model.hidden.includes(id)) { place(id,targetId || firstId(model.tree),'center'); return; }
+    const stack = find(id);
+    if (stack) stack.active = id;
+    if (zoom && zoom !== id) zoom = null;
+    const index = model.floats.findIndex(f => f.id === id);
+    if (index >= 0) model.floats.push(...model.floats.splice(index,1));
+    commit();
+    if (matchMedia('(max-width:760px)').matches) bodies.get(id).parentElement.scrollIntoView({block:'nearest'});
+  }
+  function maximize(id) {
+    if (!catalog.has(id)) return;
+    if (model.hidden.includes(id)) reveal(id);
+    if (find(id)) find(id).active = id;
+    zoom = id; render();
+  }
+  function restore() { zoom = null; render(); }
+  function commit() { save(); render(); }
+  function hitTest(x,y,id) {
+    const element = document.elementFromPoint(x,y);
+    if (!model.tree && treeHost.contains(element)) {
+      return {side:'center',target:null,rect:treeHost.getBoundingClientRect(),empty:true};
+    }
+    const area = element?.closest('.dock-group');
+    if (!area || !treeHost.contains(area)) return null;
+    const rect = area.getBoundingClientRect();
+    const tx = (x-rect.left)/rect.width, ty = (y-rect.top)/rect.height;
+    const edges = [['left',tx],['right',1-tx],['top',ty],['bottom',1-ty]].sort((a,b) => a[1]-b[1]);
+    const side = edges[0][1] < .26 ? edges[0][0] : 'center';
+    const target = area.dataset.active;
+    if (find(id) === find(target) && find(id)?.tabs.length === 1) return {same:true,rect};
+    return {side,target,rect};
+  }
+  function showDrop(hit) {
+    preview.hidden = !hit || !!hit.same;
+    if (preview.hidden) return;
+    let {x,y,width,height} = hit.rect;
+    if (['left','right'].includes(hit.side)) {width /= 2; if(hit.side==='right') x+=width;}
+    if (['top','bottom'].includes(hit.side)) {height /= 2; if(hit.side==='bottom') y+=height;}
+    Object.assign(preview.style,{left:x+'px',top:y+'px',width:width+'px',height:height+'px'});
+    hint.textContent = hit.empty ? '停靠到工作区' : hit.side === 'center' ? directions.center : '停靠在'+directions[hit.side];
+  }
+  function startDrag(event,id,handle) {
+    if (event.button !== 0 || pendingDrag) return;
+    const {clientX:sx,clientY:sy,pointerId} = event;
+    const floating = handle.closest('.dock-float');
+    const rect = handle.closest('.dock-group').getBoundingClientRect();
+    let moved = false;
+    function move(e) {
+      if (e.pointerId !== pointerId) return;
+      if (!moved && Math.hypot(e.clientX-sx,e.clientY-sy) < 6) return;
+      if (!moved) {
+        moved = true; closeMenu(); ghost.hidden = false;
+        document.body.classList.add('dock-dragging');
+        if (floating) floating.classList.add('dock-in-drag');
+      }
+      const hit = e.shiftKey ? null : hitTest(e.clientX,e.clientY,id);
+      ghost.textContent = catalog.get(id).title + (hit ? '' : ' · 浮动');
+      ghost.style.left = limit(e.clientX+14,4,innerWidth-ghost.offsetWidth-4)+'px';
+      ghost.style.top = limit(e.clientY+14,4,innerHeight-ghost.offsetHeight-4)+'px';
+      showDrop(hit);
+    }
+    function cleanup() {
+      window.removeEventListener('pointermove',move,true);
+      window.removeEventListener('pointerup',end,true);
+      window.removeEventListener('pointercancel',cancel,true);
+      window.removeEventListener('blur',cancel);
+      if (handle.hasPointerCapture(pointerId)) handle.releasePointerCapture(pointerId);
+      document.body.classList.remove('dock-dragging');
+      floating?.classList.remove('dock-in-drag');
+      preview.hidden = ghost.hidden = true; pendingDrag = null;
+    }
+    function cancel(){ cleanup(); }
+    function end(e) {
+      if (e.pointerId !== pointerId) return;
+      const hit = moved && !e.shiftKey && hitTest(e.clientX,e.clientY,id);
+      cleanup();
+      if (!moved) return;
+      if (hit?.same) return;
+      if (hit) place(id,hit.target,hit.side);
+      else floatPanel(id,e.clientX-Math.min(sx-rect.x,180),e.clientY-Math.min(sy-rect.y,24));
+    }
+    pendingDrag = {cancel};
+    handle.setPointerCapture(pointerId);
+    window.addEventListener('pointermove',move,true);
+    window.addEventListener('pointerup',end,true);
+    window.addEventListener('pointercancel',cancel,true);
+    window.addEventListener('blur',cancel);
+  }
+  function createGroup(stack, floating = false) {
+    const frame = el('div','dock-group');
+    frame.dataset.active = stack.active;
+    const bar = el('div','dock-bar');
+    const tabs = el('div','dock-tabs');
+    tabs.setAttribute('role','tablist');
+    for (const id of stack.tabs) {
+      const tab = button('dock-tab',catalog.get(id).title,() => { if (stack.active !== id) reveal(id); });
+      if (catalog.get(id).feature) tab.dataset.feature = catalog.get(id).feature;
+      tab.setAttribute('role','tab');
+      tab.setAttribute('aria-controls',bodies.get(id).id);
+      tab.setAttribute('aria-selected',String(stack.active === id));
+      tab.title = '拖到面板边缘分栏，拖到中央合并标签，按住 Shift 拖动可自由浮动';
+      tab.addEventListener('pointerdown',event => startDrag(event,id,tab));
+      tab.addEventListener('keydown',event => {
+        if (!['ArrowLeft','ArrowRight'].includes(event.key)) return;
+        event.preventDefault();
+        const delta = event.key==='ArrowLeft' ? -1 : 1;
+        const next = stack.tabs[(stack.tabs.indexOf(id)+delta+stack.tabs.length)%stack.tabs.length];
+        reveal(next); bodies.get(next).parentElement.querySelector('[aria-selected="true"]').focus();
+      });
+      tabs.append(tab);
+      const body = bodies.get(id); body.hidden = stack.active !== id;
+      frame.append(body);
+    }
+    const grip = el('div','dock-grip'); grip.title = '拖动当前面板';
+    grip.addEventListener('pointerdown',e => startDrag(e,stack.active,grip));
+    const more = button('dock-more','⋯',() => panelMenu(more,stack.active));
+    more.setAttribute('aria-label',catalog.get(stack.active).title+'面板菜单');
+    more.setAttribute('aria-haspopup','dialog');
+    bar.append(tabs,grip,more); frame.prepend(bar);
+    if (zoom === stack.active) frame.classList.add('dock-maximized');
+    if (floating) frame.classList.add('dock-float');
+    return frame;
+  }
+  function splitter(parent,index,items) {
+    const row = parent.axis === 'row';
+    const handle = el('div','dock-divider'); handle.tabIndex = 0;
+    handle.setAttribute('role','separator');
+    handle.setAttribute('aria-label',row?'调整左右面板宽度':'调整上下面板高度');
+    handle.setAttribute('aria-orientation',row?'vertical':'horizontal');
+    function setPair(a,b,delta,span) {
+      if (span <= 0) return;
+      const min = Math.min(80,span*.25)/span*(a+b);
+      parent.sizes[index] = limit(a+delta/span*(a+b),min,a+b-min);
+      parent.sizes[index+1] = a+b-parent.sizes[index];
+      for (const i of [index,index+1]) items[i].style.flexGrow = parent.sizes[i];
+      handle.setAttribute('aria-valuenow',Math.round(parent.sizes[index]/(a+b)*100));
+    }
+    const length = node => node.getBoundingClientRect()[row?'width':'height'];
+    handle.setAttribute('aria-valuenow',Math.round(100*parent.sizes[index]/(parent.sizes[index]+parent.sizes[index+1])));
+    handle.addEventListener('pointerdown',e => {
+      if (e.button!==0) return;
+      e.preventDefault();handle.setPointerCapture(e.pointerId);
+      const a=parent.sizes[index],b=parent.sizes[index+1],span=length(items[index])+length(items[index+1]);
+      const axis=row?'clientX':'clientY',start=e[axis];
+      const move=ev=>setPair(a,b,ev[axis]-start,span);
+      handle.addEventListener('pointermove',move);
+      handle.addEventListener('lostpointercapture',()=>{handle.removeEventListener('pointermove',move);save();},{once:true});
+    });
+    handle.addEventListener('keydown',e => {
+      const keys=row?['ArrowLeft','ArrowRight']:['ArrowUp','ArrowDown'];
+      if (!keys.includes(e.key)) return;
+      e.preventDefault();
+      setPair(parent.sizes[index],parent.sizes[index+1],keys[0]===e.key?-20:20,length(items[index])+length(items[index+1])); save();
+    });
+    return handle;
+  }
+  function drawNode(node) {
+    if (node.tabs) return createGroup(node);
+    const container = el('div','dock-split dock-'+node.axis);
+    const items = node.children.map(drawNode);
+    items.forEach((item,index) => {
+      if (index) container.append(splitter(node,index-1,items));
+      item.style.flexGrow = node.sizes[index];
+      container.append(item);
+    });
+    return container;
+  }
+  function setFloatStyle(frame,f) {
+    const {x,y,w,h} = floatBounds(f);
+    Object.assign(frame.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});
+  }
+  function raiseFloat(id) {
+    const index = model.floats.findIndex(f => f.id === id);
+    if (index < 0 || index === model.floats.length-1) return;
+    model.floats.push(...model.floats.splice(index,1));
+    for (const frame of floatHost.children) frame.style.zIndex = 400 + model.floats.findIndex(f => f.id === frame.dataset.active);
+    save();
+    root.dispatchEvent(new Event('dockchange'));
+  }
+  function drawFloat(f) {
+    const frame = createGroup(group(f.id),true);
+    setFloatStyle(frame,f);
+    frame.addEventListener('pointerdown',() => raiseFloat(f.id),true);
+    const resize = el('div','dock-float-size');
+    resize.title = '调整浮动面板大小';
+    resize.addEventListener('pointerdown',event => {
+      if (event.button !== 0) return;
+      resize.setPointerCapture(event.pointerId); event.preventDefault();
+      const r=frame.getBoundingClientRect();
+      function moving(e) {
+        f.w=limit(r.width+e.clientX-event.clientX,Math.min(210,innerWidth-r.x-6),innerWidth-r.x-6);
+        f.h=limit(r.height+e.clientY-event.clientY,Math.min(132,innerHeight-r.y-6),innerHeight-r.y-6);
+        setFloatStyle(frame,f);
+      }
+      resize.addEventListener('pointermove',moving);
+      resize.addEventListener('lostpointercapture',()=>{resize.removeEventListener('pointermove',moving);save();},{once:true});
+    });
+    frame.append(resize);
+    return frame;
+  }
+  function render() {
+    closeMenu();
+    for (const id of model.hidden) {const body = bodies.get(id);body.hidden = true;parking.append(body);}
+    if (model.tree) treeHost.replaceChildren(drawNode(model.tree));
+    else {
+      const empty = el('div','dock-empty','工作区没有停靠的面板');
+      empty.append(button('dock-layout-button','恢复默认布局',() => {model=defaults();zoom=null;commit();}));
+      treeHost.replaceChildren(empty);
+    }
+    floatHost.replaceChildren(...model.floats.map((f,i) => {const frame=drawFloat(f);frame.style.zIndex=400+i;return frame;}));
+    treeHost.classList.toggle('dock-zooming',Boolean(zoom && find(zoom)));
+    root.dispatchEvent(new Event('dockchange'));
+  }
+  window.addEventListener('resize',() => {
+    for (const frame of floatHost.children) setFloatStyle(frame,model.floats.find(f => f.id===frame.dataset.active));
+    closeMenu();
+  });
+  render();
+  function selectLayout(nextKey, nextLayout) {
+    pendingDrag?.cancel();
+    layout = nextLayout;
+    storageKey = 'atom-studio.dock.v1.' + nextKey;
+    model = load();
+    zoom = null;
+    render();
+  }
+  return {reveal,maximize,restore,raiseFloat,selectLayout};
+}
+
+;
+
+{
+  const get = id => document.getElementById(id);
+  const status = get('flir-status'), form = get('flir-command'), select = get('flir-tool');
+  mountDock({root:get('flir-dock'),key:'flir',resetHost:get('flir-layout'),layout:studioViews.flir.layout,
+    panels:studioPanels.filter(panel=>panel.feature==='flir').map(panel=>({...panel,element:document.querySelector(panel.selector)}))});
+  const base = new URL(document.baseURI);
+  const local = base.protocol === 'http:' && ['127.0.0.1','localhost'].includes(base.hostname);
+  let tools = [];
+  let viewId, recordId, timer;
+  const imageCamera = new WeakMap();
+  const publishExport=featurePublisher('flir');
+  async function request(name,args) {
+    const response = await fetch(new URL('/api/flir',base),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,arguments:args})});
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || '相机调用失败');
+    return data;
+  }
+  const call = async (name,args) => {
+    const reply = await request('flir_'+name,args);
+    const value = reply.structuredContent ?? JSON.parse(reply.content.find(item=>item.type==='text').text);
+    if (value.ok === false || reply.isError) throw Object.assign(new Error(value.message || '相机调用失败'),{code:value.code});
+    return {value,images:reply.content.flatMap((item,index)=>item.type==='image'?
+      [{...item,cameraId:reply.content[index-1]?.text?.replace(/^Camera /,'')}]:[])};
+  };
+  const show = value => {get('flir-data').textContent=JSON.stringify(value,null,2);};
+  async function closeView() {
+    clearTimeout(timer);
+    const id=viewId;
+    viewId=undefined;
+    if (id) await call('view_close',{view_id:id});
+    get('flir-images').replaceChildren();
+  }
+  async function poll(id) {
+    if (viewId!==id) return;
+    if (document.hidden || !get('flir-output').getClientRects().length) {
+      timer=setTimeout(()=>poll(id),1000);return;
+    }
+    try {
+      const {images,value}=await call('view_snapshot',{view_id:id,include_images:true});
+      if (viewId!==id) return;
+      const target=get('flir-images');
+      images.forEach((item,index)=>{
+        if (!/^image\/(jpeg|png|webp)$/.test(item.mimeType)) return;
+        let image=target.children[index];
+        if (!image) {
+          image=document.createElement('img');
+          image.alt='完整相机预览 '+(index+1);
+          Object.assign(image.style,{width:'min(48%, 700px)',touchAction:'none'});
+          image.draggable=false;
+          target.append(image);
+        }
+        image.src='data:'+item.mimeType+';base64,'+item.data;
+        imageCamera.set(image,item.cameraId);
+      });
+      if (!images.length) show(value);
+      timer=setTimeout(()=>poll(id),1000);
+    } catch(error) {status.textContent=error.message;}
+  }
+  const actions = {
+    async open() {
+      const selected=get('flir-cameras').querySelectorAll('input:checked');
+      if(selected.length!==1) throw new Error('请选择一台采集相机');
+      show((await call('open_camera',{camera_id:selected[0].value})).value);
+    },
+    async capture() {show((await call('start_capture')).value);},
+    async view() {
+      const camera_ids=Array.from(get('flir-cameras').querySelectorAll('input:checked'),input=>input.value);
+      if (!camera_ids.length || camera_ids.length>4) throw new Error('请选择 1 至 4 台相机');
+      await closeView();
+      const {value}=await call('view_cameras',{camera_ids});
+      viewId=value.view_id;
+      await poll(viewId);
+    },
+    closeView,
+    async curve() {
+      const [{value},{value:state}]=await Promise.all([call('get_curve',{max_points:300}),call('status')]);
+      const points=value.points.filter(p=>Number.isFinite(p[0]) && Number.isFinite(p[1]));
+      const canvas=get('flir-curve'),ctx=canvas.getContext('2d');
+      ctx.clearRect(0,0,640,170);ctx.fillStyle='#c2d8cf';ctx.font='13px system-ui';
+      if (!points.length) {ctx.fillText('没有 ROI 样本',20,28);return;}
+      const end=points.at(-1)[0],peak=Math.max(1,...points.map(p=>p[1]));
+      ctx.fillText('峰值 '+Math.round(peak).toLocaleString()+' DN · '+value.available_points+' 点',20,22);
+      if(state.saturation_history?.detected) {ctx.fillStyle='#ffc076';ctx.fillText('检测到过曝',475,22);}
+      ctx.fillText('−60 s',20,161);ctx.fillText('最新',592,161);
+      ctx.strokeStyle='#91e1be';ctx.lineWidth=2;ctx.beginPath();
+      points.forEach(([t,dn],i)=>ctx[i?'lineTo':'moveTo'](20+600*Math.max(0,1+(t-end)/60),143-105*dn/peak));
+      ctx.stroke();
+      show({returned_points:value.returned_points,roi_bounds_xyxy:value.roi_bounds_xyxy,calibration_status:value.calibration_status});
+    },
+    async start() {const {value}=await call('record_start');recordId=value.record_id;show(value);},
+    async stop() {
+      if (!recordId) throw new Error('没有由此面板发起的记录');
+      await call('record_stop',{record_id:recordId});
+      show((await call('record_status',{record_id:recordId})).value);
+    },
+    saveRecord:()=>save('record_export',{record_id:recordId}),
+    saveCurve:()=>save('export_curve',{})
+  };
+  get('flir-images').onpointerdown=event=>{
+    const image=event.target;
+    if (!(image instanceof HTMLImageElement) || !imageCamera.get(image) || event.button!==0) return;
+    const id=imageCamera.get(image), box=image.getBoundingClientRect();
+    const point=e=>[Math.min(1,Math.max(0,(e.clientX-box.left)/box.width)),Math.min(1,Math.max(0,(e.clientY-box.top)/box.height))];
+    const from=point(event);
+    image.setPointerCapture(event.pointerId);
+    image.addEventListener('pointerup',async end=>{
+      const to=point(end);
+      if (Math.abs(to[0]-from[0])*box.width<3 || Math.abs(to[1]-from[1])*box.height<3) return;
+      try {
+        const {value:state}=await call('status');
+        if (!state.streaming || state.camera_id!==id || imageCamera.get(image)!==id || !state.frame_shape) {
+          throw new Error('只有当前正在采集的相机可以框选 ROI');
+        }
+        const [h,w]=state.frame_shape;
+        const x=Math.floor(Math.min(from[0],to[0])*w),y=Math.floor(Math.min(from[1],to[1])*h);
+        const width=Math.ceil(Math.max(from[0],to[0])*w)-x,height=Math.ceil(Math.max(from[1],to[1])*h)-y;
+        show((await call('set_roi',{x,y,width,height})).value);
+        status.textContent='ROI 已设置';
+      } catch(error) {status.textContent=error.message;}
+    },{once:true});
+  };
+  async function save(name,args) {
+    const path=get('flir-export-path').value.trim();
+    if (!path) throw new Error('请输入 CSV 的完整保存路径');
+    let value;
+    let acceptedSaturation=false;
+    const parameters={...args,path,allow_saturated:false};
+    try {({value}=await call(name,parameters));}
+    catch(error) {
+      if(error.code!=='SATURATION_WARNING') throw error;
+      const dialog=get('flir-warning');
+      dialog.returnValue='cancel';
+      const choice=new Promise(resolve=>dialog.addEventListener('close',()=>resolve(dialog.returnValue),{once:true}));
+      dialog.showModal();
+      if(await choice!=='save') throw new Error('已返回，未保存过曝记录');
+      ({value}=await call(name,{...parameters,allow_saturated:true}));
+      acceptedSaturation=true;
+    }
+    show(value);
+    if (!value.job_id) return;
+    for (let count=0;count<60;count++) {
+      const {value:job}=await call('job_status',{job_id:value.job_id});
+      if (job.done) {
+        show(job);
+        if(job.status!=='succeeded') throw new Error('保存任务失败，详情见结果');
+        const result=job.result || {};
+        const [state,settings]=await Promise.allSettled([call('status'),call('parameters')]);
+        const camera=state.value?.value || {};
+        const nodes=settings.value?.value?.snapshot || {};
+        const label=Array.from(get('flir-cameras').querySelectorAll('label')).find(item=>item.firstChild.value===camera.camera_id);
+        const rows=[['相机',label?.textContent.trim().split(/[\\/]/).at(-1) || '未报告'],
+           ['ROI',camera.roi_bounds_xyxy?.join(', ') || '未报告'],
+           ['标定',(result.calibration?.status ?? result.calibration_status)==='uncalibrated'?'未标定（DN）':'未报告']];
+        for(const [label,reading] of [['曝光 / µs',nodes.ExposureTime_us ?? nodes.nodes?.ExposureTime?.value],
+          ['增益 / dB',nodes.Gain_db ?? nodes.nodes?.Gain?.value],['触发延迟 / µs',camera.trigger?.delay_us]]) {
+          if(Number.isFinite(reading)) rows.push([label,String(reading)]);
+        }
+        publishExport({title:'FLIR 相机导出',stats:[name==='record_export'?'连续记录':'短曲线',
+          Number.isFinite(result.sample_count)?result.sample_count+' 条样本':'导出完成',
+          acceptedSaturation || result.saturation_history?.detected?'检测到过曝':'未报告过曝'],rows});
+        return;
+      }
+      await new Promise(resolve=>setTimeout(resolve,1000));
+    }
+    throw new Error('保存仍在后台进行，请用任务状态查询');
+  }
+  get('flir-live').onclick=async event=>{
+    const button=event.target.closest('[data-camera]');
+    if (!button) return;
+    button.disabled=true;
+    try {await actions[button.dataset.camera]();status.textContent='操作完成';}
+    catch(error) {status.textContent=error.message;}
+    finally {button.disabled=false;}
+  };
+  window.addEventListener('pagehide',()=>{
+    clearTimeout(timer);
+    if (viewId) fetch(new URL('/api/flir',base),{method:'POST',keepalive:true,
+      headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'flir_view_close',arguments:{view_id:viewId}})}).catch(()=>{});
+  });
+  function fields() {
+    const schema=tools.find(tool=>tool.name===select.value)?.inputSchema;
+    const target=get('flir-arguments');
+    target.replaceChildren();
+    for (const [name,rule] of Object.entries(schema?.properties || {})) {
+      const label=document.createElement('label');
+      label.style.display='block'; label.style.margin='8px 0';
+      label.textContent=name+' ';
+      const input=document.createElement(rule.enum || rule.type==='boolean'?'select':'input');
+      input.name=name;
+      input.dataset.type=rule.type || 'string';
+      input.required=schema.required?.includes(name) || false;
+      if (rule.enum) {
+        input.append(new Option('请选择',''));
+        for (const value of rule.enum) input.append(new Option(String(value),String(value)));
+      } else if (rule.type==='boolean') {
+        input.append(new Option('使用运行时默认值',''),new Option('是','true'),new Option('否','false'));
+      } else if (['number','integer'].includes(rule.type)) {
+        input.type='number'; input.step=rule.type==='integer'?'1':'any';
+      }
+      if (rule.description) input.title=rule.description;
+      label.append(input); target.append(label);
+    }
+  }
+  get('flir-connect').disabled=!local;
+  status.textContent=local?'等待连接':'请通过本地服务打开工作区连接相机';
+  get('flir-connect').onclick=async () => {
+    try {
+      const data=await request('tools/list');
+      tools=data.tools;
+      const {value}=await call('list_cameras');
+      get('flir-cameras').replaceChildren(...value.cameras.map(camera=>{
+        const label=document.createElement('label'),input=document.createElement('input');
+        input.type='checkbox';input.value=camera.camera_id;
+        label.style.display='block';label.append(input,camera.label || camera.camera_id);return label;
+      }));
+      get('flir-live').hidden=false;
+      get('flir-advanced').hidden=false;
+      select.replaceChildren(...tools.map(tool=>new Option(tool.title || tool.name,tool.name)));
+      form.hidden=false; fields();
+      status.textContent=data.replay?'已连接回放运行时':'已连接本地运行时';
+    } catch(error) {status.textContent=error.message;}
+  };
+  select.onchange=fields;
+  form.onsubmit=async event=>{
+    event.preventDefault();
+    const submit=form.querySelector('button');
+    submit.disabled=true;
+    try {
+      const args={};
+      for (const field of get('flir-arguments').querySelectorAll('[name]')) {
+        if (!field.value) continue;
+        args[field.name]=field.dataset.type==='string'?field.value:JSON.parse(field.value);
+      }
+      const data=await request(select.value,args);
+      const content=data.content || [];
+      const images=content.filter(item=>item.type==='image' && /^image\/(png|jpeg|webp)$/.test(item.mimeType));
+      if (images.length) get('flir-images').replaceChildren(...images.map(item=>{
+        const img=document.createElement('img');img.alt='FLIR 相机图像';img.style.maxWidth='100%';
+        img.src='data:'+item.mimeType+';base64,'+item.data;return img;
+      }));
+      get('flir-data').textContent=data.structuredContent?JSON.stringify(data.structuredContent,null,2):content.filter(item=>item.type==='text').map(item=>item.text).join('\n');
+      status.textContent='操作完成';
+    } catch(error) {status.textContent=error.message;}
+    finally {submit.disabled=false;}
+  };
+}
+</script></head>
+<body style="margin:0;background:#10191c;color:#dce9e5;font:14px system-ui">
+<header style="display:flex;align-items:center;gap:16px;padding:12px"><a style="color:inherit" href="./Atom-Studio.html">实验总览</a><strong>FLIR 相机</strong><div id="flir-layout"></div></header>
+<main id="flir-dock" style="height:calc(100dvh - 60px);padding:8px">
+<section id="flir-controls" style="padding:12px"><button id="flir-connect">连接本地相机运行时</button><p id="flir-status" role="status"></p>
+<div id="flir-live" hidden>
+  <fieldset><legend>全幅预览</legend><div id="flir-cameras"></div><button data-camera="view">预览所选相机</button> <button data-camera="closeView">关闭预览</button></fieldset>
+  <fieldset><legend>ROI 和连续记录</legend><p>在正在采集的相机画面上拖动选区。</p>
+  <button data-camera="open">打开所选采集相机</button> <button data-camera="capture">开始采集</button>
+  <button data-camera="curve">读取 60 秒曲线</button> <button data-camera="start">开始记录</button> <button data-camera="stop">停止记录</button>
+  <p><label>CSV 保存路径 <input id="flir-export-path" placeholder="完整本机路径"></label></p>
+  <button data-camera="saveRecord">导出记录</button> <button data-camera="saveCurve">导出短曲线</button>
+  </fieldset>
+</div>
+<details id="flir-advanced" hidden><summary>高级操作与相机参数</summary><form id="flir-command"><label>相机操作 <select id="flir-tool"></select></label><div id="flir-arguments"></div><button>执行</button></form></details></section>
+<section id="flir-output" style="padding:12px"><div id="flir-images"></div><canvas id="flir-curve" width="640" height="170" style="width:100%;max-width:640px;background:#0d1518" aria-label="最近 60 秒 ROI 强度曲线，单位 DN"></canvas><pre id="flir-data" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></section>
+</main>
+<dialog id="flir-warning"><form method="dialog"><h2>这份记录曾过曝</h2><p>饱和会影响 ROI 强度读数。可以保留这份带过曝标记的记录，或返回检查数据。</p><button value="cancel" autofocus>返回</button> <button value="save">继续保存</button></form></dialog>
+</body></html>

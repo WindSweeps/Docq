@@ -1,0 +1,5 @@
+node_modules/
+.site-workflow/
+*.tar.gz
+artifacts/
+.openai/

@@ -1,0 +1,2021 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0d1215">
+  <meta name="description" content="Atom Studio PDH 锁频实验室：在浏览器中探索虚拟光路、鉴频信号与 PI 闭环控制。">
+  <title>PDH 锁频实验室 · Atom Studio</title>
+  <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+PHJlY3Qgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4IiByeD0iMTIiIGZpbGw9IiMxNzI4MjMiLz48ZyBmaWxsPSJub25lIiBzdHJva2U9IiM4YWUzYmYiIHN0cm9rZS13aWR0aD0iMi4yIj48ZWxsaXBzZSBjeD0iMjQiIGN5PSIyNCIgcng9IjE3IiByeT0iNyIgdHJhbnNmb3JtPSJyb3RhdGUoLTQ1IDI0IDI0KSIvPjxlbGxpcHNlIGN4PSIyNCIgY3k9IjI0IiByeD0iMTciIHJ5PSI3IiB0cmFuc2Zvcm09InJvdGF0ZSg0NSAyNCAyNCkiLz48L2c+PGNpcmNsZSBjeD0iMjQiIGN5PSIyNCIgcj0iMyIgZmlsbD0iIzhhZTNiZiIvPjwvc3ZnPgo=" type="image/svg+xml">
+  <style>:root {
+  color-scheme: dark;
+  --bg: #0d1215;
+  --panel: #12181c;
+  --surface: #192126;
+  --raised: #1e272d;
+  --line: #273137;
+  --soft-line: #202a30;
+  --text: #e1e8e8;
+  --muted: #94a3ac;
+  --subtle: #73838e;
+  --mint: #a0e7c7;
+  --green: #17362c;
+  --danger: #f29c91;
+  --small: .75rem;
+  --heading: 1.125rem;
+  --title: 1.5rem;
+  --mono: 'Cascadia Code', 'SFMono-Regular', Consolas, monospace;
+  font-family: Inter, 'Segoe UI', 'Microsoft YaHei', sans-serif;
+  font-size: 100%;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font-size: var(--small); line-height: 1.5; }
+button,input,select,textarea { font: inherit; }
+button { color: inherit; cursor: pointer; }
+button:disabled { opacity: .32; cursor: not-allowed; }
+button, input, select { -webkit-tap-highlight-color: transparent; }
+button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--mint); outline-offset: 4px; }
+button { border: 0; background: transparent; }
+input,select { min-width: 0; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; }
+input:not([type=range]):not([type=checkbox]),select { padding: 9px 10px; }
+input:hover,select:hover { border-color: #52626b; }
+input[type=range] { width: 100%; height: 3px; margin: 12px 0 10px; accent-color: #a3dbc4; cursor: pointer; }
+input[type=checkbox] { accent-color: var(--mint); }
+input::-webkit-outer-spin-button,input::-webkit-inner-spin-button { margin-left: 2px; }
+h1,h2,h3,p { margin: 0; }
+h1 { font-size: var(--title); font-weight: 570; letter-spacing: -.5px; }
+h2,h3 { font-size: var(--heading); font-weight: 550; }
+a { color: var(--mint); text-underline-offset: 4px; }
+svg { display: block; }
+.icon { width: 18px; height: 18px; flex-shrink: 0; stroke-width: 1.55; }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.muted { color: var(--muted); }
+.subtle { color: var(--subtle); }
+.eyebrow { color: var(--subtle); text-transform: uppercase; letter-spacing: 1.3px; font-size: var(--small); }
+.row { display: flex; align-items: center; gap: 8px; }
+.spread { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 8px 13px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); white-space: nowrap; transition: background .15s, border-color .15s; }
+.btn:hover { background: #263239; border-color: #495b65; }
+.btn.primary { color: #14291f; background: var(--mint); border-color: var(--mint); font-weight: 650; }
+.btn.primary:hover { background: #c0f4dc; }
+.btn.danger { color: var(--danger); background: #382422; border-color: #5b3935; }
+.btn.ghost { background: transparent; }
+.icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 5px; color: var(--muted); flex-shrink: 0; }
+.icon-btn:hover { color: var(--text); background: #253038; }
+.icon-btn.active { color: var(--mint); background: #1d352c; }
+.badge { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 4px; padding: 3px 7px; font-size: var(--small); white-space: nowrap; }
+.badge.amber { color: #d7bd8c; background: #2b281e; border-color: #4a402b; }
+.dot { width: 5px; height: 5px; display: inline-block; border-radius: 50%; background: currentColor; }
+.topbar { height: 64px; display: flex; align-items: center; border-bottom: 1px solid var(--line); padding: 0 24px; gap: 46px; background: #11171a; }
+.brand { display: flex; align-items: center; gap: 12px; font-size: var(--heading); font-weight: 620; white-space: nowrap; letter-spacing: -.4px; }
+.brand-symbol { width: 31px; height: 31px; color: var(--mint); }
+.brand small { color: var(--muted); font-size: var(--small); font-weight: 400; border-left: 1px solid var(--line); padding-left: 12px; margin-left: 2px; letter-spacing: 0; }
+.topnav { height: 100%; display: flex; align-items: stretch; gap: 28px; }
+.topnav a { display:flex; align-items:center; color:var(--muted); padding:0 2px; position:relative; text-decoration:none; white-space:nowrap; }
+.topnav a:hover { color:var(--mint); }
+.topnav button { color: var(--muted); padding: 0 2px; position: relative; }
+.topnav button.active { color: var(--mint); }
+.topnav button.active::after { content: ''; position: absolute; height: 2px; bottom: 0; left: 0; right: 0; background: var(--mint); }
+.topbar-right { margin-left: auto; display: flex; align-items: center; gap: 18px; }
+.avatar { width: 29px; height: 29px; border: 1px solid #45594e; border-radius: 50%; display: grid; place-items: center; color: #bfd2c8; font-family: var(--mono); background: #23352c; }
+.app-body { display: flex; height: calc(100dvh - 64px); min-height: 690px; }
+.rail { width: 64px; flex-shrink: 0; display: flex; align-items: center; flex-direction: column; gap: 11px; border-right: 1px solid var(--line); padding: 24px 0 15px; background: #101619; }
+.rail button { width: 38px; height: 38px; border-radius: 7px; }
+.rail .rail-bottom { margin-top: auto; }
+.main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.projectbar { min-height: 104px; display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 18px 28px; border-bottom: 1px solid var(--line); }
+.breadcrumb { display: flex; align-items: center; gap: 9px; color: var(--subtle); margin-bottom: 9px; }
+.breadcrumb .icon { width: 12px; height: 12px; }
+.project-title { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.project-title .version { color: #90a29b; background: #1b2824; padding: 1px 6px; border-radius: 4px; font-family: var(--mono); }
+.project-actions { display: flex; align-items: center; gap: 9px; }
+.save-state { color: var(--subtle); padding-right: 8px; display: flex; align-items: center; gap: 6px; }
+.save-state .icon { width: 14px; height: 14px; }
+.workspace { display: grid; grid-template-columns: 218px minmax(0,1fr) 286px; flex: 1; min-height: 0; }
+.library { background: var(--panel); border-right: 1px solid var(--line); padding: 20px 16px; overflow-y: auto; display: flex; flex-direction: column; }
+.panel-title { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.panel-title strong { font-size: var(--small); font-weight: 600; letter-spacing: .4px; }
+.panel-title .icon { width: 15px; height: 15px; }
+.search { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); padding: 0 10px; border-radius: 6px; background: var(--bg); }
+.search .icon { width: 15px; height: 15px; color: var(--subtle); }
+.search input { padding: 9px 0 !important; width: 100%; border: 0; outline: 0; background: transparent; }
+.search:focus-within { outline: 1px solid var(--mint); }
+.library-tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); margin: 13px 0 6px; }
+.library-tabs button { padding: 9px 8px; color: var(--muted); border-bottom: 1px solid transparent; white-space: nowrap; }
+.library-tabs button.active { color: var(--mint); border-color: var(--mint); }
+.category-label { color: var(--subtle); margin: 20px 0 10px; display: flex; align-items: center; justify-content: space-between; }
+.category-label span { font-family: var(--mono); }
+.component { border: 1px solid var(--line); background: #161e23; border-radius: 6px; padding: 11px 10px; width: 100%; margin-bottom: 7px; display: flex; text-align: left; align-items: center; gap: 10px; cursor: grab; touch-action: manipulation; transition: border-color .15s, background .15s; }
+.component:hover { border-color: var(--accent); background: #1e282e; }
+.component:active { cursor: grabbing; }
+.component .component-icon { color: var(--accent); background: color-mix(in srgb,var(--accent) 10%,transparent); width: 30px; height: 32px; border-radius: 5px; display: grid; place-items: center; flex-shrink: 0; }
+.component .component-name { display: block; color: #d4dddd; }
+.component .component-desc { display: block; font-size: var(--small); color: var(--subtle); margin-top: 3px; }
+.component .grip { margin-left: auto; color: #52626c; width: 12px; }
+.library-tip { margin-top: auto; padding-top: 28px; color: var(--subtle); line-height: 1.8; display: flex; gap: 8px; align-items: flex-start; }
+.library-tip .icon { width: 14px; height: 14px; margin-top: 3px; }
+.editor { min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
+.canvas-toolbar { display: flex; align-items: center; justify-content: space-between; padding: 10px 18px; gap: 8px; border-bottom: 1px solid var(--soft-line); min-height: 53px; background: #11171b; }
+.view-tabs { background: #0d1317; padding: 3px; border-radius: 6px; border: 1px solid var(--line); display: flex; gap: 3px; }
+.view-tabs button { display: flex; align-items: center; gap: 7px; color: var(--muted); padding: 6px 11px; border-radius: 4px; white-space: nowrap; }
+.view-tabs button .icon { width: 14px; height: 14px; }
+.view-tabs button.active { background: #253028; color: #b3dec9; box-shadow: 0 1px 3px #0005; }
+.toolbar-actions { display: flex; align-items: center; gap: 3px; }
+.toolbar-divider { height: 18px; width: 1px; background: var(--line); margin: 0 6px; }
+.canvas-wrap { flex: 1; position: relative; min-height: 400px; overflow: hidden; background-color: #0e1519; background-image: radial-gradient(#2a363d 1px,transparent 1px); background-size: 20px 20px; touch-action: none; }
+.canvas-wrap.drag-over { box-shadow: inset 0 0 0 2px #a0e7c7; }
+.canvas-wrap.is-panning { cursor: grabbing; }
+.canvas-label { position: absolute; top: 17px; left: 20px; z-index: 1; display: flex; gap: 9px; color: var(--subtle); pointer-events: none; }
+.canvas-label .dot { margin-top: 6px; background: var(--mint); }
+.canvas-label span:last-child { opacity: .65; }
+.canvas-world { position: absolute; inset: 0; width: 2000px; height: 1600px; transform-origin: 0 0; }
+.connections { position: absolute; inset: 0; width: 2000px; height: 1600px; pointer-events: none; overflow: visible; }
+.connection-path { stroke: #526d63; stroke-width: 1.5; fill: none; }
+.connection-path.selected { stroke: #a0e7c7; }
+.edge-hit { fill: none; stroke: transparent; stroke-width: 14; pointer-events: stroke; cursor: pointer; }
+.edge-hit:hover + .connection-path { stroke: #e6ad8d; }
+.node { position: absolute; width: 204px; min-height: 146px; background: #192227; border: 1px solid #34434b; border-radius: 8px; box-shadow: 0 5px 18px #0002; cursor: grab; user-select: none; touch-action: none; }
+.node::before { content: ''; position: absolute; top: 13px; bottom: 13px; left: -1px; width: 2px; border-radius: 2px; background: var(--accent); opacity: .7; }
+.node:hover { border-color: #657980; }
+.node.selected { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb,var(--accent) 8%,transparent), 0 8px 24px #0003; }
+.node.selected::before { display: none; }
+.node.running { box-shadow: 0 0 0 3px #a0e7c73b, 0 0 28px #a0e7c717; border-color: #a0e7c7; }
+.node.dragging { cursor: grabbing; box-shadow: 0 12px 35px #0008; z-index: 4; }
+.node-head { display: flex; align-items: center; gap: 8px; padding: 12px 13px 7px; }
+.node-icon { width: 25px; height: 25px; display: grid; place-items: center; border-radius: 5px; color: var(--accent); background: color-mix(in srgb,var(--accent) 12%,transparent); }
+.node-icon .icon { width: 16px; height: 16px; }
+.node-number { font-family: var(--mono); color: var(--subtle); }
+.node-menu { margin-left: auto; color: var(--subtle); width: 22px; height: 22px; }
+.node-name { margin: 0 13px 7px; font-size: var(--heading); font-weight: 500; letter-spacing: -.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.node-stats { margin: 0 13px 10px; display: flex; gap: 10px; color: #a2b0b7; font-family: var(--mono); font-size: var(--small); white-space: nowrap; }
+.node-footer { border-top: 1px solid #2d393f; padding: 7px 13px; display: flex; justify-content: space-between; color: var(--subtle); align-items: center; }
+.node-footer .time { color: #c0cece; font-family: var(--mono); }
+.node-footer .icon { width: 12px; height: 12px; }
+.port { position: absolute; border: 2px solid #6a8176; background: #111b1d; width: 10px; height: 10px; border-radius: 50%; padding: 0; top: 68px; z-index: 5; cursor: crosshair; }
+.port::after { content: ''; position: absolute; inset: -7px; border-radius: 50%; }
+.port:hover,.port.connecting { background: var(--mint); border-color: var(--mint); box-shadow: 0 0 0 4px #a0e7c725; }
+.port.in { left: -6px; }
+.port.out { right: -6px; }
+.canvas-bottom { position: absolute; bottom: 15px; left: 18px; right: 18px; display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none; }
+.zoom-control { display: flex; align-items: center; padding: 3px; background: #182127ed; border: 1px solid var(--line); border-radius: 6px; pointer-events: auto; box-shadow: 0 3px 15px #0002; }
+.zoom-control #zoom-label { width: 46px; text-align: center; color: var(--muted); font-family: var(--mono); }
+.minimap { width: 118px; height: 66px; background: #131c22df; border: 1px solid #34434b; border-radius: 5px; padding: 6px; pointer-events: auto; }
+.canvas-hint { display: flex; gap: 6px; color: #8da0aa; margin-bottom: 5px; background: #10171bee; border-radius: 3px; padding: 2px 5px; }
+.canvas-empty { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; color: var(--muted); gap: 12px; }
+.canvas-empty .icon { width: 36px; height: 36px; margin: auto; color: var(--mint); }
+.timeline { height: 252px; flex-shrink: 0; background: #11181c; border-top: 1px solid var(--line); display: flex; flex-direction: column; }
+.timeline-head { padding: 11px 18px; display: flex; align-items: center; justify-content: space-between; min-height: 47px; gap: 8px; }
+.timeline-head .row { gap: 9px; }
+.timeline-head .badge { border-color: #2d383e; padding: 1px 5px; color: var(--muted); }
+.timeline-head button { color: var(--muted); display: flex; gap: 6px; align-items: center; }
+.timeline-head button:hover { color: var(--mint); }
+.timeline-head .icon { width: 14px; height: 14px; }
+.timeline-body { display: flex; flex: 1; min-height: 0; padding: 0 18px 12px; }
+.channel-labels { width: 130px; flex-shrink: 0; padding-top: 34px; }
+.channel-label { height: 29px; display: flex; align-items: center; gap: 7px; }
+.channel-label .dot { width: 4px; height: 4px; }
+.channel-label small { font-size: var(--small); color: var(--subtle); font-family: var(--mono); margin-left: auto; margin-right: 10px; }
+.timeline-chart { position: relative; flex: 1; min-width: 0; overflow: auto hidden; }
+.timeline-svg { width: 100%; min-width: 340px; height: 179px; overflow: visible; }
+.timeline-svg text { font-family: var(--mono); font-size: 12px; fill: #879ba5; }
+.timeline-svg .phase-title { font-family: inherit; fill: #a4b3ba; }
+.timeline-svg .phase-hit { cursor: pointer; }
+.timeline-svg .phase-hit:hover { fill: #ffffff09; }
+.timeline-svg .phase-resizer { fill: transparent; cursor: ew-resize; }
+.timeline-svg .phase-resizer:hover { fill: #a0e7c744; }
+.playhead { stroke: #d6f2df; stroke-width: 1; pointer-events: none; }
+.timeline-expanded .canvas-wrap { display: none; }
+.timeline-expanded .timeline { flex: 1; height: auto; border-top: 0; }
+.timeline-expanded .timeline-body { padding-top: 36px; }
+.timeline-expanded .channel-label { height: 65px; }
+.timeline-expanded .channel-labels { padding-top: 34px; }
+.timeline-expanded .timeline-svg { height: 360px; }
+.timeline-expanded .timeline-chart { overflow: auto; }
+.inspector { border-left: 1px solid var(--line); background: var(--panel); overflow: auto; display: flex; flex-direction: column; }
+.inspector-top { padding: 14px 18px 14px; border-bottom: 1px solid var(--line); flex-shrink: 0; }
+.inspector-top .panel-title { margin-bottom: 12px; }
+.selected-title { display: flex; align-items: center; gap: 10px; }
+.selected-title .node-icon { width: 34px; height: 34px; }
+.selected-title h2 { font-size: var(--heading); }
+.selected-title .muted { margin-top: 3px; font-size: var(--small); }
+.inspector-tabs { display: flex; gap: 24px; margin: 10px 0 -15px; }
+.inspector-tabs button { color: var(--muted); padding: 7px 0 10px; border-bottom: 2px solid transparent; }
+.inspector-tabs button.active { color: var(--mint); border-color: var(--mint); }
+.inspector-content { padding: 14px 18px; }
+.section-caption { display: flex; gap: 7px; align-items: center; color: #bbc6cb; margin-bottom: 10px; }
+.section-caption .icon { width: 14px; height: 14px; color: var(--subtle); }
+.field { display: block; margin-bottom: 10px; }
+.field-label { display: block; color: var(--muted); margin-bottom: 5px; }
+.field input:not([type=range]),.field select { width: 100%; }
+.field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.input-unit { display: flex; position: relative; }
+.input-unit input { padding-right: 40px !important; font-family: var(--mono); }
+.input-unit span { position: absolute; right: 11px; top: 10px; color: var(--subtle); pointer-events: none; }
+.readonly { background: #192126; border: 1px solid var(--line); padding: 9px 10px; border-radius: 6px; color: #8da299; font-family: var(--mono); }
+.inspector-divider { border: 0; height: 1px; background: var(--line); margin: 4px 0 14px; }
+.param-label { display: flex; align-items: center; justify-content: space-between; color: var(--muted); }
+.field .param-label input:not([type=range]) { width: 68px; flex-shrink: 0; padding: 4px 7px !important; text-align: right; font-family: var(--mono); }
+.param-label > span { white-space: nowrap; }
+.range-limits { display: flex; justify-content: space-between; color: var(--subtle); font-family: var(--mono); }
+.toggle-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; margin-bottom: 6px; color: #b0bdc4; }
+.switch { appearance: none; width: 27px; height: 15px; border-radius: 20px; background: #344049; border: 0; padding: 0; position: relative; cursor: pointer; flex-shrink: 0; }
+.switch::after { content: ''; position: absolute; width: 11px; height: 11px; border-radius: 50%; left: 2px; top: 2px; background: #c1ccd2; transition: transform .15s; }
+.switch:checked { background: #649d83; }
+.switch:checked::after { transform: translateX(12px); background: #e0f6e9; }
+.wave-preview { margin: 3px 0 0; background: #10171b; border: 1px solid var(--line); border-radius: 5px; height: 36px; padding: 5px; }
+.wave-preview svg { width: 100%; height: 100%; }
+.inspector-actions { display: flex; gap: 7px; margin-top: 18px; }
+.inspector-actions .btn { flex: 1; padding: 7px; }
+.image-monitor { margin: auto 18px 16px; padding-top: 5px; flex-shrink: 0; }
+.monitor-head { display: flex; align-items: center; justify-content: space-between; color: var(--muted); margin-bottom: 9px; }
+.monitor-head span:last-child { color: var(--subtle); }
+.monitor-img { position: relative; height: 114px; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: #0b1018; }
+#cloud { width: 100%; height: 100%; display: block; }
+.monitor-overlay { position: absolute; inset: 9px 10px; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; font-family: var(--mono); color: #a9bcc9; }
+.monitor-overlay .bottom { display: flex; justify-content: space-between; align-items: flex-end; }
+.colorbar { width: 4px; height: 60px; background: linear-gradient(#f7e0ac,#e98f5a,#a34162,#3d375c,#0b1423); }
+.statusbar { display: flex; gap: 18px; align-items: center; min-height: 29px; padding: 5px 19px; border-top: 1px solid var(--line); background: #11171a; color: var(--subtle); }
+.statusbar .state-ok { color: #9db6a9; }
+.statusbar .right { margin-left: auto; display: flex; gap: 18px; }
+.statusbar .icon { width: 12px; height: 12px; }
+.run-progress { width: 95px; height: 3px; background: #2f3f35; border-radius: 2px; overflow: hidden; }
+.run-progress i { display: block; width: 0; height: 100%; background: var(--mint); }
+.small-help { color: var(--subtle); line-height: 1.8; }
+.error-text { color: var(--danger); }
+.empty-state { text-align: center; padding: 35px 15px; color: var(--muted); line-height: 1.8; }
+.mobile-only { display: none; }
+#toast { position: fixed; z-index: 100; left: 50%; bottom: 42px; transform: translate(-50%,14px); opacity: 0; background: #263a31; border: 1px solid #557963; color: #e0f3e6; padding: 11px 18px; border-radius: 7px; box-shadow: 0 8px 30px #0008; transition: opacity .18s,transform .18s; pointer-events: none; max-width: calc(100% - 32px); }
+#toast.visible { opacity: 1; transform: translate(-50%,0); }
+#toast.error { background: #3b2625; border-color: #794e48; }
+dialog { color: var(--text); background: #151e23; border: 1px solid #3c4c54; border-radius: 12px; width: min(560px,calc(100vw - 28px)); max-height: calc(100dvh - 60px); padding: 0; box-shadow: 0 24px 90px #0009; }
+dialog::backdrop { background: #05090bb5; backdrop-filter: blur(4px); }
+.modal-head { display: flex; justify-content: space-between; align-items: center; padding: 18px 22px; border-bottom: 1px solid var(--line); }
+.modal-body { padding: 22px; }
+.modal-body p { color: var(--muted); margin-bottom: 18px; line-height: 1.9; }
+.modal-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 15px 22px; border-top: 1px solid var(--line); }
+.template { display: flex; gap: 14px; align-items: center; width: 100%; text-align: left; border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin-top: 10px; background: #1a252a; }
+.template:hover { border-color: var(--mint); }
+.template > .icon { width: 25px; height: 25px; color: var(--mint); }
+.template small { display: block; color: var(--subtle); margin-top: 4px; font-size: var(--small); }
+.template > .arrow { margin-left: auto; width: 16px; }
+.mapping-row { display: grid; grid-template-columns: 1fr 130px; gap: 12px; align-items: center; margin: 12px 0; }
+.mapping-row label { display: flex; align-items: center; gap: 9px; }
+.help-list { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.help-list div { border: 1px solid var(--line); padding: 13px; border-radius: 6px; }
+.help-list strong { display: block; margin-bottom: 6px; color: #d7e6dc; }
+.help-list span { color: var(--muted); }
+kbd { font: var(--small) var(--mono); padding: 1px 4px; border: 1px solid #3c4b55; border-radius: 3px; background: #202b32; }
+.run-item { display: grid; grid-template-columns: 20px 1fr auto; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--line); align-items: center; }
+.run-item .icon { color: var(--mint); width: 15px; }
+.run-item small { display: block; color: var(--subtle); font-size: var(--small); }
+.sequence-row { display: grid; grid-template-columns: 28px 1fr auto; gap: 10px; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--line); }
+.sequence-row .row { gap: 2px; }
+.sequence-row.selected { color: var(--mint); }
+.timeline-note { color: var(--subtle); padding: 0 18px 13px; display: none; }
+.timeline-expanded .timeline-note { display: block; }
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-thumb { border-radius: 10px; background: #34434b; }
+::-webkit-scrollbar-track { background: transparent; }
+[hidden] { display: none !important; }
+@media(min-width:1700px) {
+  .workspace { grid-template-columns: 242px minmax(0,1fr) 310px; }
+  .library { padding: 22px; }
+  .projectbar { padding-inline: 32px; }
+  .timeline { height: 270px; }
+}
+@media(max-width:1270px) {
+  .brand small,.save-state { display: none; }
+  .workspace { grid-template-columns: 188px minmax(0,1fr) 260px; }
+  .library { padding: 18px 12px; }
+  .topbar { gap: 30px; }
+  .component-desc { display: none !important; }
+  .projectbar { padding-inline: 20px; }
+  .toolbar-actions .optional { display: none; }
+  .canvas-hint { display: none; }
+}
+@media(max-width:1080px) {
+  .workspace { grid-template-columns: 180px minmax(0,1fr); position: relative; }
+  .inspector { position: absolute; width: 280px; top: 0; bottom: 0; right: 0; z-index: 12; box-shadow: -15px 0 35px #0005; display: none; }
+  .inspector.open { display: flex; }
+  .inspector-toggle { display: inline-flex !important; }
+  .inspector .mobile-only { display: inline-flex; }
+  .project-actions .btn .optional { display: none; }
+  .topnav { gap: 22px; }
+  .statusbar .optional { display: none; }
+}
+@media(max-width:760px) {
+  .topbar { height: 58px; padding-inline: 16px; }
+  .topnav { display: none; }
+  .topbar-right { gap: 12px; }
+  .topbar-right .optional { display: none; }
+  .topbar-right .avatar { display: none; }
+  .topbar-right .mobile-only { display: inline-flex; }
+  .brand { font-size: var(--heading); }
+  .app-body { height: calc(100dvh - 58px); min-height: 720px; }
+  .rail { display: none; }
+  .projectbar { padding: 15px 16px; min-height: 126px; align-items: flex-start; flex-wrap: wrap; gap: 12px; }
+  h1 { font-size: var(--heading); }
+  .breadcrumb { margin-bottom: 6px; }
+  .project-actions { width: 100%; justify-content: flex-end; }
+  .project-actions .btn { min-height: 34px; padding: 7px 11px; }
+  .project-actions .mobile-only { margin-right: auto; display: inline-flex; }
+  .workspace { grid-template-columns: minmax(0,1fr); }
+  .library { display: none; position: absolute; top: 0; bottom: 0; left: 0; width: 222px; z-index: 15; box-shadow: 15px 0 35px #0006; }
+  .library.open { display: flex; }
+  .library .mobile-only { display: inline-flex; }
+  .canvas-toolbar { padding: 9px 12px; }
+  .toolbar-actions .optional,.toolbar-divider { display: none; }
+  .canvas-wrap { min-height: 355px; }
+  .canvas-label { top: 15px; left: 15px; }
+  .timeline { height: 247px; }
+  .timeline-head { padding-inline: 12px; }
+  .timeline-head .optional { display: none; }
+  .timeline-body { padding-inline: 12px; }
+  .channel-labels { width: 103px; }
+  .channel-label small { display: none; }
+  .timeline-svg { min-width: 460px; }
+  .statusbar { padding-inline: 12px; gap: 9px; }
+  .statusbar .right { gap: 10px; }
+  .statusbar .optional { display: none; }
+  .inspector { width: min(300px,90vw); }
+  .help-list { grid-template-columns: 1fr; }
+  .minimap { width: 95px; height: 54px; }
+}
+@media(prefers-reduced-motion:reduce) { *,*::before,*::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+
+/* The experiment panels keep their own scroll and drawing surfaces when redocked. */
+.sequence-dock { flex: 1; min-width: 0; min-height: 0; }
+.sequence-dock :is(.library,.inspector,.editor,.timeline,.image-monitor) {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  border: 0;
+  box-shadow: none;
+}
+.sequence-dock :is(.library,.inspector) { display: flex; z-index: auto; }
+.sequence-dock .library-tabs { flex-wrap: wrap; }
+.sequence-dock #component-count { margin-left: auto; align-self: center; color: var(--subtle); font-family: var(--mono); }
+.sequence-dock .canvas-toolbar { flex-wrap: wrap; padding: 6px 10px; min-height: 40px; }
+.sequence-dock .canvas-wrap { min-height: 160px; }
+.sequence-dock .canvas-bottom { bottom: 10px; }
+.sequence-dock .timeline { overflow: auto; container-type: size; }
+.sequence-dock .timeline-head { min-height: 34px; padding: 6px 12px; flex-wrap: wrap; }
+.sequence-dock .timeline-body { min-height: 160px; padding: 0 12px 8px; }
+.sequence-dock .channel-label { height: var(--channel-height,29px); }
+.sequence-dock .channel-labels { width: clamp(92px,19%,130px); }
+.sequence-dock .timeline-chart { overflow: auto hidden; }
+.sequence-dock .timeline-note { padding: 6px 12px; }
+@container (min-height: 360px) {
+  .sequence-dock .timeline-note { display: block; }
+}
+.sequence-dock .image-monitor { padding: 8px; display: grid; align-items: center; }
+.sequence-dock .monitor-img { width: 100%; height: auto; max-height: 100%; aspect-ratio: 24/11; }
+.sequence-dock #cloud { object-fit: contain; }
+.sequence-dock .field-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.sequence-dock .input-unit input { min-width: 0; }
+@media(max-width:760px) {
+  #app .app-body { height: auto; min-height: calc(100dvh - 58px); }
+  #app .project-actions { flex-wrap: wrap; }
+  .sequence-dock .library { max-height: 225px; }
+  .sequence-dock .editor { height: 430px; }
+  .sequence-dock .inspector { max-height: 420px; }
+  .sequence-dock .timeline { height: 270px; }
+  .sequence-dock .image-monitor { height: 210px; }
+}
+</style>
+  <style>.topnav a { display:flex; align-items:center; color:var(--muted); padding:0 2px; position:relative; text-decoration:none; white-space:nowrap; }
+.topnav a:hover { color:var(--text); }
+.topnav a.active { color:var(--mint); }
+.topnav a.active::after { content:''; position:absolute; height:2px; bottom:0; left:0; right:0; background:var(--mint); }
+.pdh-page .topbar { gap:38px; }
+.pdh-page .brand { text-decoration:none; color:var(--text); }
+.pdh-page .topnav { gap:26px; }
+.pdh-header { padding:20px 28px 18px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:center; gap:20px; }
+.pdh-header .breadcrumb { margin-bottom:8px; }
+.pdh-header .breadcrumb a { text-decoration:none; color:var(--subtle); }
+.pdh-title-row { display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+.pdh-title-row h1 { letter-spacing:.2px; }
+.pdh-en { display:none; }
+.pdh-actions { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+#pdh-layout-tools { display:inline-flex; }
+.status-pill { display:inline-flex; align-items:center; gap:7px; padding:4px 9px; border-radius:4px; background:#222a2e; color:#a0afb8; border:1px solid #36434a; font-size:var(--small); }
+.status-pill[data-tone=green] { color:#b5efcf; background:#19382c; border-color:#355e49; }
+.status-pill[data-tone=amber] { color:#dfc49a; background:#30281c; border-color:#5b4931; }
+.status-pill[data-tone=blue] { color:#a0c9f2; background:#1e3044; border-color:#385575; }
+.status-pill[data-tone=red] { color:#f1b2a7; background:#402722; border-color:#725044; }
+#pdh-dock { height:max(1100px,calc(100dvh - 200px)); margin:12px; }
+.pdh-controls { background:var(--panel); padding:16px; min-width:0; }
+.pdh-controls select { width:100%; }
+.control-group { padding:22px 0 10px; border-bottom:1px solid var(--line); }
+.control-group:last-of-type { border-bottom:0; }
+.control-group-title { display:flex; align-items:center; gap:8px; font-size:var(--small); color:#c1cfce; margin-bottom:16px; font-weight:600; }
+.control-group-title .index { font-family:var(--mono); font-weight:400; color:#6e8a7c; margin-right:3px; }
+.pdh-field { display:block; margin:0 0 18px; }
+.pdh-field:last-child { margin-bottom:9px; }
+.pdh-field-top { display:flex; align-items:center; gap:10px; justify-content:space-between; }
+.pdh-field-name { color:#a9b8bf; }
+.pdh-field-unit { color:var(--subtle); }
+.pdh-value-input { width:76px; padding:5px 7px !important; text-align:right; font-family:var(--mono); }
+.pdh-field input[type=range] { display:block; margin:13px 0 9px; }
+.pdh-field-foot { display:flex; align-items:center; justify-content:space-between; color:var(--subtle); font-family:var(--mono); }
+.pdh-field.highlight { outline:1px solid #71a78a; outline-offset:8px; border-radius:3px; }
+.pdh-feedback-switch { padding:13px 12px; border:1px solid #355043; border-radius:6px; background:#172720; margin-bottom:16px; }
+.pdh-feedback-switch label { display:flex; align-items:center; justify-content:space-between; gap:8px; color:#b5d7c4; }
+.pdh-feedback-switch small { display:block; color:var(--muted); font-size:var(--small); margin-top:5px; }
+.pdh-control-note { color:var(--subtle); line-height:1.8; margin:12px 0; }
+.pdh-controls-bottom { padding-top:18px; display:flex; gap:8px; flex-wrap:wrap; }
+.pdh-controls-bottom .btn { padding:7px 10px; flex:1; }
+.pdh-metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr)); gap:14px; padding:10px 14px; }
+.pdh-metric { min-width:0; }
+.metric-caption { display:flex; align-items:center; gap:7px; color:var(--muted); margin-bottom:7px; }
+.metric-reading { font-family:var(--mono); font-size:var(--title); letter-spacing:-1px; line-height:1.2; display:flex; align-items:baseline; gap:6px; white-space:nowrap; }
+.metric-reading small { font:var(--small) var(--mono); color:var(--subtle); letter-spacing:0; }
+.metric-note { color:var(--subtle); margin-top:6px; font-family:var(--mono); }
+.pdh-card { display:flex; flex-direction:column; height:100%; background:#111a1f; min-width:0; }
+.pdh-card-head { display:flex; flex:none; align-items:center; justify-content:space-between; flex-wrap:wrap; padding:6px 12px; gap:8px; border-bottom:1px solid #253137; min-height:34px; }
+.pdh-card-head .icon { width:16px; height:16px; }
+.pdh-card-head .subtle { font-size:var(--small); }
+.pdh-legend { display:flex; gap:14px; align-items:center; color:var(--muted); flex-wrap:wrap; }
+.legend-item { display:inline-flex; gap:5px; align-items:center; white-space:nowrap; }
+.legend-line { width:13px; height:2px; background:var(--trace,var(--mint)); display:inline-block; }
+.legend-line.dashed { background:repeating-linear-gradient(90deg,var(--trace) 0 4px,transparent 4px 6px); }
+.bench-scroll { display:flex; flex:1 0 344px; min-width:0; overflow:auto; }
+.pdh-bench { flex:1 0 620px; min-height:344px; position:relative; background-image:radial-gradient(#29373c 1px,transparent 1px); background-size:20px 20px; }
+.rf-readouts { display:flex; flex-wrap:wrap; gap:10px 26px; padding:12px 16px; border-top:1px solid var(--line); }
+.rf-readouts div { display:flex; flex-wrap:wrap; align-items:baseline; gap:5px 10px; }
+.rf-readouts strong { font-weight:550; color:#a7cdee; }
+.rf-readouts div+div strong { color:#e5bd80; }
+.rf-readouts output { color:var(--muted); font-variant-numeric:tabular-nums; }
+.rf-lead-label { fill:#a7cdee; font-size:12px; paint-order:stroke; stroke:#111a1f; stroke-width:3px; }
+.rf-lead-label.lo { fill:#e5bd80; }
+.bench-wire.lo { stroke:#e5bd80; stroke-dasharray:5 4; }
+.bench-wires { position:absolute; inset:0; width:100%; height:100%; overflow:visible; pointer-events:none; }
+.bench-node { width:126px; min-height:72px; position:absolute; padding:11px 12px; border:1px solid #3b494e; border-radius:7px; background:#1a252b; box-shadow:0 3px 15px #0003; text-align:left; cursor:grab; user-select:none; touch-action:none; color:var(--text); }
+.bench-node:hover { border-color:var(--accent); background:#202d32; }
+.bench-node.active { border-color:var(--accent); box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 9%,transparent); }
+.bench-node.dragging { cursor:grabbing; z-index:5; box-shadow:0 10px 30px #0009; }
+.bench-node .bench-node-top { display:flex; justify-content:space-between; align-items:center; margin-bottom:7px; }
+.bench-node .bench-node-name { display:flex; align-items:center; gap:7px; font-weight:550; white-space:nowrap; }
+.bench-node .icon { color:var(--accent); width:16px; height:16px; }
+.bench-node small { display:none; }
+.bench-node .bench-value { display:block; font-size:var(--small); font-family:var(--mono); color:var(--accent); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.bench-port { width:6px; height:6px; border-radius:50%; background:#15221d; border:1px solid var(--accent); position:absolute; top:33px; }
+.bench-port.left { left:-4px; }.bench-port.right { right:-4px; }
+.bench-wire { fill:none; stroke-width:1.5; opacity:.75; }
+.bench-wire.optical { stroke:#e5a38f; }.bench-wire.rf { stroke:#88b7ec; stroke-dasharray:5 5; }.bench-wire.feedback { stroke:#8dd9b3; stroke-dasharray:6 5; }
+.bench-wire.disabled { stroke:#526169; opacity:.5; }
+.pdh-bench.live .bench-wire.rf,.pdh-bench.live .bench-wire.feedback:not(.disabled) { animation:signal-flow 1.5s linear infinite; }
+@keyframes signal-flow { to { stroke-dashoffset:-44; } }
+.bench-caption { display:none; }
+.bench-top-note { position:absolute; left:18px; top:13px; color:var(--subtle); font:var(--small) var(--mono); }
+.pdh-bench .beam-label { fill:#9dafb6; font:12px 'Segoe UI','Microsoft YaHei',sans-serif; }
+.bench-footer { padding:10px 16px; min-height:39px; border-top:1px solid var(--line); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; color:var(--subtle); }
+.bench-footer .btn { min-height:28px; padding:4px 9px; }
+.plot-controls { display:flex; gap:2px; background:#0c1418; border:1px solid var(--line); border-radius:5px; padding:2px; }
+.plot-controls button { font-size:var(--small); padding:4px 7px; border-radius:3px; color:var(--muted); white-space:nowrap; }
+.plot-controls button.active { color:#c5e6d3; background:#263a31; }
+.plot-legend { min-height:35px; padding:10px 15px 0; display:flex; gap:12px; align-items:center; font-size:var(--small); color:var(--muted); flex-wrap:wrap; }
+.plot-wrap { flex:1 0 148px; position:relative; min-width:225px; min-height:148px; }
+.plot-wrap canvas { position:absolute; inset:0; width:100%; height:100%; display:block; }
+#frequency-plot { cursor:crosshair; touch-action:pan-y; }
+.plot-tooltip { position:absolute; pointer-events:none; display:none; padding:7px 9px; border:1px solid #4d6259; border-radius:5px; background:#1a2b25f5; color:#cde8d6; font-family:var(--mono); z-index:3; font-size:var(--small); white-space:nowrap; }
+.plot-foot { border-top:1px solid var(--line); padding:9px 15px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; color:var(--subtle); min-height:36px; }
+.plot-foot output { color:#b5d4c3; font-family:var(--mono); }
+.pdh-diagnostics { min-height:100%; padding:10px 14px; background:#16231d; display:flex; align-items:flex-start; gap:11px; color:#a9c1b2; line-height:1.7; }
+.pdh-diagnostics .icon { color:#8cbd9c; margin-top:2px; }
+.pdh-diagnostics strong { font-weight:550; display:block; color:#c2decf; }
+.pdh-diagnostics.warn { background:#2c2419; border-color:#4e402c; color:#c9b48d; }
+.pdh-diagnostics.warn strong,.pdh-diagnostics.warn .icon { color:#e1c694; }
+.pdh-diagnostics.error { background:#30211e; border-color:#644139; color:#d3aca4; }
+.pdh-diagnostics.error strong,.pdh-diagnostics.error .icon { color:#f0b6a8; }
+.pdh-footer { min-height:32px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; color:var(--subtle); border-top:1px solid var(--line); padding:8px 20px; background:#11171a; }
+.pdh-footer .row { gap:8px; }
+.pdh-footer a { text-decoration:none; color:#93b5a4; }
+.pdh-page dialog { width:min(680px,calc(100vw - 30px)); }
+.model-formula { background:#0e161a; border:1px solid var(--line); border-radius:6px; padding:14px; font-family:var(--mono); color:#bddacb; line-height:2; overflow:auto; margin-bottom:16px; font-size:var(--small); white-space:pre-wrap; }
+.model-list { padding-left:18px; color:var(--muted); line-height:1.9; margin:12px 0 20px; }
+.model-list li { margin-bottom:7px; }
+.spectrum-row { display:grid; grid-template-columns:1fr 3fr 1fr; align-items:center; gap:12px; margin:11px 0; font:var(--small) var(--mono); color:var(--muted); }
+.spectrum-bar { height:6px; background:#243238; border-radius:3px; overflow:hidden; }.spectrum-bar i { height:100%; display:block; background:#a8c7ed; }
+.pdh-mobile-controls { display:none; }
+@media(max-width:1200px) {
+  .pdh-controls { padding:17px; }
+  .pdh-page .brand small { display:none; }
+  .metric-reading { font-size:var(--heading); }
+  .pdh-header { padding-inline:22px; }
+  .pdh-actions .optional { display:none; }
+}
+@media(max-width:960px) {
+  .pdh-controls { padding:15px; }
+  .pdh-controls .pdh-value-input { width:65px; }
+  .pdh-header { flex-wrap:wrap; }
+  .pdh-en { display:none; }
+}
+@media(max-width:760px) {
+  .pdh-page .topbar { padding:0 16px; gap:20px; }
+  .pdh-page .topbar-right { gap:8px; }
+  .pdh-page .topbar-right .icon-btn { display:inline-flex; }
+  #pdh-dock { height:auto; margin:8px; }
+  .pdh-header { padding:16px; gap:14px; }
+  .pdh-header .breadcrumb { margin-bottom:6px; }
+  .pdh-title-row h1 { font-size:var(--heading); }
+  .pdh-actions { width:100%; display:grid; grid-template-columns:1fr 1fr; gap:7px; }
+  .pdh-actions .btn { justify-content:center; }
+  .pdh-actions .btn { padding:7px 10px; }
+  #pdh-layout-tools .dock-layout-button { width:100%; }
+  .pdh-actions .optional-action { display:none; }
+  .pdh-mobile-controls { display:inline-flex; }
+  #pdh-parameter-panel { padding:8px 12px; }
+  #pdh-parameter-panel > #controls-body { display:none; }
+  #pdh-modal:has(.pdh-controls) { width:min(430px,calc(100vw - 24px)); }
+  .dock-tree .pdh-card { height:auto; }
+  .dock-tree .plot-wrap { flex-basis:212px; }
+  .pdh-metrics { gap:16px 10px; }
+  .metric-reading { font-size:var(--title); }
+  .pdh-card-head { padding:12px; }
+  .bench-caption { display:none; }
+  .pdh-diagnostics { padding:12px; }
+  .pdh-footer { padding-inline:14px; }
+  .pdh-footer .optional { display:none; }
+}
+@media(prefers-reduced-motion:reduce) { .pdh-bench.live .bench-wire { animation:none; } }
+</style>
+  <style>.dock-root,.dock-floats,.dock-menu,.dock-preview,.dock-ghost,.dock-layout-button {
+  --dock-border:#334247; --dock-head:#192429; --dock-surface:#111a1e;
+  --dock-text:#dce9e5; --dock-muted:#9aacae; --dock-accent:#9ae0c1;
+  box-sizing:border-box;
+}
+.dock-root {display:flex;flex-direction:column;min-width:0;min-height:0;position:relative}
+.dock-tools {display:flex;justify-content:flex-end;margin:0 0 8px}
+.dock-tree,.dock-split {display:flex;min-width:0;min-height:0;flex:1 1 0;overflow:hidden}
+.dock-tree {flex-direction:column}
+.dock-row {flex-direction:row}
+.dock-column {flex-direction:column}
+.dock-tree>.dock-group,.dock-split>.dock-group,.dock-split>.dock-split {flex:1 1 0}
+.dock-group {position:relative;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;border:1px solid var(--dock-border);border-radius:7px;background:var(--dock-surface);color:var(--dock-text)}
+.dock-bar {flex:0 0 34px;display:flex;align-items:stretch;height:34px;min-width:0;overflow:hidden;border-bottom:1px solid var(--dock-border);background:var(--dock-head);user-select:none}
+.dock-tabs {display:flex;min-width:0;overflow-x:auto;scrollbar-width:thin}
+.dock-bar button,.dock-layout-button,.dock-menu button {position:static;transform:none;margin:0;box-sizing:border-box;cursor:pointer;color:var(--dock-text);font:inherit;letter-spacing:normal}
+.dock-bar .dock-tab {height:100%;display:flex;align-items:center;gap:6px;flex:none;padding:0 10px;background:transparent;border:0;border-radius:0;color:var(--dock-muted);font-size:12px;line-height:1.2;white-space:nowrap;cursor:grab;touch-action:none}
+.dock-tab::before {content:"";width:7px;height:12px;background:radial-gradient(circle,#74888a 1px,transparent 1.4px) left top / 4px 4px;opacity:.75}
+.dock-tabs .dock-tab[aria-selected=true] {color:var(--dock-text);background:#21312f;box-shadow:inset 0 -2px 0 var(--dock-accent);font-weight:650}
+.dock-grip {flex:1 1 10px;min-width:8px;cursor:grab;touch-action:none}
+.dock-bar .dock-more {flex:0 0 34px;align-self:center;height:26px;padding:0;margin-right:3px;background:transparent;border:0;border-radius:4px;color:#acbdbc;font:700 19px/20px system-ui}
+.dock-bar .dock-more:hover,.dock-menu .dock-menu-action:hover {background:#293c3e;color:white}
+.dock-body {position:relative;flex:1 1 0;min-height:0;min-width:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#3b5154 transparent}
+.dock-body[hidden],.dock-parking,.dock-ghost[hidden],.dock-preview[hidden] {display:none!important}
+.dock-divider {position:relative;flex:0 0 7px;z-index:1;touch-action:none;user-select:none}
+.dock-row>.dock-divider {cursor:col-resize}
+.dock-column>.dock-divider {cursor:row-resize}
+.dock-divider::after {content:"";position:absolute;background:#435658;border-radius:10px;opacity:.7}
+.dock-row>.dock-divider::after {left:calc(50% - 1px);top:calc(50% - 10px);width:2px;height:20px}
+.dock-column>.dock-divider::after {top:calc(50% - 1px);left:calc(50% - 10px);height:2px;width:20px}
+.dock-divider:hover::after,.dock-divider:focus-visible::after {background:var(--dock-accent);opacity:1}
+.dock-layout-button {display:inline-flex;align-items:center;justify-content:center;gap:7px;flex:none;height:32px;padding:0 10px;border:1px solid var(--dock-border);border-radius:5px;background:#182326;color:var(--dock-text);font-size:12px;white-space:nowrap}
+.dock-layout-button::before {content:"";width:13px;height:11px;border:1px solid currentColor;border-radius:2px;background:linear-gradient(90deg,transparent 38%,currentColor 39% 46%,transparent 47%),linear-gradient(currentColor,currentColor) right 45% / 53% 1px no-repeat;color:var(--dock-accent)}
+.dock-layout-button:hover {border-color:#75938b}
+.dock-menu {position:fixed;z-index:2147483001;width:224px;max-width:calc(100vw - 12px);max-height:calc(100dvh - 12px);overflow:auto;padding:7px;border:1px solid #4a605f;border-radius:8px;background:#182326;color:var(--dock-text);box-shadow:0 10px 36px #0008;font:13px/1.4 "Segoe UI","Microsoft YaHei",sans-serif}
+.dock-menu-heading,.dock-menu-caption {display:block;padding:5px 7px;color:var(--dock-muted);font-size:12px}
+.dock-menu .dock-menu-action {display:block;width:100%;border:0;background:transparent;border-radius:4px;padding:7px;text-align:left;font-size:13px;line-height:1.4}
+.dock-menu button.dock-check::before {content:"";display:inline-block;width:12px;height:12px;box-sizing:border-box;margin-right:8px;vertical-align:-1px;border:1px solid #708885;border-radius:2px}
+.dock-menu button.dock-check[aria-checked=true]::before {background:#a4e6c8;border-color:#a4e6c8;box-shadow:inset 0 0 0 2px #182326}
+.dock-menu-rule {margin:5px 1px;border:0;border-top:1px solid var(--dock-border)}
+.dock-target-select {width:100%;max-width:100%;height:30px;padding:3px 6px;border:1px solid var(--dock-border);border-radius:4px;background:#10191c;color:var(--dock-text)}
+.dock-choices {display:grid;grid-template-columns:1fr 1fr;gap:3px;margin-top:4px}
+.dock-choices .dock-menu-action {background:#213033;text-align:center}
+.dock-choices .dock-menu-action:last-child {grid-column:1/-1}
+.dock-preview,.dock-ghost {position:fixed;z-index:2147483000;pointer-events:none}
+.dock-preview {display:grid;place-items:center;border:2px solid #9ae0c1;background:#66c7a22e;border-radius:6px}
+.dock-preview-label,.dock-ghost {color:#e1f6ed;background:#213930;border:1px solid #638d7c;padding:5px 9px;border-radius:4px;font:12px/1.4 "Segoe UI","Microsoft YaHei",sans-serif}
+.dock-ghost {z-index:2147483001;box-shadow:0 3px 12px #0006}
+.dock-dragging,.dock-dragging * {cursor:grabbing!important;user-select:none!important}
+.dock-float {position:fixed;box-shadow:0 12px 48px #0009;border-color:#658579}
+.dock-float.dock-in-drag {pointer-events:none;opacity:.45}
+.dock-float-size {position:absolute;bottom:0;right:0;width:16px;height:16px;cursor:nwse-resize;touch-action:none;background:repeating-linear-gradient(135deg,transparent 0 2px,#9eb4aa 3px 4px);clip-path:polygon(100% 0,100% 100%,0 100%)}
+.dock-float.dock-maximized {inset:6px!important;width:auto!important;height:auto!important;z-index:700!important}
+.dock-float.dock-maximized .dock-float-size {display:none}
+.dock-zooming .dock-divider,.dock-zooming .dock-group:not(.dock-maximized),.dock-zooming .dock-split:not(:has(.dock-maximized)) {display:none}
+.dock-empty {display:flex;flex:1;align-items:center;justify-content:center;gap:12px;min-height:120px;border:1px dashed var(--dock-border);color:var(--dock-muted)}
+.dock-bar button:focus-visible,.dock-menu :focus-visible,.dock-layout-button:focus-visible,.dock-divider:focus-visible {outline:2px solid var(--dock-accent);outline-offset:-2px}
+.dock-workspace-link {display:inline-flex;align-items:center;white-space:nowrap;margin-inline:6px;padding:5px;color:#a4d8c3;font-size:12px;text-decoration:none}
+
+/* The shell positions these live panels independently, including when their tabs are hidden. */
+html.embedded-studio,html.embedded-studio body {background:transparent!important;margin:0!important;height:100%;overflow:hidden!important}
+.embedded-studio .embedded-ancestor {display:contents!important;transform:none!important;contain:none!important}
+.embedded-studio :is(body,.embedded-ancestor)>:not(.embedded-ancestor,.embedded-panel,dialog,input[type=file],style,script) {display:none!important}
+.embedded-panel {position:fixed;box-sizing:border-box;min-width:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#405452 transparent;container-type:size;background:#111a1e;color:var(--text,#dce9e5)}
+.embedded-panel[hidden] {display:none!important}
+.embedded-panel> :is(.editor,.timeline,.library,.inspector,.image-monitor,.debug-sidebar,.pdh-controls) {position:relative!important;inset:auto!important;width:100%!important;min-width:0;max-width:none!important;height:100%!important;max-height:none!important;margin:0!important;transform:none!important;box-shadow:none!important;overflow:auto}
+.embedded-panel> :is(.inspector,.library,.editor) {display:flex!important}
+.embedded-panel> :is(.pdh-controls,.debug-sidebar) {display:block!important}
+.embedded-panel .pdh-mobile-controls,.embedded-panel .mobile-debug {display:none}
+.embedded-panel> :is(.projectbar,.pdh-header,.debug-header) {display:flex;flex-wrap:wrap;align-content:flex-start;align-items:center;gap:12px;width:100%;min-height:0;margin:0;padding:16px 18px;background:transparent;border:0}
+.embedded-panel :is(.project-actions,.debug-actions,.pdh-actions) {display:flex;flex-wrap:wrap;gap:7px;margin:0;align-items:center}
+.embedded-panel .project-actions .save-state {flex:none}
+.embedded-panel :is(.projectbar,.pdh-header,.debug-header) :is(.breadcrumb,.eyebrow) {display:none}
+.embedded-panel :is(.projectbar,.pdh-header,.debug-header) h1 {font-size:clamp(16px,4cqw,21px);line-height:1.2}
+.embedded-panel> :is(.projectbar,.pdh-header,.debug-header) {padding:10px 15px;gap:8px}
+.embedded-panel :is(.project-title,.debug-title,.pdh-title-row) {margin:0}
+.embedded-panel .statusbar {display:flex;flex-wrap:wrap;height:auto;min-height:25px;padding:6px 18px;margin:0}
+.embedded-panel .rail {position:static;display:flex;width:100%;height:auto;flex-flow:row wrap;padding:12px;gap:8px}
+.embedded-panel .rail-bottom {display:contents}
+.embedded-panel[data-panel=focus],.embedded-panel[data-panel=catalog],.embedded-panel[data-panel=pinned] {padding:16px}
+.embedded-panel .observation-panel {min-height:100%;height:auto}
+.embedded-panel .trend-wrap {min-height:150px}
+.embedded-panel .pdh-card {height:100%;min-height:235px}
+.embedded-panel>.image-section {height:100%;min-height:260px}
+.embedded-panel .debug-overview,.embedded-panel .pdh-metrics {grid-template-columns:repeat(auto-fit,minmax(min(132px,100%),1fr))}
+@container (max-width:480px) {
+  .embedded-panel .projectbar,.embedded-panel .pdh-header,.embedded-panel .debug-header {padding:11px;gap:9px}
+  .embedded-panel .pdh-title-row h1,.embedded-panel .project-title h1,.embedded-panel .debug-title h1 {font-size:18px}
+  .embedded-panel .breadcrumb,.embedded-panel .debug-header .eyebrow {display:none}
+  .embedded-panel .timeline-note {display:none}
+}
+@media(max-width:760px) {
+  .dock-root {height:auto!important;max-height:none!important}
+  .dock-tree,.dock-split {display:flex;flex-direction:column;flex:auto;overflow:visible;gap:8px}
+  .dock-split>.dock-group,.dock-tree>.dock-group,.dock-split>.dock-split {flex:0 0 auto!important}
+  .dock-tree .dock-divider {display:none}
+  .dock-tree .dock-body {flex:0 0 auto}
+  .dock-bar {flex-basis:38px;height:38px}
+  .dock-bar .dock-more {flex-basis:38px;height:32px}
+}
+</style>
+  <script type="module">// The same catalog identifies live DOM panels in the feature pages and in the workspace.
+const studioPanels = [
+  {id:'flirControls',feature:'flir',title:'FLIR 相机操作',selector:'#flir-controls'},
+  {id:'flirOutput',feature:'flir',title:'FLIR 图像与结果',selector:'#flir-output'},
+  {id:'focus', feature:'hub', title:'当前专注', selector:'section:has(> #focus)'},
+  {id:'catalog', feature:'hub', title:'功能目录', selector:'section:has(> #catalog)'},
+  {id:'pinned', feature:'hub', title:'我的收藏', selector:'section:has(> #pinned)'},
+  {id:'seqRun', feature:'sequence', title:'时序运行', selector:'.projectbar'},
+  {id:'timeline', feature:'sequence', title:'通道时序', selector:'.timeline'},
+  {id:'flow', feature:'sequence', title:'流程画布', selector:'.editor'},
+  {id:'tools', feature:'sequence', title:'画布工具', selector:'.canvas-toolbar', detachable:true},
+  {id:'library', feature:'sequence', title:'实验组件库', selector:'.library'},
+  {id:'inspector', feature:'sequence', title:'模块参数', selector:'#inspector'},
+  {id:'camera', feature:'sequence', title:'虚拟相机', selector:'.image-monitor'},
+  {id:'seqTools', feature:'sequence', title:'时序工具', selector:'.rail'},
+  {id:'shotRun', feature:'debug', title:'Shot 运行', selector:'.debug-header'},
+  {id:'shotSettings', feature:'debug', title:'调试参数', selector:'.debug-sidebar'},
+  {id:'trend', feature:'debug', title:'Shot 趋势', selector:'.observation-panel'},
+  {id:'signal', feature:'debug', title:'观测信号', selector:'.observation-heading', detachable:true},
+  {id:'image', feature:'debug', title:'Shot 图像', selector:'.image-section'},
+  {id:'feed', feature:'debug', title:'Shot 结果流', selector:'.shot-feed'},
+  {id:'overview', feature:'debug', title:'调试概况', selector:'.debug-overview'},
+  {id:'pdhRun', feature:'pdh', title:'PDH 运行', selector:'.pdh-header'},
+  {id:'frequency', feature:'pdh', title:'PDH 鉴频曲线', selector:'article:has(#frequency-plot)'},
+  {id:'time', feature:'pdh', title:'锁定时域', selector:'article:has(#time-plot)'},
+  {id:'parameters', feature:'pdh', title:'PDH 参数', selector:'#pdh-parameter-panel'},
+  {id:'optics', feature:'pdh', title:'光路与反馈链', selector:'#pdh-bench-panel'},
+  {id:'readings', feature:'pdh', title:'锁频读数', selector:'.pdh-metrics'},
+  {id:'diagnostics', feature:'pdh', title:'锁定诊断', selector:'#diagnostics'},
+  {id:'motBlue', feature:'mot', title:'399 nm 蓝 MOT', selector:'#mot-blue'},
+  {id:'motSequence', feature:'mot', title:'双色 MOT 实验时序', selector:'#mot-sequence'},
+  {id:'motResults', feature:'mot', title:'MOT 运行快照', selector:'#mot-results'}
+];
+
+const studioViews = {
+  flir:{title:'FLIR 相机',layout:{axis:'row',sizes:[32,68],children:['flirControls','flirOutput']}},
+  mixed: {title:'联合观测', layout:{axis:'row', children:[
+    {axis:'column', sizes:[7,3], children:[{tabs:['timeline','flow']},{tabs:['seqRun','inspector']}]},
+    {axis:'column', sizes:[7,3], children:[{tabs:['frequency','time']},{tabs:['pdhRun','parameters']}]}
+  ]}},
+  sequence: {title:'时序编排', layout:{axis:'row', sizes:[19,56,25], children:[
+    {tabs:['library','seqTools']},
+    {axis:'column', sizes:[56,44], children:['flow','timeline']},
+    {axis:'column', sizes:[30,70], children:['seqRun',{tabs:['inspector','camera']}]}
+  ]}},
+  debug: {title:'连续调试', layout:{axis:'row', sizes:[25,75], children:[
+    {tabs:['shotSettings','overview']},
+    {axis:'column', sizes:[21,54,25], children:[
+      'shotRun',{axis:'row',sizes:[58,42],children:['trend','image']},'feed'
+    ]}
+  ]}},
+  pdh: {title:'PDH 锁频', layout:{axis:'row', sizes:[25,75], children:[
+    {tabs:['parameters','diagnostics']},
+    {axis:'column',sizes:[22,39,39],children:[
+      'pdhRun',{tabs:['optics','readings']},{axis:'row',children:['frequency','time']}
+    ]}
+  ]}},
+  mot: {title:'3D MOT 模拟', layout:{axis:'row',sizes:[78,22],children:[
+    {tabs:['motBlue','motSequence']},'motResults'
+  ]}},
+  hub: {title:'实验总览', layout:{axis:'row',sizes:[52,27,21],children:['focus','catalog','pinned']}}
+};
+
+;
+
+function inStudioWorkspace() {
+  return parent !== window && (window.name.startsWith('atom-workspace-') || new URLSearchParams(location.search).get('dock') === '1');
+}
+
+// One browsing context owns each experiment. Moving a viewport only changes its rectangle.
+function mountDockChild(feature) {
+  const slots = new Map();
+  const detachable = new Map();
+  const parentOrigin = location.protocol === 'file:' || location.protocol === 'about:' ? '*' : location.origin;
+  const send = (action, detail = {}) => parent.postMessage({studioDock:action, ...detail}, parentOrigin);
+  document.documentElement.classList.add('embedded-studio');
+  for (const panel of studioPanels.filter(item => item.feature === feature)) {
+    const content = document.querySelector(panel.selector);
+    if (!content) continue;
+    const slot = document.createElement('div');
+    slot.className = 'embedded-panel';
+    slot.dataset.panel = panel.id;
+    slot.hidden = true;
+    if (panel.detachable) {
+      const original = document.createComment(panel.title);
+      content.before(original);
+      detachable.set(panel.id,{content,original});
+      document.body.append(slot);
+    } else {
+      content.before(slot);
+      slot.append(content);
+    }
+    if (panel.id === 'seqRun') slot.append(document.querySelector('.statusbar'));
+    for (let node = slot.parentElement; node && node !== document.body; node = node.parentElement) {
+      node.classList.add('embedded-ancestor');
+    }
+    slots.set(panel.id,slot);
+  }
+  const localId = id => feature === 'debug' && id === 'settings' ? 'shotSettings' : id;
+  window.addEventListener('message', event => {
+    if (event.source !== parent || event.data?.studioDock !== 'geometry') return;
+    if (parentOrigin !== '*' && event.origin !== parentOrigin) return;
+    for (const [id, slot] of slots) {
+      const rect = event.data.rects[id];
+      const toolbar = detachable.get(id);
+      if (toolbar) {
+        if (rect && toolbar.content.parentElement !== slot) slot.append(toolbar.content);
+        if (!rect && toolbar.content.parentElement === slot) toolbar.original.after(toolbar.content);
+      }
+      if (!rect) { slot.hidden = true; continue; }
+      slot.hidden = false;
+      const [x,y,w,h,z] = rect;
+      Object.assign(slot.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px',zIndex:String(z)});
+    }
+  });
+  document.addEventListener('pointerdown',event => {
+    const slot = event.target.closest('.embedded-panel');
+    if (slot) send('focus',{id:slot.dataset.panel});
+  },true);
+  document.addEventListener('focusin',event => {
+    const slot = event.target.closest('.embedded-panel');
+    if (slot) send('focus',{id:slot.dataset.panel});
+  });
+  document.addEventListener('click',event => {
+    const anchor = event.target.closest('a[href]');
+    if (!anchor || event.ctrlKey || event.metaKey || event.shiftKey || anchor.download || anchor.target === '_blank') return;
+    const dest = new URL(anchor.href);
+    const name = dest.pathname.split('/').pop().toLowerCase();
+    const route = {'index.html':'hub','atom-studio.html':'hub','sequence.html':'sequence','sequence-studio.html':'sequence',
+      'debug.html':'debug','debug-studio.html':'debug','pdh.html':'pdh','pdh-lab.html':'pdh',
+      'mot.html':'mot','yb-mot-3d.html':'mot','flir.html':'flir','flir-camera.html':'flir','workspace.html':'mixed'}[name];
+    if (!route || dest.origin !== new URL(document.baseURI).origin) return;
+    event.preventDefault();
+    send('navigate',{view:dest.searchParams.get('feature') || route});
+  });
+  const dialogObserver = new MutationObserver(() => send('modal',{open:Boolean(document.querySelector('dialog[open]'))}));
+  for (const dialog of document.querySelectorAll('dialog')) dialogObserver.observe(dialog,{attributes:true,attributeFilter:['open']});
+  const toast = document.querySelector('#toast');
+  if (toast) new MutationObserver(() => {
+    if (toast.classList.contains('visible')) send('notice',{message:toast.textContent});
+  }).observe(toast,{attributes:true,attributeFilter:['class'],childList:true});
+  send('ready');
+  return {
+    reveal:id => send('reveal',{id:localId(id)}),
+    maximize:id => send('maximize',{id:localId(id)}),
+    restore:() => send('restore')
+  };
+}
+
+;
+
+// A workspace stores panel IDs and geometry. Each panel keeps its original DOM and listeners.
+function mountDock({root, key, panels, layout, resetHost}) {
+  if (inStudioWorkspace()) return mountDockChild(key);
+  const catalog = new Map(panels.map(panel => [panel.id, panel]));
+  let storageKey = 'atom-studio.dock.v1.' + key;
+  const group = id => ({tabs: [id], active: id});
+  const limit = (value, min, max) => Math.max(min, Math.min(max, value));
+  const el = (tag, className, label) => {
+    const element = document.createElement(tag);
+    element.className = className;
+    if (label) element.textContent = label;
+    return element;
+  };
+  const button = (className, label, action) => {
+    const item = el('button', className, label);
+    item.type = 'button';
+    item.addEventListener('click', action);
+    return item;
+  };
+  function initial(node) {
+    if (typeof node === 'string') return group(node);
+    if (node.tabs) return {tabs:[...node.tabs],active:node.active || node.tabs[0]};
+    const sizes = node.children.map((_, i) => node.sizes?.[i] || 1);
+    return {axis: node.axis, children: node.children.map(initial), sizes};
+  }
+  function defaults() {
+    const tree = initial(layout);
+    return {tree,floats:[],hidden:panels.filter(p => !find(p.id,tree)).map(p => p.id)};
+  }
+  function load() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey));
+      if (!saved) return defaults();
+      const used = new Set();
+      function claim(id) {
+        if (!catalog.has(id) || used.has(id)) throw Error();
+        used.add(id);
+      }
+      function validate(node) {
+        if (Array.isArray(node.tabs)) {
+          if (!node.tabs.length || !node.tabs.includes(node.active)) throw Error();
+          node.tabs.forEach(claim);
+          return;
+        }
+        if (!['row','column'].includes(node.axis) || node.children.length < 2 ||
+            node.sizes.length !== node.children.length || !node.sizes.every(n => Number.isFinite(n) && n > 0)) throw Error();
+        node.children.forEach(validate);
+      }
+      if (saved.tree) validate(saved.tree);
+      saved.floats.forEach(f => {
+        claim(f.id);
+        if (![f.x,f.y,f.w,f.h].every(Number.isFinite) || f.w <= 0 || f.h <= 0) throw Error();
+      });
+      saved.hidden.forEach(claim);
+      for (const p of panels) if (!used.has(p.id)) saved.hidden.push(p.id);
+      return saved;
+    } catch { return defaults(); }
+  }
+  let model = load();
+  let zoom = null, popup = null, popupAnchor = null, pendingDrag = null;
+  const bodies = new Map();
+  root.classList.add('dock-root');
+  const treeHost = el('div', 'dock-tree');
+  const parking = el('div', 'dock-parking');
+  parking.hidden = true;
+  for (const {id, element, title} of panels) {
+    const body = el('div', 'dock-body');
+    body.setAttribute('role', 'tabpanel');
+    body.setAttribute('aria-label', title);
+    body.id = 'dock-body-' + key + '-' + id;
+    body.append(element);
+    bodies.set(id, body);
+  }
+  const layoutButton = button('dock-layout-button', '面板布局', () => layoutMenu());
+  layoutButton.setAttribute('aria-haspopup', 'dialog');
+  layoutButton.title = '显示面板或恢复初始布局';
+  const toolsBar = el('div', 'dock-tools');
+  (resetHost || toolsBar).append(layoutButton);
+  if (['sequence','debug','pdh'].includes(key)) {
+    const workspaceLink = el('a','dock-workspace-link','联合工作区');
+    workspaceLink.href = './Workspace.html?feature=' + key;
+    (resetHost || toolsBar).append(workspaceLink);
+  }
+  root.replaceChildren(...(resetHost ? [] : [toolsBar]), treeHost, parking);
+  const floatHost = el('div', 'dock-floats');
+  root.append(floatHost);
+  const ghost = el('div', 'dock-ghost');
+  const preview = el('div', 'dock-preview');
+  const hint = el('span', 'dock-preview-label');
+  preview.append(hint);
+  ghost.hidden = preview.hidden = true;
+  document.body.append(ghost, preview);
+  function save() {
+    try { localStorage.setItem(storageKey, JSON.stringify(model)); } catch {}
+  }
+  function find(id, node = model.tree) {
+    if (!node) return null;
+    if (node.tabs) return node.tabs.includes(id) ? node : null;
+    for (const child of node.children) { const match = find(id, child); if (match) return match; }
+    return null;
+  }
+  function firstId(node) {
+    if (!node) return null;
+    return node.tabs ? node.active : firstId(node.children[0]);
+  }
+  function removeFrom(node, id) {
+    if (!node) return null;
+    if (node.tabs) {
+      const idx = node.tabs.indexOf(id);
+      if (idx >= 0) {
+        node.tabs.splice(idx, 1);
+        if (node.active === id) node.active = node.tabs[Math.min(idx, node.tabs.length - 1)];
+      }
+      return node.tabs.length ? node : null;
+    }
+    for (let i = node.children.length - 1; i >= 0; i--) {
+      const next = removeFrom(node.children[i], id);
+      if (next) node.children[i] = next;
+      else { node.children.splice(i, 1); node.sizes.splice(i, 1); }
+    }
+    return node.children.length === 1 ? node.children[0] : node.children.length ? node : null;
+  }
+  function detach(id) {
+    model.tree = removeFrom(model.tree, id);
+    model.floats = model.floats.filter(f => f.id !== id);
+    model.hidden = model.hidden.filter(p => p !== id);
+    zoom = null;
+  }
+  function replaceNode(node, target, next) {
+    if (node === target) return next;
+    if (node.children) node.children = node.children.map(child => replaceNode(child, target, next));
+    return node;
+  }
+  const directions = {left:'左侧', right:'右侧', top:'上方', bottom:'下方', center:'合并为标签'};
+  function place(id, targetId, side) {
+    const origin = find(id);
+    if (origin && origin === find(targetId)) {
+      if (side === 'center' || origin.tabs.length < 2) { reveal(id); return; }
+      targetId = origin.tabs.find(other => other !== id);
+    }
+    detach(id);
+    const target = find(targetId) || find(firstId(model.tree));
+    if (!target) model.tree = group(id);
+    else if (side === 'center') { target.tabs.push(id); target.active = id; }
+    else {
+      const before = side === 'left' || side === 'top';
+      const fresh = group(id);
+      const split = {axis: side === 'left' || side === 'right' ? 'row' : 'column',
+        children: before ? [fresh,target] : [target,fresh], sizes: [1,1]};
+      model.tree = replaceNode(model.tree, target, split);
+    }
+    commit();
+  }
+  function floatBounds(f) {
+    const w = limit(f.w, Math.min(210,innerWidth-12), innerWidth-12);
+    const h = limit(f.h, Math.min(132,innerHeight-12), innerHeight-12);
+    return {w,h,x:limit(f.x,6,innerWidth-w-6),y:limit(f.y,6,innerHeight-h-6)};
+  }
+  function floatPanel(id, x, y) {
+    const current = model.floats.find(f => f.id === id);
+    const bounds = floatBounds({x,y,w:current?.w || Math.min(520,innerWidth*.7),h:current?.h || Math.min(400,innerHeight*.55)});
+    detach(id);
+    model.floats.push({id,...bounds});
+    commit();
+  }
+  function closeMenu() {
+    if (popupAnchor) popupAnchor.setAttribute('aria-expanded','false');
+    popup?.remove(); popup = popupAnchor = null;
+  }
+  function openMenu(anchor, title) {
+    closeMenu(); popupAnchor = anchor;
+    anchor.setAttribute('aria-expanded','true');
+    const box = popup = el('div','dock-menu');
+    box.setAttribute('role','dialog'); box.setAttribute('aria-label',title);
+    box.append(el('strong','dock-menu-heading',title));
+    document.body.append(box);
+    return box;
+  }
+  function positionMenu(anchor) {
+    const rect = anchor.getBoundingClientRect();
+    popup.style.left = limit(rect.right-popup.offsetWidth,6,innerWidth-popup.offsetWidth-6)+'px';
+    popup.style.top = limit(rect.bottom+5,6,innerHeight-popup.offsetHeight-6)+'px';
+    popup.querySelector('button,select')?.focus({preventScroll:true});
+  }
+  function menuAction(box,label,fn) {
+    const item = button('dock-menu-action',label,() => { closeMenu(); fn(); });
+    box.append(item);
+  }
+  function layoutMenu() {
+    if (popupAnchor === layoutButton) { closeMenu(); return; }
+    const box = openMenu(layoutButton,'工作区面板');
+    let heading;
+    for (const {id,title,section} of panels) {
+      if (section && section !== heading) {
+        box.append(el('span','dock-menu-caption',section));
+        heading = section;
+      }
+      const visible = !model.hidden.includes(id);
+      const toggle = button('dock-menu-action dock-check',title,() => {
+        closeMenu(); if (visible) hide(id); else reveal(id);
+      });
+      toggle.setAttribute('role','checkbox');
+      toggle.setAttribute('aria-checked',String(visible));
+      box.append(toggle);
+    }
+    box.append(el('hr','dock-menu-rule'));
+    menuAction(box,'恢复默认布局',() => {model = defaults(); zoom = null; commit();});
+    positionMenu(layoutButton);
+  }
+  function hide(id) { detach(id); model.hidden.push(id); commit(); }
+  function panelMenu(anchor,id) {
+    if (popupAnchor === anchor) { closeMenu(); return; }
+    const box = openMenu(anchor,catalog.get(id).title);
+    const floating = model.floats.some(f => f.id === id);
+    menuAction(box,zoom === id ? '还原面板大小' : '最大化面板',() => zoom === id ? restore() : maximize(id));
+    if (floating) menuAction(box,'停靠回工作区',() => place(id,firstId(model.tree),'right'));
+    else menuAction(box,'浮动面板',() => {
+      const r = bodies.get(id).getBoundingClientRect(); floatPanel(id,r.x+20,r.y);
+    });
+    const targets = panels.filter(p => p.id !== id && find(p.id));
+    if (targets.length) {
+      box.append(el('hr','dock-menu-rule'),el('span','dock-menu-caption','停靠到面板'));
+      const select = el('select','dock-target-select');
+      select.setAttribute('aria-label','停靠目标');
+      for (const p of targets) { const opt = el('option','',p.title);opt.value=p.id;select.append(opt); }
+      const choices = el('div','dock-choices');
+      for (const [side,label] of Object.entries(directions)) menuAction(choices,label,() => place(id,select.value,side));
+      box.append(select,choices);
+    }
+    box.append(el('hr','dock-menu-rule'));
+    menuAction(box,'隐藏面板',() => hide(id));
+    positionMenu(anchor);
+  }
+  document.addEventListener('pointerdown',event => {
+    if (popup && !popup.contains(event.target) && !popupAnchor.contains(event.target)) closeMenu();
+  });
+  document.addEventListener('keydown',event => {
+    if (event.key === 'Escape') {
+      if (pendingDrag) pendingDrag.cancel();
+      else if (popup) {const anchor = popupAnchor;closeMenu();anchor?.focus();}
+      else if (zoom) restore();
+    }
+  });
+  function reveal(id, targetId) {
+    if (!catalog.has(id)) return;
+    if (model.hidden.includes(id)) { place(id,targetId || firstId(model.tree),'center'); return; }
+    const stack = find(id);
+    if (stack) stack.active = id;
+    if (zoom && zoom !== id) zoom = null;
+    const index = model.floats.findIndex(f => f.id === id);
+    if (index >= 0) model.floats.push(...model.floats.splice(index,1));
+    commit();
+    if (matchMedia('(max-width:760px)').matches) bodies.get(id).parentElement.scrollIntoView({block:'nearest'});
+  }
+  function maximize(id) {
+    if (!catalog.has(id)) return;
+    if (model.hidden.includes(id)) reveal(id);
+    if (find(id)) find(id).active = id;
+    zoom = id; render();
+  }
+  function restore() { zoom = null; render(); }
+  function commit() { save(); render(); }
+  function hitTest(x,y,id) {
+    const element = document.elementFromPoint(x,y);
+    if (!model.tree && treeHost.contains(element)) {
+      return {side:'center',target:null,rect:treeHost.getBoundingClientRect(),empty:true};
+    }
+    const area = element?.closest('.dock-group');
+    if (!area || !treeHost.contains(area)) return null;
+    const rect = area.getBoundingClientRect();
+    const tx = (x-rect.left)/rect.width, ty = (y-rect.top)/rect.height;
+    const edges = [['left',tx],['right',1-tx],['top',ty],['bottom',1-ty]].sort((a,b) => a[1]-b[1]);
+    const side = edges[0][1] < .26 ? edges[0][0] : 'center';
+    const target = area.dataset.active;
+    if (find(id) === find(target) && find(id)?.tabs.length === 1) return {same:true,rect};
+    return {side,target,rect};
+  }
+  function showDrop(hit) {
+    preview.hidden = !hit || !!hit.same;
+    if (preview.hidden) return;
+    let {x,y,width,height} = hit.rect;
+    if (['left','right'].includes(hit.side)) {width /= 2; if(hit.side==='right') x+=width;}
+    if (['top','bottom'].includes(hit.side)) {height /= 2; if(hit.side==='bottom') y+=height;}
+    Object.assign(preview.style,{left:x+'px',top:y+'px',width:width+'px',height:height+'px'});
+    hint.textContent = hit.empty ? '停靠到工作区' : hit.side === 'center' ? directions.center : '停靠在'+directions[hit.side];
+  }
+  function startDrag(event,id,handle) {
+    if (event.button !== 0 || pendingDrag) return;
+    const {clientX:sx,clientY:sy,pointerId} = event;
+    const floating = handle.closest('.dock-float');
+    const rect = handle.closest('.dock-group').getBoundingClientRect();
+    let moved = false;
+    function move(e) {
+      if (e.pointerId !== pointerId) return;
+      if (!moved && Math.hypot(e.clientX-sx,e.clientY-sy) < 6) return;
+      if (!moved) {
+        moved = true; closeMenu(); ghost.hidden = false;
+        document.body.classList.add('dock-dragging');
+        if (floating) floating.classList.add('dock-in-drag');
+      }
+      const hit = e.shiftKey ? null : hitTest(e.clientX,e.clientY,id);
+      ghost.textContent = catalog.get(id).title + (hit ? '' : ' · 浮动');
+      ghost.style.left = limit(e.clientX+14,4,innerWidth-ghost.offsetWidth-4)+'px';
+      ghost.style.top = limit(e.clientY+14,4,innerHeight-ghost.offsetHeight-4)+'px';
+      showDrop(hit);
+    }
+    function cleanup() {
+      window.removeEventListener('pointermove',move,true);
+      window.removeEventListener('pointerup',end,true);
+      window.removeEventListener('pointercancel',cancel,true);
+      window.removeEventListener('blur',cancel);
+      if (handle.hasPointerCapture(pointerId)) handle.releasePointerCapture(pointerId);
+      document.body.classList.remove('dock-dragging');
+      floating?.classList.remove('dock-in-drag');
+      preview.hidden = ghost.hidden = true; pendingDrag = null;
+    }
+    function cancel(){ cleanup(); }
+    function end(e) {
+      if (e.pointerId !== pointerId) return;
+      const hit = moved && !e.shiftKey && hitTest(e.clientX,e.clientY,id);
+      cleanup();
+      if (!moved) return;
+      if (hit?.same) return;
+      if (hit) place(id,hit.target,hit.side);
+      else floatPanel(id,e.clientX-Math.min(sx-rect.x,180),e.clientY-Math.min(sy-rect.y,24));
+    }
+    pendingDrag = {cancel};
+    handle.setPointerCapture(pointerId);
+    window.addEventListener('pointermove',move,true);
+    window.addEventListener('pointerup',end,true);
+    window.addEventListener('pointercancel',cancel,true);
+    window.addEventListener('blur',cancel);
+  }
+  function createGroup(stack, floating = false) {
+    const frame = el('div','dock-group');
+    frame.dataset.active = stack.active;
+    const bar = el('div','dock-bar');
+    const tabs = el('div','dock-tabs');
+    tabs.setAttribute('role','tablist');
+    for (const id of stack.tabs) {
+      const tab = button('dock-tab',catalog.get(id).title,() => { if (stack.active !== id) reveal(id); });
+      if (catalog.get(id).feature) tab.dataset.feature = catalog.get(id).feature;
+      tab.setAttribute('role','tab');
+      tab.setAttribute('aria-controls',bodies.get(id).id);
+      tab.setAttribute('aria-selected',String(stack.active === id));
+      tab.title = '拖到面板边缘分栏，拖到中央合并标签，按住 Shift 拖动可自由浮动';
+      tab.addEventListener('pointerdown',event => startDrag(event,id,tab));
+      tab.addEventListener('keydown',event => {
+        if (!['ArrowLeft','ArrowRight'].includes(event.key)) return;
+        event.preventDefault();
+        const delta = event.key==='ArrowLeft' ? -1 : 1;
+        const next = stack.tabs[(stack.tabs.indexOf(id)+delta+stack.tabs.length)%stack.tabs.length];
+        reveal(next); bodies.get(next).parentElement.querySelector('[aria-selected="true"]').focus();
+      });
+      tabs.append(tab);
+      const body = bodies.get(id); body.hidden = stack.active !== id;
+      frame.append(body);
+    }
+    const grip = el('div','dock-grip'); grip.title = '拖动当前面板';
+    grip.addEventListener('pointerdown',e => startDrag(e,stack.active,grip));
+    const more = button('dock-more','⋯',() => panelMenu(more,stack.active));
+    more.setAttribute('aria-label',catalog.get(stack.active).title+'面板菜单');
+    more.setAttribute('aria-haspopup','dialog');
+    bar.append(tabs,grip,more); frame.prepend(bar);
+    if (zoom === stack.active) frame.classList.add('dock-maximized');
+    if (floating) frame.classList.add('dock-float');
+    return frame;
+  }
+  function splitter(parent,index,items) {
+    const row = parent.axis === 'row';
+    const handle = el('div','dock-divider'); handle.tabIndex = 0;
+    handle.setAttribute('role','separator');
+    handle.setAttribute('aria-label',row?'调整左右面板宽度':'调整上下面板高度');
+    handle.setAttribute('aria-orientation',row?'vertical':'horizontal');
+    function setPair(a,b,delta,span) {
+      if (span <= 0) return;
+      const min = Math.min(80,span*.25)/span*(a+b);
+      parent.sizes[index] = limit(a+delta/span*(a+b),min,a+b-min);
+      parent.sizes[index+1] = a+b-parent.sizes[index];
+      for (const i of [index,index+1]) items[i].style.flexGrow = parent.sizes[i];
+      handle.setAttribute('aria-valuenow',Math.round(parent.sizes[index]/(a+b)*100));
+    }
+    const length = node => node.getBoundingClientRect()[row?'width':'height'];
+    handle.setAttribute('aria-valuenow',Math.round(100*parent.sizes[index]/(parent.sizes[index]+parent.sizes[index+1])));
+    handle.addEventListener('pointerdown',e => {
+      if (e.button!==0) return;
+      e.preventDefault();handle.setPointerCapture(e.pointerId);
+      const a=parent.sizes[index],b=parent.sizes[index+1],span=length(items[index])+length(items[index+1]);
+      const axis=row?'clientX':'clientY',start=e[axis];
+      const move=ev=>setPair(a,b,ev[axis]-start,span);
+      handle.addEventListener('pointermove',move);
+      handle.addEventListener('lostpointercapture',()=>{handle.removeEventListener('pointermove',move);save();},{once:true});
+    });
+    handle.addEventListener('keydown',e => {
+      const keys=row?['ArrowLeft','ArrowRight']:['ArrowUp','ArrowDown'];
+      if (!keys.includes(e.key)) return;
+      e.preventDefault();
+      setPair(parent.sizes[index],parent.sizes[index+1],keys[0]===e.key?-20:20,length(items[index])+length(items[index+1])); save();
+    });
+    return handle;
+  }
+  function drawNode(node) {
+    if (node.tabs) return createGroup(node);
+    const container = el('div','dock-split dock-'+node.axis);
+    const items = node.children.map(drawNode);
+    items.forEach((item,index) => {
+      if (index) container.append(splitter(node,index-1,items));
+      item.style.flexGrow = node.sizes[index];
+      container.append(item);
+    });
+    return container;
+  }
+  function setFloatStyle(frame,f) {
+    const {x,y,w,h} = floatBounds(f);
+    Object.assign(frame.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});
+  }
+  function raiseFloat(id) {
+    const index = model.floats.findIndex(f => f.id === id);
+    if (index < 0 || index === model.floats.length-1) return;
+    model.floats.push(...model.floats.splice(index,1));
+    for (const frame of floatHost.children) frame.style.zIndex = 400 + model.floats.findIndex(f => f.id === frame.dataset.active);
+    save();
+    root.dispatchEvent(new Event('dockchange'));
+  }
+  function drawFloat(f) {
+    const frame = createGroup(group(f.id),true);
+    setFloatStyle(frame,f);
+    frame.addEventListener('pointerdown',() => raiseFloat(f.id),true);
+    const resize = el('div','dock-float-size');
+    resize.title = '调整浮动面板大小';
+    resize.addEventListener('pointerdown',event => {
+      if (event.button !== 0) return;
+      resize.setPointerCapture(event.pointerId); event.preventDefault();
+      const r=frame.getBoundingClientRect();
+      function moving(e) {
+        f.w=limit(r.width+e.clientX-event.clientX,Math.min(210,innerWidth-r.x-6),innerWidth-r.x-6);
+        f.h=limit(r.height+e.clientY-event.clientY,Math.min(132,innerHeight-r.y-6),innerHeight-r.y-6);
+        setFloatStyle(frame,f);
+      }
+      resize.addEventListener('pointermove',moving);
+      resize.addEventListener('lostpointercapture',()=>{resize.removeEventListener('pointermove',moving);save();},{once:true});
+    });
+    frame.append(resize);
+    return frame;
+  }
+  function render() {
+    closeMenu();
+    for (const id of model.hidden) {const body = bodies.get(id);body.hidden = true;parking.append(body);}
+    if (model.tree) treeHost.replaceChildren(drawNode(model.tree));
+    else {
+      const empty = el('div','dock-empty','工作区没有停靠的面板');
+      empty.append(button('dock-layout-button','恢复默认布局',() => {model=defaults();zoom=null;commit();}));
+      treeHost.replaceChildren(empty);
+    }
+    floatHost.replaceChildren(...model.floats.map((f,i) => {const frame=drawFloat(f);frame.style.zIndex=400+i;return frame;}));
+    treeHost.classList.toggle('dock-zooming',Boolean(zoom && find(zoom)));
+    root.dispatchEvent(new Event('dockchange'));
+  }
+  window.addEventListener('resize',() => {
+    for (const frame of floatHost.children) setFloatStyle(frame,model.floats.find(f => f.id===frame.dataset.active));
+    closeMenu();
+  });
+  render();
+  function selectLayout(nextKey, nextLayout) {
+    pendingDrag?.cancel();
+    layout = nextLayout;
+    storageKey = 'atom-studio.dock.v1.' + nextKey;
+    model = load();
+    zoom = null;
+    render();
+  }
+  return {reveal,maximize,restore,raiseFloat,selectLayout};
+}
+
+;
+const features = {
+  flir: {name:'FLIR 相机', subtitle:'本地相机与回放', href:'./FLIR-Camera.html', glyph:'▣'},
+  sequence: {name:'时序编排', subtitle:'实验阶段与通道时序', href:'./Sequence-Studio.html', glyph:'▤'},
+  debug: {name:'连续调试', subtitle:'Shot 趋势与虚拟成像', href:'./Debug-Studio.html', glyph:'▦'},
+  pdh: {name:'PDH 锁频', subtitle:'光路与闭环响应', href:'./PDH-Lab.html', glyph:'∿'},
+  mot: {name:'3D MOT 模拟', subtitle:'镱原子捕获、双色时序与荧光成像', href:'./Yb-MOT-3D.html', glyph:'✧'}
+};
+const sessionHub = new Map();
+function hubRead(key, fallback) {
+  if(sessionHub.has(key)) return sessionHub.get(key);
+  try { return JSON.parse(localStorage.getItem('atom-hub.' + key)) ?? fallback; }
+  catch { return fallback; }
+}
+function hubWrite(key, value) {
+  try {localStorage.setItem('atom-hub.' + key, JSON.stringify(value));sessionHub.delete(key);}
+  catch {sessionHub.set(key,value);}
+}
+function profileKey() { return 'profile.' + encodeURIComponent(hubRead('active','本地账号')) + '.'; }
+function featurePublisher(id) {
+  const key = profileKey();
+  if(parent===window) hubWrite(key+'focus',id);
+  let pending;
+  function flush() {
+    if (!pending) return;
+    hubWrite(key+'snapshot.'+id,pending);
+    pending=null;
+  }
+  window.addEventListener('pagehide',flush);
+  return data => {
+    pending={...data,at:Date.now()};
+    flush();
+  };
+}
+function stillPlot(selector) {
+  const canvas=document.querySelector(selector);
+  if (!canvas || !canvas.width || !canvas.height) return null;
+  const thumb=document.createElement('canvas');
+  thumb.width=Math.min(720,canvas.width);
+  thumb.height=Math.round(canvas.height*thumb.width/canvas.width);
+  thumb.getContext('2d').drawImage(canvas,0,0,thumb.width,thumb.height);
+  return thumb.toDataURL('image/webp',0.8);
+}
+
+;
+// Single-resonance, impedance-matched, lossless cavity; detunings in kHz.
+// PDH beat follows Eric Black, LIGO-T980045, with an explicit mixer sign convention.
+const PDH_DEFAULTS = Object.freeze({ linewidth:200, modulation:10, loFrequency:10, clockPpm:.01, beta:0.3, phase:0, offset:150, kp:0.7, ki:18, delay:4, noise:2, polarity:1, closed:true });
+const PDH_LIMITS = Object.freeze({ linewidth:[20,1000], modulation:[0.02,40], loFrequency:[0.02,40], clockPpm:[-10,10], beta:[0,1.2], phase:[-180,180], offset:[-60000,60000], kp:[0,6], ki:[0,120], delay:[0,100], noise:[0,30] });
+const PDH_DT=0.002;
+const ACTUATOR_LIMIT=2000;
+const clamp=(x,min,max)=>Math.max(min,Math.min(max,x));
+
+function validatePDH(input) {
+  if(!input||typeof input!=='object')throw new Error('配置必须为 PDH 参数对象');
+  // Earlier saves used one oscillator for both paths.
+  input={loFrequency:input.modulation,clockPpm:0,...input};
+  const result={};
+  for(const [key,[min,max]] of Object.entries(PDH_LIMITS)) {
+    if(typeof input[key]!=='number'||!Number.isFinite(input[key])||input[key]<min||input[key]>max)throw new Error(`${key} 超出范围 ${min}–${max}`);
+    result[key]=input[key];
+  }
+  if(input.polarity!==1&&input.polarity!==-1)throw new Error('反馈极性应为 +1 或 −1');
+  if(typeof input.closed!=='boolean')throw new Error('闭环反馈设置无效');
+  return {...result,polarity:input.polarity,closed:input.closed};
+}
+
+// RF1 defines the frequency reference for the simulation. A positive relative
+// clock error increases RF2's actual frequency. Frequencies in the UI are MHz.
+function beatFrequencyHz(config) {
+  const lo = config.loFrequency ?? config.modulation;
+  const beat = (lo - config.modulation) * 1e6 + lo * (config.clockPpm ?? 0);
+  return Math.abs(beat) < 1e-8 ? 0 : beat;
+}
+
+function besselJ(order,beta) {
+  const n=Math.abs(order);let factorial=1;
+  for(let i=2;i<=n;i++)factorial*=i;
+  let term=(beta/2)**n/factorial,sum=term;
+  for(let k=1;k<40;k++){term*=-(beta*beta/4)/(k*(n+k));sum+=term;if(Math.abs(term)<1e-16)break;}
+  return order<0&&n%2?-sum:sum;
+}
+
+function cavityResponse(detuning,linewidth) {
+  const x=2*detuning/linewidth,den=1+x*x;
+  return {re:x*x/den,im:-x/den,reflection:x*x/den,transmission:1/den};
+}
+function preparePDH(config) {
+  return {gamma:config.linewidth/2,linewidth:config.linewidth,fm:config.modulation*1000,phase:config.phase*Math.PI/180,
+    orders:Array.from({length:9},(_,i)=>({n:i-4,j:besselJ(i-4,config.beta)}))};
+}
+function opticalSignal(detuning,prepared,phase=prepared.phase) {
+  let reflection=0,transmission=0,beatRe=0,beatIm=0,previous=null;
+  for(const {n,j} of prepared.orders) {
+    const r=cavityResponse(detuning+n*prepared.fm,prepared.linewidth),re=j*r.re,im=j*r.im;
+    reflection+=j*j*r.reflection;transmission+=j*j*r.transmission;
+    if(previous){beatRe+=previous.re*re+previous.im*im;beatIm+=previous.im*re-previous.re*im;}
+    previous={re,im};
+  }
+  const i=-2*beatIm,q=2*beatRe;
+  return {error:i*Math.cos(phase)+q*Math.sin(phase),i,q,reflection,transmission,carrierTransmission:cavityResponse(detuning,prepared.linewidth).transmission};
+}
+function discriminatorSlope(prepared,phase=prepared.phase) {
+  const h=prepared.linewidth*1e-4;
+  return (opticalSignal(h,prepared,phase).error-opticalSignal(-h,prepared,phase).error)/(2*h);
+}
+function samplePDH(prepared,span) {
+  const points=new Set(Array.from({length:501},(_,i)=>-span+2*span*i/500));
+  // Resolve narrow carrier/sideband resonances even in the broad spectral view.
+  for(let n=-4;n<=4;n++)for(let k=-70;k<=70;k++) {
+    const x=n*prepared.fm+k/10*prepared.gamma;
+    if(x>=-span&&x<=span)points.add(x);
+  }
+  return [...points].sort((a,b)=>a-b).map(x=>({x,...opticalSignal(x,prepared)}));
+}
+function sidebandPowers(beta) {return Array.from({length:9},(_,i)=>({order:i-4,power:besselJ(i-4,beta)**2}));}
+
+function randomNormal(s) {
+  function uniform(){s.seed=(Math.imul(1664525,s.seed)+1013904223)>>>0;return(s.seed+1)/4294967297;}
+  return Math.sqrt(-2*Math.log(uniform()))*Math.cos(2*Math.PI*uniform());
+}
+function createPDHState(config,seed=271828) {
+  const prepared=preparePDH(config);
+  return {t:0,detuning:config.offset,actuator:0,command:0,integral:0,filterEndpoint:0,filteredError:0,phaseSlipRad:0,noise:0,stepOffset:0,seed,delayLine:[],hold:0,locked:false,saturated:false,signal:opticalSignal(config.offset,prepared)};
+}
+
+const FILTER_HZ = 80;
+const FILTER_DECAY = Math.exp(-2 * Math.PI * FILTER_HZ * PDH_DT);
+const TRANSIENT_AVERAGE = (1 - FILTER_DECAY) / (2 * Math.PI * FILTER_HZ * PDH_DT);
+
+function demodulateStep(state, prepared, detuning, beatHz) {
+  const start = prepared.phase + state.phaseSlipRad;
+  const signal = opticalSignal(detuning,prepared,start);
+  if (beatHz === 0) {
+    // The original DC detector used the endpoint of this exact low-pass step.
+    state.filterEndpoint += (signal.error - state.filterEndpoint) * (1 - FILTER_DECAY);
+    state.filteredError = state.filterEndpoint;
+    return;
+  }
+  const turn = -2 * Math.PI * beatHz * PDH_DT;
+  const end = start + turn;
+  // With fixed optical quadratures over dt, the LPF's forced component at
+  // phase theta is Re[(I-iQ) H exp(i theta)], H = 1/(1+i f/fc).
+  const ratio = -beatHz / FILTER_HZ;
+  const gain = 1 / (1 + ratio * ratio);
+  const cosine = (signal.i - signal.q * ratio) * gain;
+  const sine = (signal.q + signal.i * ratio) * gain;
+  const forced = phase => cosine * Math.cos(phase) + sine * Math.sin(phase);
+  const transient = state.filterEndpoint - forced(start);
+  state.filterEndpoint = forced(end) + transient * FILTER_DECAY;
+  // Bin-average the continuous filtered beat before downsampling into the
+  // servo. Even a beat at an integer multiple of 1/dt cannot become false DC.
+  const halfTurn = turn / 2;
+  state.filteredError = forced(start + halfTurn) * Math.sin(halfTurn) / halfTurn
+    + transient * TRANSIENT_AVERAGE;
+  state.phaseSlipRad = (state.phaseSlipRad + turn) % (2 * Math.PI);
+}
+function stepPDH(state,config,prepared,options={}) {
+  const dt=PDH_DT;
+  state.t+=dt;
+  const memory=Math.exp(-dt/.035);
+  state.noise=memory*state.noise+config.noise*Math.sqrt(1-memory*memory)*randomNormal(state);
+  const free=config.offset+state.stepOffset+state.noise;
+  const beatHz=beatFrequencyHz(config);
+  if(options.scanning) {
+    state.actuator=0;state.command=0;state.integral=0;state.delayLine=[];
+    const span=options.scanSpan||config.linewidth*5;
+    const fraction=(state.t/6)%1;
+    state.detuning=span*(fraction<.5?-1+4*fraction:3-4*fraction)+state.noise;
+    demodulateStep(state,prepared,state.detuning,beatHz);
+  }else{
+    demodulateStep(state,prepared,free+state.actuator,beatHz);
+    state.delayLine.push(state.filteredError);
+    if(state.delayLine.length>52)state.delayLine.shift();
+    const delayed=state.delayLine[Math.max(0,state.delayLine.length-1-Math.round(config.delay/1000/dt))];
+    // Fixed reference detector calibration, not re-normalized with beta or phase.
+    const reference=4*besselJ(0,.3)*besselJ(1,.3);
+    const estimatedError=delayed*prepared.gamma/reference;
+    if(config.closed) {
+      const candidate=clamp(state.integral+config.ki*estimatedError*dt,-ACTUATOR_LIMIT,ACTUATOR_LIMIT);
+      const proposed=-config.polarity*(config.kp*estimatedError+candidate);
+      if(Math.abs(proposed)<=ACTUATOR_LIMIT||Math.sign(proposed)*(-config.polarity*estimatedError)<=0)state.integral=candidate;
+      state.command=clamp(-config.polarity*(config.kp*estimatedError+state.integral),-ACTUATOR_LIMIT,ACTUATOR_LIMIT);
+    }else{state.command=0;state.integral=0;}
+    state.actuator+=(state.command-state.actuator)*(1-Math.exp(-dt/.02));
+    state.detuning=free+state.actuator;
+  }
+  const phase = prepared.phase + state.phaseSlipRad;
+  state.signal=opticalSignal(state.detuning,prepared,phase);
+  state.saturated=Math.abs(state.command)>=ACTUATOR_LIMIT*.999;
+  const near=beatHz===0&&!options.scanning&&config.closed&&(config.ki>0||config.kp>0)
+    &&discriminatorSlope(prepared,phase)*prepared.gamma*config.polarity>.03
+    &&Math.abs(state.detuning)<config.linewidth*.05&&!state.saturated;
+  state.hold=near?state.hold+dt:0;state.locked=state.hold>=.2;
+  return state;
+}
+function pdhStatus(state,config,prepared,playing,scanning) {
+  if(!playing)return {key:'paused',name:state.t?'已暂停':'待运行',tone:'muted'};
+  if(scanning)return {key:'scan',name:'扫频中',tone:'blue'};
+  if(!config.closed)return {key:'open',name:'开环运行',tone:'amber'};
+  if(config.beta===0)return {key:'weak',name:'鉴频信号弱',tone:'amber'};
+  if(beatFrequencyHz(config)!==0)return {key:'beat',name:'差频拍频',tone:'amber'};
+  const slope=discriminatorSlope(prepared,prepared.phase+state.phaseSlipRad)*prepared.gamma;
+  if(Math.abs(slope)<.03)return {key:'weak',name:'鉴频信号弱',tone:'amber'};
+  if(slope*config.polarity<0)return {key:'positive',name:'正反馈',tone:'red'};
+  if(state.saturated)return {key:'saturated',name:'输出饱和',tone:'red'};
+  if(state.locked)return {key:'locked',name:'已锁定',tone:'green'};
+  return {key:'capture',name:'捕获中',tone:'amber'};
+}
+
+;
+
+const $=(s,scope=document)=>scope.querySelector(s),$$=(s,scope=document)=>[...scope.querySelectorAll(s)];
+const escapeText=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const drawings={
+ atom:'<ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-45 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(45 12 12)"/><circle cx="12" cy="12" r="1"/>',
+ laser:'<path d="M3 8h8v8H3zM11 12h10m-4-4 4 4-4 4M6 5v3m0 8v3"/>',
+ wave:'<path d="M2 12c3-12 7-12 10 0s7 12 10 0"/>',
+ cavity:'<path d="M6 4v16M18 4v16M2 12h20M10 7v10m4-10v10"/>',
+ turn:'<circle cx="12" cy="12" r="8"/><path d="M5 12h14m-5-4 4 4-4 4M12 12v8"/>',
+ detector:'<path d="M7 4v16M7 7l10 5-10 5m10-12v14M3 12h4m10 0h4"/>',
+ mixer:'<circle cx="12" cy="12" r="8"/><path d="m8 8 8 8m-8 0 8-8M1 12h3m16 0h3"/>',
+ servo:'<path d="M3 19V5l18 7-18 7Zm4-9h4m-4 4h4M8 8v4"/>',
+ play:'<path d="m8 4 12 8-12 8Z" fill="currentColor" stroke="none"/>',
+ pause:'<path d="M8 5v14M16 5v14" stroke-width="4"/>',
+ reset:'<path d="M3 10a9 9 0 1 1 1 7M3 4v6h6"/>',
+ chart:'<path d="M3 3v18h18M5 14l4-7 4 10 4-9 4 4"/>',
+ download:'<path d="M12 3v13m-5-5 5 5 5-5M4 16v5h16v-5"/>',
+ info:'<circle cx="12" cy="12" r="9"/><path d="M12 10v7m0-11v1"/>',
+ check:'<path d="m5 12 4 4L19 6"/>',
+ chevron:'<path d="m9 5 7 7-7 7"/>',
+ close:'<path d="m6 6 12 12M6 18 18 6"/>',
+ sliders:'<path d="M4 6h16M4 12h16M4 18h16m-9-15v6m6 0v6m-9 0v6"/>',
+ pulse:'<path d="M2 16h6V6h5v10h9"/>',
+ link:'<path d="M3 8h7v8H3zM14 8h7v8h-7zM10 12h4"/>',
+ grid:'<path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/>',
+ arrow:'<path d="M20 12H4m6-6-6 6 6 6"/>'
+};
+const icon=name=>`<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${drawings[name]||drawings.wave}</svg>`;
+const button=(action,name,label,cls='btn')=>`<button class="${cls}" data-action="${action}" aria-label="${label}" title="${label}">${icon(name)}<span>${label}</span></button>`;
+const fmt=(x,d=2)=>Number(x.toFixed(d)).toLocaleString('en-US',{maximumFractionDigits:d});
+const signed=(x,d=1)=>`${x>0?'+':''}${fmt(x,d)}`;
+const STORAGE='atom-studio-pdh-v1';
+let config={...PDH_DEFAULTS},storageWarning=false;
+try {const saved=localStorage.getItem(STORAGE);if(saved)config=validatePDH(JSON.parse(saved));}catch{storageWarning=true;}
+let prepared=preparePDH(config),state=createPDHState(config),playing=false,scanning=false,spectralView='near',preset=Object.keys(PDH_DEFAULTS).every(k=>config[k]===PDH_DEFAULTS[k])?'dual':'custom';
+let frame=null,lastFrame=0,lastDraw=0,remainder=0,steps=0,trace=[],markers=[],curve=[],span=config.linewidth*5,plotGeometry=null,toastTimer=null,saveTimer=null;
+let positions={},customLayout=false,benchDrag=null,activeModule='drive';
+let latestStatus=pdhStatus(state,config,prepared,playing,scanning);
+
+$('#pdh-app').innerHTML=`
+  <header class="topbar">
+    <a class="brand" href="./Atom-Studio.html" aria-label="返回实验总览"><svg class="brand-symbol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3">${drawings.atom}</svg><span>Atom Studio</span><small>虚拟实验工作台</small></a>
+    <nav class="topnav" aria-label="主导航"><a href="./Sequence-Studio.html">时序模式</a><a href="./Debug-Studio.html">调试模式</a><a href="./PDH-Lab.html" class="active" aria-current="page">PDH 锁频</a><a href="./Yb-MOT-3D.html">3D MOT</a></nav>
+    <div class="topbar-right"><span class="badge amber"><i class="dot"></i>虚拟实验室</span><button class="icon-btn" data-action="model" aria-label="模型说明" title="模型说明">${icon('info')}</button><span class="avatar">A</span></div>
+  </header>
+  <section class="pdh-header">
+    <div><div class="breadcrumb"><a href="./Atom-Studio.html">实验总览</a>${icon('chevron')}<span>激光与光学</span></div><div class="pdh-title-row"><h1>PDH 锁频实验室</h1><span class="status-pill" id="lock-status" data-tone="muted"><i class="dot"></i>待运行</span></div><p class="pdh-en">Pound–Drever–Hall · 探索从误差信号到闭环锁定的全过程</p></div>
+    <div class="pdh-actions"><span id="pdh-layout-tools"></span>${button('controls','sliders','参数','btn pdh-mobile-controls')}${button('export-trace','download','导出曲线','btn ghost optional-action')}${button('reset','reset','复位','btn ghost')}${button('scan','wave','扫频预览')}${button('play','play','开始模拟','btn primary')}</div>
+  </section>
+  <main id="pdh-dock" aria-label="PDH 工作区">
+    <aside id="pdh-parameter-panel" class="pdh-controls" aria-label="PDH 参数面板">${button('controls','sliders','打开参数面板','btn pdh-mobile-controls')}<div id="controls-body"></div></aside>
+      <section class="pdh-metrics" aria-label="实时模拟读数">
+        <div class="pdh-metric"><div class="metric-caption"><i class="dot" style="color:#a0e7c7"></i>当前频率失谐</div><div class="metric-reading"><output id="metric-detuning">+150.0</output><small>kHz</small></div><div class="metric-note">Δν = νlaser − νcavity</div></div>
+        <div class="pdh-metric"><div class="metric-caption"><i class="dot" style="color:#b6a3e0"></i>解调误差信号</div><div class="metric-reading"><output id="metric-error">0.000</output><small>a.u.</small></div><div class="metric-note">Mixer → LPF</div></div>
+        <div class="pdh-metric"><div class="metric-caption"><i class="dot" style="color:#8bb9e8"></i>腔透射功率</div><div class="metric-reading"><output id="metric-transmission">0.0</output><small>%</small></div><div class="metric-note">含边带 / 入射总功率</div></div>
+        <div class="pdh-metric"><div class="metric-caption"><i class="dot" style="color:#e5bd80"></i>频率反馈修正</div><div class="metric-reading"><output id="metric-control">0.0</output><small>kHz</small></div><div class="metric-note">虚拟执行器 ±2 MHz</div></div>
+      </section>
+      <section class="pdh-card" id="pdh-bench-panel">
+        <div class="pdh-card-head"><div class="pdh-legend"><span class="legend-item"><i class="legend-line" style="--trace:#e5a38f"></i>光信号</span><span class="legend-item"><i class="legend-line dashed" style="--trace:#88b7ec"></i>驱动 / 探测</span><span class="legend-item"><i class="legend-line dashed" style="--trace:#e9bd71"></i>本振</span><span class="legend-item"><i class="legend-line dashed" style="--trace:#8dd9b3"></i>反馈</span></div><button class="icon-btn" data-action="layout" aria-label="复位模块布局" title="复位模块布局">${icon('grid')}</button></div>
+        <div class="bench-scroll"><div class="pdh-bench" id="pdh-bench" aria-label="可拖动的虚拟 PDH 光路"><svg class="bench-wires" id="bench-wires" aria-hidden="true"></svg><div class="bench-top-note">拖动模块调整布局 · 点击模块定位参数</div><div id="bench-nodes"></div></div></div>
+        <div class="rf-readouts">
+          <div><strong>RF1 → EOM</strong><output id="rf-sidebands"></output></div>
+          <div><strong>RF2 → 混频器 LO</strong><output id="rf-beat"></output></div>
+        </div>
+        <div class="bench-footer"><span id="bench-selection">RF1 驱动源 · 点击模块可设置 EOM 的射频驱动频率</span><button class="btn ghost" data-action="step">${icon('pulse')}注入扰动 +200 kHz</button></div>
+      </section>
+        <article class="pdh-card"><div class="pdh-card-head"><div class="plot-controls" aria-label="频率显示范围"><button data-view="near" class="active" aria-pressed="true">共振附近</button><button data-view="wide" aria-pressed="false">载波与边带</button></div></div><div class="plot-legend"><span class="legend-item"><i class="legend-line" style="--trace:#a0e7c7"></i>瞬时误差（低通前）/ a.u.</span><span class="legend-item"><i class="legend-line" style="--trace:#8bb9e8"></i>透射 / %</span></div><div class="plot-wrap"><canvas id="frequency-plot" role="img" aria-label="PDH 误差与腔透射随频率失谐变化，点击可设置自由失谐"></canvas><div class="plot-tooltip" id="frequency-tooltip"></div></div><div class="plot-foot"><span>点击曲线设置自由失谐</span><output id="slope-value">斜率 —</output></div></article>
+        <article class="pdh-card"><div class="pdh-card-head"><span class="subtle mono" id="clock-label">t = 0.00 s</span></div><div class="plot-legend"><span class="legend-item"><i class="legend-line" style="--trace:#a0e7c7"></i>残余失谐</span><span class="legend-item"><i class="legend-line" style="--trace:#e5bd80"></i>反馈修正</span><span class="subtle">kHz</span></div><div class="plot-wrap"><canvas id="time-plot" role="img" aria-label="最近 8 秒的模拟残余失谐与反馈修正"></canvas></div><div class="plot-foot"><span>最近 8 s · 示意时间</span><output id="rms-value">失谐 RMS —</output></div></article>
+      <div class="pdh-diagnostics" id="diagnostics" role="status" aria-live="polite"></div>
+  </main>
+  <footer class="pdh-footer"><span class="row"><i class="dot" style="color:#9ac7ac"></i>纯前端 · 全部信号来自虚拟模型</span><span class="optional" id="save-label">参数保存在本浏览器</span><a href="./Sequence-Studio.html">← 返回实验编排</a></footer>`;
+
+const parameterPane = $('#pdh-parameter-panel');
+const parameterFields = $('#controls-body');
+const pdhDialog = $('#pdh-modal');
+const pdhDock = mountDock({
+  root: $('#pdh-dock'),
+  key: 'pdh',
+  resetHost: $('#pdh-layout-tools'),
+  panels: [
+    {id:'parameters', title:'实验参数', element:parameterPane},
+    {id:'readings', title:'实时读数', element:$('.pdh-metrics')},
+    {id:'optics', title:'光路与反馈链', element:$('#pdh-bench-panel')},
+    {id:'frequency', title:'PDH 鉴频曲线', element:$('#frequency-plot').closest('article')},
+    {id:'time', title:'锁定时域', element:$('#time-plot').closest('article')},
+    {id:'diagnostics', title:'锁定状态说明', element:$('#diagnostics')}
+  ],
+  layout: {
+    axis:'row', sizes:[23,77],
+    children:['parameters',{
+      axis:'column', sizes:[13,47,30,10],
+      children:['readings','optics',{axis:'row',sizes:[1,1],children:['frequency','time']},'diagnostics']
+    }]
+  }
+});
+
+const fieldInfo={
+  offset:{name:'激光自由失谐',unit:'kHz',step:1,tip:'开环频率偏置；闭环会叠加执行器修正'},
+  linewidth:{name:'腔线宽 FWHM',unit:'kHz',step:10},
+  modulation:{name:'RF1 驱动频率',unit:'MHz',step:.000001},
+  beta:{name:'相位调制深度 β',unit:'rad',step:.01},
+  loFrequency:{name:'RF2 本振设定频率',unit:'MHz',step:.000001},
+  clockPpm:{name:'RF2 相对钟差',unit:'ppm',step:.001},
+  phase:{name:'解调相位偏置',unit:'°',step:1},
+  kp:{name:'比例增益 Kp',unit:'',step:.05},
+  ki:{name:'积分增益 Ki',unit:'s⁻¹',step:1},
+  delay:{name:'反馈延迟',unit:'ms',step:1},
+  noise:{name:'频率噪声 RMS',unit:'kHz',step:.5}
+};
+function control(key) {
+  const f=fieldInfo[key],[min,max]=PDH_LIMITS[key],sliderMin=key==='offset'?-span:min,sliderMax=key==='offset'?span:max;
+  return `<div class="pdh-field" data-field-wrap="${key}"><div class="pdh-field-top"><label class="pdh-field-name" for="field-${key}" title="${f.tip||f.name}">${f.name}<span class="pdh-field-unit">${f.unit?' / '+f.unit:''}</span></label><input class="pdh-value-input" id="field-${key}" data-key="${key}" type="number" min="${min}" max="${max}" step="${f.step}" value="${config[key]}" aria-label="${f.name}"></div><input type="range" data-key="${key}" min="${sliderMin}" max="${sliderMax}" step="${f.step}" value="${clamp(config[key],sliderMin,sliderMax)}" aria-label="滑动调节${f.name}"><div class="pdh-field-foot"><span>${fmt(sliderMin)}</span><span>${fmt(sliderMax)}</span></div></div>`;
+}
+function renderControls() {
+  $('#controls-body').innerHTML=`<label class="field"><span class="field-label">实验场景</span><select id="preset" aria-label="实验场景"><option value="dual">双独立时钟</option><option value="standard">等频锁定（相对钟差为零）</option><option value="reverse">解调相位反转</option><option value="delay">高增益与延迟</option><option value="nomod">关闭相位调制</option><option value="custom">自定义参数</option></select></label>
+    <section class="control-group"><h2 class="control-group-title">RF1 · EOM 驱动</h2>${control('modulation')}${control('beta')}<p class="pdh-control-note">β 是光相位摆动的峰值。RF1 频率决定边带间距，驱动电压幅度决定 β。</p></section>
+    <section class="control-group"><h2 class="control-group-title">RF2 · 混频本振</h2>${['loFrequency','clockPpm','phase'].map(control).join('')}<p class="pdh-control-note">两台源各用自己的时钟。相对钟差折算到 RF2 输出，差频使解调相位持续转动。</p></section>
+    <section class="control-group"><h2 class="control-group-title">激光与参考腔</h2>${control('offset')}${control('linewidth')}</section>
+    <section class="control-group"><h2 class="control-group-title">闭环反馈</h2><div class="pdh-feedback-switch"><label>启用 PI 反馈<input id="loop-toggle" class="switch" type="checkbox" ${config.closed?'checked':''} ${scanning?'disabled':''} aria-label="启用 PI 反馈"></label><small>${scanning?'扫频期间暂时旁路反馈':'80 Hz 检测低通 · 20 ms 执行器'}</small></div>${['kp','ki','delay'].map(control).join('')}<label class="field"><span class="field-label">反馈极性</span><select id="polarity" aria-label="反馈极性"><option value="1">负向校正（默认）</option><option value="-1">反转校正方向</option></select></label></section>
+    <section class="control-group"><h2 class="control-group-title">外部扰动</h2>${control('noise')}<p class="pdh-control-note">噪声为相关时间 35 ms 的虚拟频率噪声。可注入阶跃，观察反馈恢复。</p></section>
+    <div class="pdh-controls-bottom">${button('export-config','download','导出配置','btn ghost')}${button('import-config','sliders','导入配置','btn ghost')}</div><p class="pdh-control-note">模型与时间尺度用于交互演示。<button data-action="model" style="color:var(--mint);padding:0">查看模型说明 ↗</button></p>`;
+  $('#preset').value=preset;$('#polarity').value=String(config.polarity);
+}
+
+const modules={
+  laser:{name:'激光器',icon:'laser',color:'#e5a38f',field:'offset',description:'设置自由运行频率，接收 PI 反馈修正'},
+  eom:{name:'EOM',icon:'wave',color:'#c2a9e7',field:'beta',description:'相位调制生成载波与频率边带'},
+  splitter:{name:'光环行器',icon:'turn',color:'#e5a38f',field:null,description:'将腔反射光导向虚拟光电探测器'},
+  cavity:{name:'参考腔',icon:'cavity',color:'#8bb9e8',field:'linewidth',description:'单共振、阻抗匹配、无损腔'},
+  servo:{name:'PI 伺服',icon:'servo',color:'#a0e7c7',field:'kp',description:'将误差信号反馈到虚拟激光器'},
+  drive:{name:'RF1 驱动源',icon:'wave',color:'#8bb9e8',field:'modulation',description:'驱动 EOM；一阶边带与载波的间距等于 RF1 频率'},
+  lo:{name:'RF2 本振源',icon:'wave',color:'#e5bd80',field:'loFrequency',description:'独立时钟驱动混频器 LO 口，与探测器的 RF1 拍频信号混频'},
+  mixer:{name:'混频解调',icon:'mixer',color:'#b7a2e6',field:'phase',description:'选择解调相位，低通提取误差信号'},
+  detector:{name:'光电探测器',icon:'detector',color:'#8bb9e8',field:'noise',description:'测量反射光强中的射频拍频项'}
+};
+function demodPhase() {
+  return prepared.phase + state.phaseSlipRad;
+}
+function phaseDegrees() {
+  const degrees = demodPhase() * 180 / Math.PI;
+  return ((degrees + 180) % 360 + 360) % 360 - 180;
+}
+function moduleValue(key) {
+  switch (key) {
+    case 'drive': return fmt(config.modulation, 6) + ' MHz';
+    case 'lo': return fmt(config.loFrequency, 6) + ' MHz';
+    case 'mixer': return 'θ = ' + fmt(phaseDegrees(), 1) + '°';
+    case 'laser': return 'Δ₀ ' + signed(config.offset) + ' kHz';
+    case 'eom': return 'β = ' + fmt(config.beta) + ' rad';
+    case 'splitter': return '1 → 2 · 2 → 3';
+    case 'cavity': return 'FWHM ' + fmt(config.linewidth) + ' kHz';
+    case 'servo': return 'Kp ' + fmt(config.kp) + ' · Ki ' + fmt(config.ki);
+    case 'detector': return 'R = ' + fmt(state.signal.reflection * 100, 1) + ' %';
+  }
+}
+function arrangeBench() {
+  const bench=$('#pdh-bench');
+  const columnStep=((bench.clientWidth||620)-48-126)/3;
+  const rowStep=((bench.clientHeight||344)-128)/2;
+  const rows = [
+    ['laser', 'eom', 'splitter', 'cavity'],
+    [null, 'drive', 'lo', 'detector'],
+    ['servo', null, 'mixer']
+  ];
+  rows.forEach((row, i) => row.forEach((key, column) => {
+    if (key) positions[key] = {x:24 + column * columnStep, y:38 + i * rowStep};
+  }));
+}
+function renderBench() {
+  if(!Object.keys(positions).length)arrangeBench();
+  $('#bench-nodes').innerHTML=Object.entries(modules).map(([key,m],i)=>`<button class="bench-node ${activeModule===key?'active':''}" data-module="${key}" style="left:${positions[key].x}px;top:${positions[key].y}px;--accent:${m.color}" aria-label="${m.name}，拖动排布或点击定位参数"><span class="bench-port left"></span><span class="bench-node-top"><span class="bench-node-name">${icon(m.icon)}${m.name}</span><small>${String(i+1).padStart(2,'0')}</small></span><span class="bench-value" data-module-value="${key}">${moduleValue(key)}</span><span class="bench-port right"></span></button>`).join('');
+  drawWires();
+}
+function drawWires() {
+  const p=positions;if(!p.laser)return;
+  const left=k=>[p[k].x,p[k].y+36],right=k=>[p[k].x+126,p[k].y+36],top=k=>[p[k].x+63,p[k].y],bottom=k=>[p[k].x+63,p[k].y+72];
+  const curve=(a,b)=>`M${a} C${(a[0]+b[0])/2},${a[1]} ${(a[0]+b[0])/2},${b[1]} ${b}`;
+  const vertical=(a,b)=>`M${a} C${a[0]},${(a[1]+b[1])/2} ${b[0]},${(a[1]+b[1])/2} ${b}`;
+  const link=(d,kind,marker)=>`<path class="bench-wire ${kind}" d="${d}" marker-end="url(#pdh-arrow-${marker})"/>`;
+  let wires=`<defs>${[['optical','#e5a38f'],['rf','#88b7ec'],['lo','#e5bd80'],['feedback','#8dd9b3']].map(([id,color])=>`<marker id="pdh-arrow-${id}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M1 1 7 4 1 7" fill="none" stroke="${color}" stroke-width="1.2"/></marker>`).join('')}</defs>`;
+  wires+=link(curve(right('laser'),left('eom')),'optical','optical');
+  wires+=link(curve(right('eom'),left('splitter')),'optical','optical');
+  const a=right('splitter'),b=left('cavity');
+  wires+=link(curve([a[0],a[1]-7],[b[0],b[1]-7]),'optical','optical');
+  wires+=link(curve([b[0],b[1]+7],[a[0],a[1]+7]),'optical','optical');
+  wires+=link(vertical(bottom('splitter'),top('detector')),'optical','optical');
+  const pd = bottom('detector'), rfInput = right('mixer');
+  wires+=link(`M${pd} V${rfInput[1]} H${rfInput[0]}`,'rf','rf');
+  function sourceLead(start, end, kind, caption) {
+    const labelX = (start[0] + end[0]) / 2 + 8;
+    const labelY = (start[1] + end[1]) / 2 + 4;
+    return link(vertical(start, end), kind, kind)
+      + `<text class="rf-lead-label ${kind}" x="${labelX}" y="${labelY}">${caption}</text>`;
+  }
+  wires+=sourceLead(top('drive'),bottom('eom'),'rf','相位驱动');
+  wires+=sourceLead(bottom('lo'),top('mixer'),'lo','LO 输入');
+  const feedback=(!config.closed||scanning)?'feedback disabled':'feedback';
+  wires+=link(curve(left('mixer'),right('servo')),feedback,'feedback');
+  wires+=link(vertical(top('servo'),bottom('laser')),feedback,'feedback');
+  $('#bench-wires').innerHTML=wires;
+}
+function selectModule(key,focus=true) {
+  activeModule=key;$$('.bench-node').forEach(n=>n.classList.toggle('active',n.dataset.module===key));
+  $('#bench-selection').textContent=`${modules[key].name} · ${modules[key].description}`;
+  if(focus&&modules[key].field){
+    const field=modules[key].field;
+    showParameters();
+    const input=$(`#field-${field}`);input.focus({preventScroll:true});input.scrollIntoView({block:'nearest',behavior:'auto'});
+    const wrap=input.closest('.pdh-field');wrap.classList.add('highlight');setTimeout(()=>wrap.classList.remove('highlight'),1000);
+  }
+}
+function updateBenchValues() {$$('[data-module-value]').forEach(e=>{const value=moduleValue(e.dataset.moduleValue);e.textContent=value;e.title=value;});$('#pdh-bench').classList.toggle('live',playing);}
+
+function toast(message,error=false) {clearTimeout(toastTimer);$('#toast').textContent=message;$('#toast').className=`visible${error?' error':''}`;toastTimer=setTimeout(()=>$('#toast').className='',3500);}
+function saveConfig() {queuePDHSnapshot();clearTimeout(saveTimer);saveTimer=setTimeout(()=>{try{localStorage.setItem(STORAGE,JSON.stringify(config));$('#save-label').textContent='参数已保存到本地';}catch{$('#save-label').textContent='本地保存不可用';toast('请导出配置保存参数',true);}},250);}
+function refreshCurve() {
+  prepared=preparePDH(config);
+  span=spectralView==='near'?config.linewidth*5:Math.max(config.modulation*1300,config.linewidth*5);
+  curve=samplePDH(prepared,span);
+  const firstOrder = prepared.orders.find(order => order.n === 1);
+  const fraction = firstOrder.j ** 2;
+  $('#rf-sidebands').textContent = config.beta === 0
+    ? 'β = 0，仅有光学载波'
+    : `一阶边带 ν₀ ± ${fmt(config.modulation,6)} MHz · 每条占总光功率 ${fmt(fraction*100,4)}%`;
+}
+function resetState() {state=createPDHState(config);trace=[];markers=[];steps=0;remainder=0;appendTrace();}
+function appendTrace() {
+  trace.push({t:state.t,detuning:state.detuning,error:state.signal.error,control:state.actuator,transmission:state.signal.transmission,closed:config.closed&&!scanning,locked:state.locked,filteredError:state.filteredError,beatHz:beatFrequencyHz(config),phaseDeg:phaseDegrees()});
+  if(trace.length>3000)trace.splice(0,trace.length-3000);
+}
+function changeConfig(key,value) {
+  config[key]=value;preset='custom';$('#preset').value='custom';
+  $$(`[data-key="${key}"]`).forEach(el=>{if(el!==document.activeElement)el.value=value;el.removeAttribute('aria-invalid');});
+  refreshCurve();
+  if(state.t===0)state=createPDHState(config);else state.signal=opticalSignal(state.detuning,prepared,demodPhase());
+  syncOffsetRange();
+  saveConfig();drawWires();renderReadouts();drawPlots();
+}
+function syncOffsetRange() {
+  const input=$('input[type=range][data-key=offset]');if(!input)return;input.min=-span;input.max=span;input.value=clamp(config.offset,-span,span);
+  const foot=input.nextElementSibling;foot.firstElementChild.textContent=fmt(-span);foot.lastElementChild.textContent=fmt(span);
+}
+
+function renderReadouts() {
+  latestStatus=pdhStatus(state,config,prepared,playing,scanning);
+  $('#lock-status').dataset.tone=latestStatus.tone;$('#lock-status').innerHTML=`<i class="dot"></i>${latestStatus.name}`;
+  $('#metric-detuning').textContent=signed(state.detuning,1);$('#metric-error').textContent=signed(state.filteredError,3);
+  $('#rf-beat').textContent=`差频 f₂ − f₁ = ${signed(beatFrequencyHz(config),5)} Hz · 解调相位 ${signed(phaseDegrees(),1)}°`;
+  $('#metric-transmission').textContent=fmt(state.signal.transmission*100,1);$('#metric-control').textContent=signed(state.actuator,1);
+  $('#clock-label').textContent=`t = ${state.t.toFixed(2)} s`;
+  const slope=discriminatorSlope(prepared,demodPhase())*1000;
+  $('#slope-value').textContent=`D₀ ${signed(slope,2)} a.u./MHz`;
+  const recent=trace.filter(d=>d.t>=state.t-1);
+  const rms=recent.length?Math.sqrt(recent.reduce((a,d)=>a+d.detuning*d.detuning,0)/recent.length):Math.abs(state.detuning);
+  $('#rms-value').textContent=`1 s RMS ${fmt(rms,2)} kHz`;
+  const play=$('[data-action=play]'),playLabel=playing?'暂停模拟':state.t?'继续模拟':'开始模拟';
+  if(play.getAttribute('aria-label')!==playLabel){play.innerHTML=`${icon(playing?'pause':'play')}<span>${playLabel}</span>`;play.setAttribute('aria-label',playLabel);play.title=playLabel;}
+  const scan=$('[data-action=scan]'),scanLabel=scanning?'停止扫频':'扫频预览';
+  if(scan.getAttribute('aria-label')!==scanLabel){scan.innerHTML=`${icon('wave')}<span>${scanLabel}</span>`;scan.classList.toggle('active',scanning);scan.setAttribute('aria-label',scanLabel);scan.title=scanLabel;}
+  const diagnostic={
+    beat:['两台射频源有差频','独立时钟使解调相位随时间变化，误差斜率也会转动。调整 RF2 的设定频率或相对钟差可比较变化速度。','warn'],
+    paused:[state.t?'模拟已暂停':'双射频源已就绪',beatFrequencyHz(config)!==0?'开始模拟后可观察相对相位漂移，以及鉴频斜率随之变化。':'开始模拟后观察反馈如何校正失谐。点击“扫频预览”可先寻找中心共振。',''],
+    scan:['正在扫描腔响应','反馈已暂时旁路。切换“载波与边带”查看侧带零点；点击曲线可以选定新的自由失谐。',''],
+    open:['当前为开环运行','启用左侧 PI 反馈，观察残余失谐和反馈修正的变化。','warn'],
+    weak:['鉴频信号不足','调制深度过小或解调相位接近正交，都会减小零点斜率。可恢复 β = 0.30、φ = 0° 再观察。','warn'],
+    positive:['反馈方向与鉴频斜率不匹配','相位反转会改变误差信号方向。调整解调相位或反转反馈极性，观察闭环是否恢复。','error'],
+    saturated:['虚拟执行器已到达修正限幅','当前修正范围为 ±2 MHz。减小自由失谐或扰动，再观察是否能够捕获中心共振。','error'],
+    locked:['已捕获中心共振','残余失谐连续 200 ms 小于腔线宽的 5%。注入 +200 kHz 阶跃，观察反馈的恢复过程。',''],
+    capture:['正在捕获中心共振','反馈以误差信号为依据调整频率。若持续振荡，可尝试降低增益或减小反馈延迟。','warn']
+  }[latestStatus.key];
+  const diag=$('#diagnostics'),text=diagnostic[0]+'|'+diagnostic[1];
+  if(diag.dataset.message!==text){diag.dataset.message=text;diag.className=`pdh-diagnostics ${diagnostic[2]}`;diag.innerHTML=`${icon(latestStatus.key==='locked'?'check':'info')}<div><strong>${diagnostic[0]}</strong>${diagnostic[1]}</div>`;}
+  updateBenchValues();
+}
+
+function canvasContext(id) {
+  const canvas=$(id),{width:w,height:h}=canvas.getBoundingClientRect(),dpr=Math.min(2,devicePixelRatio||1);
+  if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}
+  const ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);ctx.font='12px "Cascadia Code",Consolas,monospace';ctx.lineWidth=1;ctx.lineJoin='round';
+  return {ctx,w,h};
+}
+function drawGrid(ctx,w,h,xmin,xmax,ymin,ymax,xFormat,yFormat,rightAxis=false) {
+  const m={left:48,right:rightAxis?37:17,top:21,bottom:39},pw=w-m.left-m.right,ph=h-m.top-m.bottom;
+  const X=x=>m.left+(x-xmin)/(xmax-xmin)*pw,Y=y=>m.top+(ymax-y)/(ymax-ymin)*ph;
+  ctx.textBaseline='middle';
+  for(let i=0;i<=4;i++) {
+    const y=m.top+ph*i/4,v=ymax-(ymax-ymin)*i/4;
+    ctx.strokeStyle='#27363d';ctx.beginPath();ctx.moveTo(m.left,y);ctx.lineTo(w-m.right,y);ctx.stroke();
+    ctx.fillStyle='#80959f';ctx.textAlign='right';ctx.fillText(yFormat(v),m.left-8,y);
+  }
+  for(let i=0;i<=4;i++) {
+    const x=m.left+pw*i/4,v=xmin+(xmax-xmin)*i/4;
+    ctx.strokeStyle='#243138';ctx.beginPath();ctx.moveTo(x,m.top);ctx.lineTo(x,h-m.bottom);ctx.stroke();
+    ctx.fillStyle='#80959f';ctx.textAlign='center';ctx.fillText(xFormat(v),x,h-m.bottom+16);
+  }
+  return {X,Y,m,pw,ph};
+}
+function line(ctx,points,X,Y,color,dash=[]) {
+  if(!points.length)return;ctx.save();ctx.beginPath();ctx.strokeStyle=color;ctx.lineWidth=1.7;ctx.setLineDash(dash);
+  points.forEach((p,i)=>{if(i)ctx.lineTo(X(p.x),Y(p.y));else ctx.moveTo(X(p.x),Y(p.y));});ctx.stroke();ctx.restore();
+}
+function drawFrequency() {
+  if(!$('#frequency-plot').clientWidth)return;
+  const {ctx,w,h}=canvasContext('#frequency-plot');
+  const phase = demodPhase();
+  const cos = Math.cos(phase), sin = Math.sin(phase);
+  const errorPoints = curve.map(p => ({x:p.x, y:p.i*cos+p.q*sin}));
+  const ymax=Math.max(.05,...curve.map(p=>Math.hypot(p.i,p.q)))*1.2;
+  const isMHz=span>=2000;
+  const g=drawGrid(ctx,w,h,-span,span,-ymax,ymax,x=>fmt(x/(isMHz?1000:1),2),y=>fmt(y,2),true),{X,Y,m,ph}=g;
+  plotGeometry={...g,w,h,span};
+  ctx.fillStyle='#a0e7c708';ctx.fillRect(X(-config.linewidth/2),m.top,X(config.linewidth/2)-X(-config.linewidth/2),ph);
+  ctx.strokeStyle='#738d7e';ctx.setLineDash([3,4]);ctx.beginPath();ctx.moveTo(X(0),m.top);ctx.lineTo(X(0),h-m.bottom);ctx.moveTo(m.left,Y(0));ctx.lineTo(w-m.right,Y(0));ctx.stroke();ctx.setLineDash([]);
+  ctx.save();ctx.beginPath();ctx.rect(m.left,m.top,g.pw,ph);ctx.clip();
+  line(ctx,curve.map(p=>({x:p.x,y:p.transmission})),X,v=>m.top+(1-v)*ph,'#8bb9e8');
+  line(ctx,errorPoints,X,Y,'#a0e7c7');
+  if(Math.abs(state.detuning)<=span){const x=X(state.detuning),y=Y(state.signal.error);ctx.setLineDash([3,4]);ctx.strokeStyle='#e5bd8077';ctx.beginPath();ctx.moveTo(x,m.top);ctx.lineTo(x,h-m.bottom);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#d7fbe5';ctx.beginPath();ctx.arc(x,y,3.5,0,2*Math.PI);ctx.fill();}
+  ctx.restore();
+  ctx.fillStyle='#7598b6';ctx.textAlign='left';ctx.fillText('100',w-m.right+7,m.top);ctx.fillText('0',w-m.right+7,m.top+ph);
+  ctx.textAlign='center';ctx.fillStyle='#8ca0aa';ctx.fillText(`频率失谐 Δν / ${isMHz?'MHz':'kHz'}`,m.left+g.pw/2,h-6);
+}
+function drawTime() {
+  if(!$('#time-plot').clientWidth)return;
+  const {ctx,w,h}=canvasContext('#time-plot');
+  const end=Math.max(8,state.t),start=Math.max(0,end-8),points=trace.filter(p=>p.t>=start),values=points.flatMap(p=>[Math.abs(p.detuning),Math.abs(p.control)]);
+  const extent=Math.max(50,...values)*1.2;
+  const g=drawGrid(ctx,w,h,start,end,-extent,extent,x=>fmt(x,1),y=>fmt(y,0)),{X,Y,m,pw,ph}=g;
+  ctx.fillStyle='#a0e7c708';ctx.fillRect(m.left,Y(config.linewidth*.05),pw,Y(-config.linewidth*.05)-Y(config.linewidth*.05));
+  ctx.save();ctx.beginPath();ctx.rect(m.left,m.top,pw,ph);ctx.clip();
+  ctx.setLineDash([3,4]);ctx.strokeStyle='#6a8475';ctx.beginPath();ctx.moveTo(m.left,Y(0));ctx.lineTo(w-m.right,Y(0));ctx.stroke();ctx.setLineDash([]);
+  line(ctx,points.map(p=>({x:p.t,y:p.detuning})),X,Y,'#a0e7c7');
+  line(ctx,points.map(p=>({x:p.t,y:p.control})),X,Y,'#e5bd80');
+  for(const event of markers.filter(e=>e.t>=start)){ctx.strokeStyle='#e5a38f66';ctx.setLineDash([3,4]);ctx.beginPath();ctx.moveTo(X(event.t),m.top);ctx.lineTo(X(event.t),m.top+ph);ctx.stroke();ctx.setLineDash([]);}
+  ctx.restore();ctx.textAlign='center';ctx.fillStyle='#8ca0aa';ctx.fillText('模拟时间 / s',m.left+pw/2,h-6);
+  if(!state.t){ctx.fillStyle='#a2b2b9';ctx.fillText('开始模拟后显示锁定过程',m.left+pw/2,m.top+ph*.35);}
+}
+function drawPlots(){drawFrequency();drawTime();}
+
+function startSimulation() {
+  if(playing)return;playing=true;lastFrame=performance.now();lastDraw=0;
+  function tick(now){
+    if(!playing)return;
+    remainder+=Math.min(.08,Math.max(0,(now-lastFrame)/1000));lastFrame=now;
+    while(remainder>=PDH_DT){stepPDH(state,config,prepared,{scanning,scanSpan:span});steps++;remainder-=PDH_DT;if(steps%5===0)appendTrace();}
+    if(now-lastDraw>=33){renderReadouts();drawPlots();lastDraw=now;}
+    frame=requestAnimationFrame(tick);
+  }
+  frame=requestAnimationFrame(tick);renderReadouts();
+}
+function pauseSimulation(){playing=false;cancelAnimationFrame(frame);renderReadouts();drawPlots();}
+function toggleScan(){
+  if(scanning){scanning=false;config.offset=clamp(state.detuning,...PDH_LIMITS.offset);preset='custom';pauseSimulation();resetState();saveConfig();}
+  else{scanning=true;state.integral=0;state.actuator=0;markers.push({t:state.t,label:'scan'});startSimulation();}
+  renderControls();drawWires();renderReadouts();drawPlots();
+}
+function loadPreset(name) {
+  pauseSimulation();scanning=false;preset=name;config={...PDH_DEFAULTS};
+  if(name!=='dual')config.clockPpm=0;
+  if(name==='reverse')config.phase=180;
+  if(name==='delay'){config.kp=3.5;config.ki=65;config.delay=50;}
+  if(name==='nomod')config.beta=0;
+  refreshCurve();resetState();renderControls();drawWires();renderReadouts();drawPlots();saveConfig();toast('场景已载入，点击开始模拟');
+}
+const compactPDH = matchMedia('(max-width:760px)');
+function showParameters(){
+  pdhDock.reveal('parameters');
+  if(compactPDH.matches && !inStudioWorkspace()){
+    modal('实验参数','');
+    const body=$('.modal-body',pdhDialog);
+    body.classList.add('pdh-controls');
+    body.append(parameterFields);
+  }
+}
+function restoreParameterFields(){
+  if(pdhDialog.contains(parameterFields))parameterPane.append(parameterFields);
+}
+pdhDialog.addEventListener('close',restoreParameterFields);
+compactPDH.addEventListener('change',()=>{if(!compactPDH.matches && pdhDialog.contains(parameterFields))pdhDialog.close();});
+function modal(title,html){
+  restoreParameterFields();
+  pdhDialog.setAttribute('aria-labelledby','pdh-dialog-title');
+  pdhDialog.innerHTML=`<div class="modal-head"><h2 id="pdh-dialog-title">${title}</h2><button class="icon-btn" data-action="close-modal" aria-label="关闭${title}">${icon('close')}</button></div><div class="modal-body">${html}</div>`;
+  if(!pdhDialog.open)pdhDialog.showModal();
+}
+function showModel() {
+  const rows = sidebandPowers(config.beta).map(({order, power}) => {
+    const percent = 100 * power;
+    const displayed = percent > 0 && percent < 0.001 ? percent.toExponential(2) : fmt(percent, 3);
+    return `<tr><th scope="row">${order === 0 ? '载波' : signed(order, 0) + ' 阶'}</th><td>${signed(order * config.modulation, 6)}</td><td>${displayed}%</td></tr>`;
+  }).join('');
+
+  modal('PDH 模型与操作说明', `
+    <h3>EOM 调制深度 β</h3>
+    <p>RF1 的正弦电压使光相位周期性偏移，β 是偏移的峰值。举例说，β = 0.30 rad 时，相位相对未调制载波在 −0.30 到 +0.30 rad 之间摆动。固定 RF1 频率并增大驱动电压，弱调制时一阶边带会变强。</p>
+    <div class="model-formula">相位偏移 = β sin(2π f₁t)<br>第 n 阶光频率 = ν₀ + n f₁<br>第 n 阶功率占比 = Jₙ(β)²</div>
+    <table style="width:100%;text-align:right;border-spacing:0 .3em;font-variant-numeric:tabular-nums">
+      <caption style="text-align:left">EOM 出射光谱 · RF1 = ${fmt(config.modulation, 6)} MHz · β = ${fmt(config.beta)} rad</caption>
+      <thead><tr><th scope="col">光谱分量</th><th scope="col">相对载波 / MHz</th><th scope="col">入射总功率占比</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <h3 style="margin-top:18px">双源混频与时钟</h3>
+    <p>探测器把腔反射光中相邻光谱分量的拍频送入混频器 RF 口。独立射频源 RF2 接 LO 口。两台源各用自己的时钟，实际频差 Δf = f₂ − f₁ 使相对相位持续变化。例如两台源面板均设为 10 MHz，若 RF2 的相对钟差为 +0.01 ppm，则实际频差为 +0.10 Hz，10 s 转过一周。</p>
+    <p>探测信号在混频后按当时的相对相位投影到解调轴，随后通过 80 Hz 低通。Δf 较小时可以观察到鉴频斜率随相位减弱、过零、反向。较大的差频会受到低通衰减。</p>
+    <div class="model-formula">x = 2Δν / FWHM<br>r(x) = (x² − i·x) / (1 + x²)<br>aₙ = Jₙ(β) · r(2(Δν + n f₁) / FWHM)<br>B = Σ aₙ · a*ₙ₊₁<br>I = −2 Im(B)，Q = 2 Re(B)<br>θ(t) = φ₀ − 2π ∫₀ᵗ Δf(t′) dt′<br>ε(t) = I cosθ(t) + Q sinθ(t)</div>
+    <p>光学响应采用单共振、无损、阻抗匹配腔，保留至 ±4 阶边带。误差信号采用归一化单位 a.u.。<a href="https://www.conoptics.com/wp-content/uploads/2013/08/Pound-Drever-Hall-Technique-LIGO-T980045-00.pdf" target="_blank" rel="noreferrer">Eric Black 的 LIGO PDH 技术笔记</a></p>
+    <ul class="model-list">
+      <li>PI 采用 β = 0.30 的固定鉴频标定，执行器时间常数为 20 ms，修正限幅 ±2 MHz。反馈延迟可调。</li>
+      <li>中心锁定的判断使用当前鉴频方向、灵敏度以及连续 200 ms 的残余失谐，失谐阈值为腔线宽的 5%。</li>
+      <li>激光频率噪声相关时间为 35 ms。「注入扰动」增加持续的 +200 kHz 自由频率阶跃。扫频时旁路反馈，每 6 s 完成一次三角扫描。</li>
+    </ul>`);
+}
+function download(text,type,name){const url=URL.createObjectURL(new Blob([text],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);}
+function exportTrace() {
+  if (trace.length < 2) { toast('先运行模拟，再导出时域曲线'); return; }
+  const header = ['time_s', 'detuning_kHz', 'error_au', 'correction_kHz',
+    'transmission_fraction', 'feedback_enabled', 'locked', 'filtered_error_au',
+    'beat_hz', 'demod_phase_deg'].join(',');
+  const rows = trace.map(p => [
+    p.t.toFixed(5), p.detuning.toFixed(6), p.error.toFixed(8), p.control.toFixed(6),
+    p.transmission.toFixed(8), Number(p.closed), Number(p.locked),
+    p.filteredError.toFixed(8), p.beatHz.toFixed(8), p.phaseDeg.toFixed(6)
+  ].join(','));
+  download([header, ...rows].join('\r\n'), 'text/csv;charset=utf-8', 'PDH-simulation.csv');
+  toast('已导出最近最多 30 秒的模拟数据');
+}
+
+const actions={
+  play:()=>playing?pauseSimulation():startSimulation(),scan:toggleScan,
+  reset:()=>{pauseSimulation();scanning=false;resetState();renderControls();drawWires();renderReadouts();drawPlots();toast('已复位模拟，保留当前参数');},
+  step:()=>{if(scanning){toast('请先停止扫频再注入扰动');return;}state.stepOffset+=200;state.hold=0;state.locked=false;markers.push({t:state.t,label:'+200 kHz'});if(markers.length>50)markers.shift();if(!playing)startSimulation();toast('已注入持续频率阶跃 +200 kHz');},
+  controls:showParameters,
+  layout:()=>{customLayout=false;arrangeBench();renderBench();toast('模块布局已复位');},
+  model:showModel,'close-modal':()=>$('#pdh-modal').close(),'export-trace':exportTrace,
+  'export-config':()=>{download(JSON.stringify({schema:'atom-studio/pdh-v1',parameters:config},null,2),'application/json','PDH-config.json');toast('PDH 参数配置已导出');},
+  'import-config':()=>$('#pdh-import').click()
+};
+document.addEventListener('click',e=>{
+  const action=e.target.closest('[data-action]');if(action){actions[action.dataset.action]?.();return;}
+  const view=e.target.closest('[data-view]');if(view){spectralView=view.dataset.view;$$('[data-view]').forEach(b=>{b.classList.toggle('active',b===view);b.setAttribute('aria-pressed',String(b===view));});refreshCurve();syncOffsetRange();drawFrequency();return;}
+  const module=e.target.closest('[data-module]');if(module&&e.detail===0)selectModule(module.dataset.module);
+});
+document.addEventListener('input',e=>{
+  const key=e.target.dataset.key;if(!key)return;
+  const value=Number(e.target.value),[min,max]=PDH_LIMITS[key];
+  if(e.target.value===''||!Number.isFinite(value)||value<min||value>max){e.target.setAttribute('aria-invalid','true');return;}
+  changeConfig(key,value);
+});
+document.addEventListener('change',e=>{
+  if(e.target.dataset.key&&e.target.getAttribute('aria-invalid')==='true'){e.target.value=config[e.target.dataset.key];e.target.removeAttribute('aria-invalid');toast('数值超出范围，已恢复上一个有效值',true);}
+  if(e.target.id==='preset'&&e.target.value!=='custom')loadPreset(e.target.value);
+  if(e.target.id==='loop-toggle'){changeConfig('closed',e.target.checked);state.hold=0;state.locked=false;}
+  if(e.target.id==='polarity')changeConfig('polarity',Number(e.target.value));
+});
+$('#pdh-import').addEventListener('change',async e=>{
+  const file=e.target.files[0];if(!file)return;
+  try{if(file.size>100000)throw new Error('配置文件不能大于 100 KB');const parsed=JSON.parse(await file.text());if(parsed.schema!=='atom-studio/pdh-v1')throw new Error('请选择 PDH 页面导出的配置文件');const next=validatePDH(parsed.parameters);pauseSimulation();scanning=false;config=next;preset='custom';refreshCurve();resetState();renderControls();drawWires();renderReadouts();drawPlots();saveConfig();toast('PDH 配置已导入');}
+  catch(err){toast(err instanceof SyntaxError?'JSON 格式有误，原配置已保留':err.message,true);}e.target.value='';
+});
+
+$('#pdh-bench').addEventListener('pointerdown',e=>{
+  const el=e.target.closest('[data-module]');if(!el||e.button!==0)return;
+  const key=el.dataset.module;benchDrag={key,startX:e.clientX,startY:e.clientY,x:positions[key].x,y:positions[key].y,moved:false};el.setPointerCapture(e.pointerId);selectModule(key,false);
+});
+document.addEventListener('pointermove',e=>{
+  if(!benchDrag)return;
+  const dx=e.clientX-benchDrag.startX,dy=e.clientY-benchDrag.startY;
+  if(Math.abs(dx)+Math.abs(dy)<5&&!benchDrag.moved)return;
+  benchDrag.moved=true;customLayout=true;
+  const p=positions[benchDrag.key],el=$(`[data-module="${benchDrag.key}"]`);
+  p.x=clamp(benchDrag.x+dx,8,$('#pdh-bench').clientWidth-134);p.y=clamp(benchDrag.y+dy,32,$('#pdh-bench').clientHeight-80);
+  el.style.left=`${p.x}px`;el.style.top=`${p.y}px`;el.classList.add('dragging');drawWires();
+});
+document.addEventListener('pointerup',()=>{if(!benchDrag)return;const {key,moved}=benchDrag;$(`[data-module="${key}"]`)?.classList.remove('dragging');benchDrag=null;if(!moved)selectModule(key);});
+document.addEventListener('pointercancel',()=>{if(benchDrag)$(`[data-module="${benchDrag.key}"]`)?.classList.remove('dragging');benchDrag=null;});
+document.addEventListener('keydown',e=>{
+  const node=e.target.closest('[data-module]');
+  if(node&&e.key.startsWith('Arrow')){e.preventDefault();const p=positions[node.dataset.module],d=e.shiftKey?24:8;customLayout=true;p.x=clamp(p.x+(e.key==='ArrowRight'?d:e.key==='ArrowLeft'?-d:0),8,$('#pdh-bench').clientWidth-134);p.y=clamp(p.y+(e.key==='ArrowDown'?d:e.key==='ArrowUp'?-d:0),32,$('#pdh-bench').clientHeight-80);node.style.left=`${p.x}px`;node.style.top=`${p.y}px`;drawWires();}
+});
+$('#frequency-plot').addEventListener('pointermove',e=>{
+  if(!plotGeometry)return;const r=e.target.getBoundingClientRect(),g=plotGeometry,px=e.clientX-r.left;
+  if(px<g.m.left||px>g.w-g.m.right){$('#frequency-tooltip').style.display='none';return;}
+  const detuning=(px-g.m.left)/g.pw*2*span-span,sig=opticalSignal(detuning,prepared,demodPhase()),tip=$('#frequency-tooltip');
+  tip.textContent=`Δ ${signed(detuning,1)} kHz · ε ${signed(sig.error,3)}`;tip.style.display='block';tip.style.left=`${clamp(px-100,4,r.width-230)}px`;tip.style.top='7px';
+});
+$('#frequency-plot').addEventListener('pointerleave',()=>$('#frequency-tooltip').style.display='none');
+$('#frequency-plot').addEventListener('click',e=>{
+  if(!plotGeometry)return;const r=e.target.getBoundingClientRect(),g=plotGeometry,x=e.clientX-r.left;if(x<g.m.left||x>g.w-g.m.right)return;
+  const resume=playing;pauseSimulation();scanning=false;config.offset=Number(clamp((x-g.m.left)/g.pw*2*span-span,...PDH_LIMITS.offset).toFixed(2));preset='custom';resetState();renderControls();drawWires();renderReadouts();drawPlots();saveConfig();if(resume)startSimulation();toast(`已设置自由失谐 ${signed(config.offset)} kHz`);
+});
+$('#pdh-modal').addEventListener('click',e=>{if(e.target===$('#pdh-modal')){const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.target.close();}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing)pauseSimulation();});
+window.addEventListener('pagehide',()=>{try{localStorage.setItem(STORAGE,JSON.stringify(config));}catch{}});
+const pdhBench = $('#pdh-bench');
+let previousBenchWidth=pdhBench.clientWidth, previousBenchHeight=pdhBench.clientHeight;
+const pdhResizeObserver=new ResizeObserver(entries=>{
+  for(const {target,contentRect} of entries){
+    if(!contentRect.width || !contentRect.height)continue;
+    if(target===pdhBench){
+      const w=target.clientWidth,h=target.clientHeight;
+      if(w===previousBenchWidth && h===previousBenchHeight)continue;
+      if(customLayout && previousBenchWidth && previousBenchHeight){
+        for(const p of Object.values(positions)){
+          p.x=8+(p.x-8)*(w-142)/(previousBenchWidth-142);
+          p.y=32+(p.y-32)*(h-112)/(previousBenchHeight-112);
+        }
+      }else arrangeBench();
+      previousBenchWidth=w;previousBenchHeight=h;
+      for(const node of $$('.bench-node',pdhBench)){
+        const p=positions[node.dataset.module];
+        node.style.left=p.x+'px';node.style.top=p.y+'px';
+      }
+      drawWires();
+    }else if(target.id==='frequency-plot')drawFrequency();
+    else drawTime();
+  }
+});
+for(const target of [pdhBench,$('#frequency-plot'),$('#time-plot')])pdhResizeObserver.observe(target);
+
+const publishPDH=featurePublisher('pdh');
+let snapshotTimer, snapshotDirty=false;
+function capturePDH(){
+  if(!snapshotDirty)return;
+  clearTimeout(snapshotTimer); snapshotDirty=false;
+  publishPDH({title:'PDH 锁频实验室',stats:[$('#lock-status').textContent,'失谐 '+signed(state.detuning)+' kHz'],rows:Object.entries(fieldInfo).map(([k,f])=>[f.name,config[k]+' '+f.unit]).concat([['闭环反馈',config.closed?'开启':'关闭'],['反馈极性',config.polarity]]),plots:[{name:'鉴频与腔透射',src:stillPlot('#frequency-plot')},{name:'锁定时域',src:stillPlot('#time-plot')}]});
+}
+function queuePDHSnapshot(){snapshotDirty=true;clearTimeout(snapshotTimer);snapshotTimer=setTimeout(capturePDH,200);}
+document.addEventListener('click',e=>{if(e.target.closest('[data-action=play],[data-action=reset],[data-action=scan],[data-action=step],[data-view]'))queuePDHSnapshot();});
+window.addEventListener('pagehide',()=>{if(state.t>0)snapshotDirty=true;capturePDH();});
+refreshCurve();renderControls();arrangeBench();renderBench();appendTrace();renderReadouts();drawPlots();
+if(storageWarning)toast('未能读取本地配置，已载入默认虚拟实验',true);
+
+</script>
+</head>
+<body class="pdh-page">
+  <div id="pdh-app"></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <dialog id="pdh-modal"></dialog>
+  <input type="file" id="pdh-import" accept=".json" hidden>
+</body>
+</html>

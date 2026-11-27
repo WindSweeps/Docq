@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d1215">
+  <meta name="description" content="冷原子时序连续调试：逐 shot 观测信号、图像和参数。纯前端虚拟环境。">
+  <title>连续调试 · Atom Studio</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./debug.css">
+  <link rel="stylesheet" href="./dock.css">
+</head>
+<body class="debug-page">
+  <div id="debug-app"></div>
+  <div id="toast" role="status"></div>
+  <dialog id="debug-modal"></dialog>
+  <input id="debug-import" type="file" accept=".json,application/json" hidden>
+  <script type="module" src="./debug.js"></script>
+</body>
+</html>

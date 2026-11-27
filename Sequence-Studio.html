@@ -1,0 +1,1947 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0d1215">
+  <meta name="description" content="Atom Studio 纯前端冷原子虚拟实验室：拖放实验模块、编排通道时序、调整参数并模拟运行。">
+  <title>Atom Studio · 冷原子实验工作台</title>
+  <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+PHJlY3Qgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4IiByeD0iMTIiIGZpbGw9IiMxNzI4MjMiLz48ZyBmaWxsPSJub25lIiBzdHJva2U9IiM4YWUzYmYiIHN0cm9rZS13aWR0aD0iMi4yIj48ZWxsaXBzZSBjeD0iMjQiIGN5PSIyNCIgcng9IjE3IiByeT0iNyIgdHJhbnNmb3JtPSJyb3RhdGUoLTQ1IDI0IDI0KSIvPjxlbGxpcHNlIGN4PSIyNCIgY3k9IjI0IiByeD0iMTciIHJ5PSI3IiB0cmFuc2Zvcm09InJvdGF0ZSg0NSAyNCAyNCkiLz48L2c+PGNpcmNsZSBjeD0iMjQiIGN5PSIyNCIgcj0iMyIgZmlsbD0iIzhhZTNiZiIvPjwvc3ZnPgo=" type="image/svg+xml">
+  <style>:root {
+  color-scheme: dark;
+  --bg: #0d1215;
+  --panel: #12181c;
+  --surface: #192126;
+  --raised: #1e272d;
+  --line: #273137;
+  --soft-line: #202a30;
+  --text: #e1e8e8;
+  --muted: #94a3ac;
+  --subtle: #73838e;
+  --mint: #a0e7c7;
+  --green: #17362c;
+  --danger: #f29c91;
+  --small: .75rem;
+  --heading: 1.125rem;
+  --title: 1.5rem;
+  --mono: 'Cascadia Code', 'SFMono-Regular', Consolas, monospace;
+  font-family: Inter, 'Segoe UI', 'Microsoft YaHei', sans-serif;
+  font-size: 100%;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font-size: var(--small); line-height: 1.5; }
+button,input,select,textarea { font: inherit; }
+button { color: inherit; cursor: pointer; }
+button:disabled { opacity: .32; cursor: not-allowed; }
+button, input, select { -webkit-tap-highlight-color: transparent; }
+button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--mint); outline-offset: 4px; }
+button { border: 0; background: transparent; }
+input,select { min-width: 0; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; }
+input:not([type=range]):not([type=checkbox]),select { padding: 9px 10px; }
+input:hover,select:hover { border-color: #52626b; }
+input[type=range] { width: 100%; height: 3px; margin: 12px 0 10px; accent-color: #a3dbc4; cursor: pointer; }
+input[type=checkbox] { accent-color: var(--mint); }
+input::-webkit-outer-spin-button,input::-webkit-inner-spin-button { margin-left: 2px; }
+h1,h2,h3,p { margin: 0; }
+h1 { font-size: var(--title); font-weight: 570; letter-spacing: -.5px; }
+h2,h3 { font-size: var(--heading); font-weight: 550; }
+a { color: var(--mint); text-underline-offset: 4px; }
+svg { display: block; }
+.icon { width: 18px; height: 18px; flex-shrink: 0; stroke-width: 1.55; }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.muted { color: var(--muted); }
+.subtle { color: var(--subtle); }
+.eyebrow { color: var(--subtle); text-transform: uppercase; letter-spacing: 1.3px; font-size: var(--small); }
+.row { display: flex; align-items: center; gap: 8px; }
+.spread { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 8px 13px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); white-space: nowrap; transition: background .15s, border-color .15s; }
+.btn:hover { background: #263239; border-color: #495b65; }
+.btn.primary { color: #14291f; background: var(--mint); border-color: var(--mint); font-weight: 650; }
+.btn.primary:hover { background: #c0f4dc; }
+.btn.danger { color: var(--danger); background: #382422; border-color: #5b3935; }
+.btn.ghost { background: transparent; }
+.icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 5px; color: var(--muted); flex-shrink: 0; }
+.icon-btn:hover { color: var(--text); background: #253038; }
+.icon-btn.active { color: var(--mint); background: #1d352c; }
+.badge { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 4px; padding: 3px 7px; font-size: var(--small); white-space: nowrap; }
+.badge.amber { color: #d7bd8c; background: #2b281e; border-color: #4a402b; }
+.dot { width: 5px; height: 5px; display: inline-block; border-radius: 50%; background: currentColor; }
+.topbar { height: 64px; display: flex; align-items: center; border-bottom: 1px solid var(--line); padding: 0 24px; gap: 46px; background: #11171a; }
+.brand { display: flex; align-items: center; gap: 12px; font-size: var(--heading); font-weight: 620; white-space: nowrap; letter-spacing: -.4px; }
+.brand-symbol { width: 31px; height: 31px; color: var(--mint); }
+.brand small { color: var(--muted); font-size: var(--small); font-weight: 400; border-left: 1px solid var(--line); padding-left: 12px; margin-left: 2px; letter-spacing: 0; }
+.topnav { height: 100%; display: flex; align-items: stretch; gap: 28px; }
+.topnav a { display:flex; align-items:center; color:var(--muted); padding:0 2px; position:relative; text-decoration:none; white-space:nowrap; }
+.topnav a:hover { color:var(--mint); }
+.topnav button { color: var(--muted); padding: 0 2px; position: relative; }
+.topnav button.active { color: var(--mint); }
+.topnav button.active::after { content: ''; position: absolute; height: 2px; bottom: 0; left: 0; right: 0; background: var(--mint); }
+.topbar-right { margin-left: auto; display: flex; align-items: center; gap: 18px; }
+.avatar { width: 29px; height: 29px; border: 1px solid #45594e; border-radius: 50%; display: grid; place-items: center; color: #bfd2c8; font-family: var(--mono); background: #23352c; }
+.app-body { display: flex; height: calc(100dvh - 64px); min-height: 690px; }
+.rail { width: 64px; flex-shrink: 0; display: flex; align-items: center; flex-direction: column; gap: 11px; border-right: 1px solid var(--line); padding: 24px 0 15px; background: #101619; }
+.rail button { width: 38px; height: 38px; border-radius: 7px; }
+.rail .rail-bottom { margin-top: auto; }
+.main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.projectbar { min-height: 104px; display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 18px 28px; border-bottom: 1px solid var(--line); }
+.breadcrumb { display: flex; align-items: center; gap: 9px; color: var(--subtle); margin-bottom: 9px; }
+.breadcrumb .icon { width: 12px; height: 12px; }
+.project-title { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.project-title .version { color: #90a29b; background: #1b2824; padding: 1px 6px; border-radius: 4px; font-family: var(--mono); }
+.project-actions { display: flex; align-items: center; gap: 9px; }
+.save-state { color: var(--subtle); padding-right: 8px; display: flex; align-items: center; gap: 6px; }
+.save-state .icon { width: 14px; height: 14px; }
+.workspace { display: grid; grid-template-columns: 218px minmax(0,1fr) 286px; flex: 1; min-height: 0; }
+.library { background: var(--panel); border-right: 1px solid var(--line); padding: 20px 16px; overflow-y: auto; display: flex; flex-direction: column; }
+.panel-title { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.panel-title strong { font-size: var(--small); font-weight: 600; letter-spacing: .4px; }
+.panel-title .icon { width: 15px; height: 15px; }
+.search { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); padding: 0 10px; border-radius: 6px; background: var(--bg); }
+.search .icon { width: 15px; height: 15px; color: var(--subtle); }
+.search input { padding: 9px 0 !important; width: 100%; border: 0; outline: 0; background: transparent; }
+.search:focus-within { outline: 1px solid var(--mint); }
+.library-tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); margin: 13px 0 6px; }
+.library-tabs button { padding: 9px 8px; color: var(--muted); border-bottom: 1px solid transparent; white-space: nowrap; }
+.library-tabs button.active { color: var(--mint); border-color: var(--mint); }
+.category-label { color: var(--subtle); margin: 20px 0 10px; display: flex; align-items: center; justify-content: space-between; }
+.category-label span { font-family: var(--mono); }
+.component { border: 1px solid var(--line); background: #161e23; border-radius: 6px; padding: 11px 10px; width: 100%; margin-bottom: 7px; display: flex; text-align: left; align-items: center; gap: 10px; cursor: grab; touch-action: manipulation; transition: border-color .15s, background .15s; }
+.component:hover { border-color: var(--accent); background: #1e282e; }
+.component:active { cursor: grabbing; }
+.component .component-icon { color: var(--accent); background: color-mix(in srgb,var(--accent) 10%,transparent); width: 30px; height: 32px; border-radius: 5px; display: grid; place-items: center; flex-shrink: 0; }
+.component .component-name { display: block; color: #d4dddd; }
+.component .component-desc { display: block; font-size: var(--small); color: var(--subtle); margin-top: 3px; }
+.component .grip { margin-left: auto; color: #52626c; width: 12px; }
+.library-tip { margin-top: auto; padding-top: 28px; color: var(--subtle); line-height: 1.8; display: flex; gap: 8px; align-items: flex-start; }
+.library-tip .icon { width: 14px; height: 14px; margin-top: 3px; }
+.editor { min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
+.canvas-toolbar { display: flex; align-items: center; justify-content: space-between; padding: 10px 18px; gap: 8px; border-bottom: 1px solid var(--soft-line); min-height: 53px; background: #11171b; }
+.view-tabs { background: #0d1317; padding: 3px; border-radius: 6px; border: 1px solid var(--line); display: flex; gap: 3px; }
+.view-tabs button { display: flex; align-items: center; gap: 7px; color: var(--muted); padding: 6px 11px; border-radius: 4px; white-space: nowrap; }
+.view-tabs button .icon { width: 14px; height: 14px; }
+.view-tabs button.active { background: #253028; color: #b3dec9; box-shadow: 0 1px 3px #0005; }
+.toolbar-actions { display: flex; align-items: center; gap: 3px; }
+.toolbar-divider { height: 18px; width: 1px; background: var(--line); margin: 0 6px; }
+.canvas-wrap { flex: 1; position: relative; min-height: 400px; overflow: hidden; background-color: #0e1519; background-image: radial-gradient(#2a363d 1px,transparent 1px); background-size: 20px 20px; touch-action: none; }
+.canvas-wrap.drag-over { box-shadow: inset 0 0 0 2px #a0e7c7; }
+.canvas-wrap.is-panning { cursor: grabbing; }
+.canvas-label { position: absolute; top: 17px; left: 20px; z-index: 1; display: flex; gap: 9px; color: var(--subtle); pointer-events: none; }
+.canvas-label .dot { margin-top: 6px; background: var(--mint); }
+.canvas-label span:last-child { opacity: .65; }
+.canvas-world { position: absolute; inset: 0; width: 2000px; height: 1600px; transform-origin: 0 0; }
+.connections { position: absolute; inset: 0; width: 2000px; height: 1600px; pointer-events: none; overflow: visible; }
+.connection-path { stroke: #526d63; stroke-width: 1.5; fill: none; }
+.connection-path.selected { stroke: #a0e7c7; }
+.edge-hit { fill: none; stroke: transparent; stroke-width: 14; pointer-events: stroke; cursor: pointer; }
+.edge-hit:hover + .connection-path { stroke: #e6ad8d; }
+.node { position: absolute; width: 204px; min-height: 146px; background: #192227; border: 1px solid #34434b; border-radius: 8px; box-shadow: 0 5px 18px #0002; cursor: grab; user-select: none; touch-action: none; }
+.node::before { content: ''; position: absolute; top: 13px; bottom: 13px; left: -1px; width: 2px; border-radius: 2px; background: var(--accent); opacity: .7; }
+.node:hover { border-color: #657980; }
+.node.selected { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb,var(--accent) 8%,transparent), 0 8px 24px #0003; }
+.node.selected::before { display: none; }
+.node.running { box-shadow: 0 0 0 3px #a0e7c73b, 0 0 28px #a0e7c717; border-color: #a0e7c7; }
+.node.dragging { cursor: grabbing; box-shadow: 0 12px 35px #0008; z-index: 4; }
+.node-head { display: flex; align-items: center; gap: 8px; padding: 12px 13px 7px; }
+.node-icon { width: 25px; height: 25px; display: grid; place-items: center; border-radius: 5px; color: var(--accent); background: color-mix(in srgb,var(--accent) 12%,transparent); }
+.node-icon .icon { width: 16px; height: 16px; }
+.node-number { font-family: var(--mono); color: var(--subtle); }
+.node-menu { margin-left: auto; color: var(--subtle); width: 22px; height: 22px; }
+.node-name { margin: 0 13px 7px; font-size: var(--heading); font-weight: 500; letter-spacing: -.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.node-stats { margin: 0 13px 10px; display: flex; gap: 10px; color: #a2b0b7; font-family: var(--mono); font-size: var(--small); white-space: nowrap; }
+.node-footer { border-top: 1px solid #2d393f; padding: 7px 13px; display: flex; justify-content: space-between; color: var(--subtle); align-items: center; }
+.node-footer .time { color: #c0cece; font-family: var(--mono); }
+.node-footer .icon { width: 12px; height: 12px; }
+.port { position: absolute; border: 2px solid #6a8176; background: #111b1d; width: 10px; height: 10px; border-radius: 50%; padding: 0; top: 68px; z-index: 5; cursor: crosshair; }
+.port::after { content: ''; position: absolute; inset: -7px; border-radius: 50%; }
+.port:hover,.port.connecting { background: var(--mint); border-color: var(--mint); box-shadow: 0 0 0 4px #a0e7c725; }
+.port.in { left: -6px; }
+.port.out { right: -6px; }
+.canvas-bottom { position: absolute; bottom: 15px; left: 18px; right: 18px; display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none; }
+.zoom-control { display: flex; align-items: center; padding: 3px; background: #182127ed; border: 1px solid var(--line); border-radius: 6px; pointer-events: auto; box-shadow: 0 3px 15px #0002; }
+.zoom-control #zoom-label { width: 46px; text-align: center; color: var(--muted); font-family: var(--mono); }
+.minimap { width: 118px; height: 66px; background: #131c22df; border: 1px solid #34434b; border-radius: 5px; padding: 6px; pointer-events: auto; }
+.canvas-hint { display: flex; gap: 6px; color: #8da0aa; margin-bottom: 5px; background: #10171bee; border-radius: 3px; padding: 2px 5px; }
+.canvas-empty { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; color: var(--muted); gap: 12px; }
+.canvas-empty .icon { width: 36px; height: 36px; margin: auto; color: var(--mint); }
+.timeline { height: 252px; flex-shrink: 0; background: #11181c; border-top: 1px solid var(--line); display: flex; flex-direction: column; }
+.timeline-head { padding: 11px 18px; display: flex; align-items: center; justify-content: space-between; min-height: 47px; gap: 8px; }
+.timeline-head .row { gap: 9px; }
+.timeline-head .badge { border-color: #2d383e; padding: 1px 5px; color: var(--muted); }
+.timeline-head button { color: var(--muted); display: flex; gap: 6px; align-items: center; }
+.timeline-head button:hover { color: var(--mint); }
+.timeline-head .icon { width: 14px; height: 14px; }
+.timeline-body { display: flex; flex: 1; min-height: 0; padding: 0 18px 12px; }
+.channel-labels { width: 130px; flex-shrink: 0; padding-top: 34px; }
+.channel-label { height: 29px; display: flex; align-items: center; gap: 7px; }
+.channel-label .dot { width: 4px; height: 4px; }
+.channel-label small { font-size: var(--small); color: var(--subtle); font-family: var(--mono); margin-left: auto; margin-right: 10px; }
+.timeline-chart { position: relative; flex: 1; min-width: 0; overflow: auto hidden; }
+.timeline-svg { width: 100%; min-width: 340px; height: 179px; overflow: visible; }
+.timeline-svg text { font-family: var(--mono); font-size: 12px; fill: #879ba5; }
+.timeline-svg .phase-title { font-family: inherit; fill: #a4b3ba; }
+.timeline-svg .phase-hit { cursor: pointer; }
+.timeline-svg .phase-hit:hover { fill: #ffffff09; }
+.timeline-svg .phase-resizer { fill: transparent; cursor: ew-resize; }
+.timeline-svg .phase-resizer:hover { fill: #a0e7c744; }
+.playhead { stroke: #d6f2df; stroke-width: 1; pointer-events: none; }
+.timeline-expanded .canvas-wrap { display: none; }
+.timeline-expanded .timeline { flex: 1; height: auto; border-top: 0; }
+.timeline-expanded .timeline-body { padding-top: 36px; }
+.timeline-expanded .channel-label { height: 65px; }
+.timeline-expanded .channel-labels { padding-top: 34px; }
+.timeline-expanded .timeline-svg { height: 360px; }
+.timeline-expanded .timeline-chart { overflow: auto; }
+.inspector { border-left: 1px solid var(--line); background: var(--panel); overflow: auto; display: flex; flex-direction: column; }
+.inspector-top { padding: 14px 18px 14px; border-bottom: 1px solid var(--line); flex-shrink: 0; }
+.inspector-top .panel-title { margin-bottom: 12px; }
+.selected-title { display: flex; align-items: center; gap: 10px; }
+.selected-title .node-icon { width: 34px; height: 34px; }
+.selected-title h2 { font-size: var(--heading); }
+.selected-title .muted { margin-top: 3px; font-size: var(--small); }
+.inspector-tabs { display: flex; gap: 24px; margin: 10px 0 -15px; }
+.inspector-tabs button { color: var(--muted); padding: 7px 0 10px; border-bottom: 2px solid transparent; }
+.inspector-tabs button.active { color: var(--mint); border-color: var(--mint); }
+.inspector-content { padding: 14px 18px; }
+.section-caption { display: flex; gap: 7px; align-items: center; color: #bbc6cb; margin-bottom: 10px; }
+.section-caption .icon { width: 14px; height: 14px; color: var(--subtle); }
+.field { display: block; margin-bottom: 10px; }
+.field-label { display: block; color: var(--muted); margin-bottom: 5px; }
+.field input:not([type=range]),.field select { width: 100%; }
+.field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.input-unit { display: flex; position: relative; }
+.input-unit input { padding-right: 40px !important; font-family: var(--mono); }
+.input-unit span { position: absolute; right: 11px; top: 10px; color: var(--subtle); pointer-events: none; }
+.readonly { background: #192126; border: 1px solid var(--line); padding: 9px 10px; border-radius: 6px; color: #8da299; font-family: var(--mono); }
+.inspector-divider { border: 0; height: 1px; background: var(--line); margin: 4px 0 14px; }
+.param-label { display: flex; align-items: center; justify-content: space-between; color: var(--muted); }
+.field .param-label input:not([type=range]) { width: 68px; flex-shrink: 0; padding: 4px 7px !important; text-align: right; font-family: var(--mono); }
+.param-label > span { white-space: nowrap; }
+.range-limits { display: flex; justify-content: space-between; color: var(--subtle); font-family: var(--mono); }
+.toggle-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; margin-bottom: 6px; color: #b0bdc4; }
+.switch { appearance: none; width: 27px; height: 15px; border-radius: 20px; background: #344049; border: 0; padding: 0; position: relative; cursor: pointer; flex-shrink: 0; }
+.switch::after { content: ''; position: absolute; width: 11px; height: 11px; border-radius: 50%; left: 2px; top: 2px; background: #c1ccd2; transition: transform .15s; }
+.switch:checked { background: #649d83; }
+.switch:checked::after { transform: translateX(12px); background: #e0f6e9; }
+.wave-preview { margin: 3px 0 0; background: #10171b; border: 1px solid var(--line); border-radius: 5px; height: 36px; padding: 5px; }
+.wave-preview svg { width: 100%; height: 100%; }
+.inspector-actions { display: flex; gap: 7px; margin-top: 18px; }
+.inspector-actions .btn { flex: 1; padding: 7px; }
+.image-monitor { margin: auto 18px 16px; padding-top: 5px; flex-shrink: 0; }
+.monitor-head { display: flex; align-items: center; justify-content: space-between; color: var(--muted); margin-bottom: 9px; }
+.monitor-head span:last-child { color: var(--subtle); }
+.monitor-img { position: relative; height: 114px; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: #0b1018; }
+#cloud { width: 100%; height: 100%; display: block; }
+.monitor-overlay { position: absolute; inset: 9px 10px; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; font-family: var(--mono); color: #a9bcc9; }
+.monitor-overlay .bottom { display: flex; justify-content: space-between; align-items: flex-end; }
+.colorbar { width: 4px; height: 60px; background: linear-gradient(#f7e0ac,#e98f5a,#a34162,#3d375c,#0b1423); }
+.statusbar { display: flex; gap: 18px; align-items: center; min-height: 29px; padding: 5px 19px; border-top: 1px solid var(--line); background: #11171a; color: var(--subtle); }
+.statusbar .state-ok { color: #9db6a9; }
+.statusbar .right { margin-left: auto; display: flex; gap: 18px; }
+.statusbar .icon { width: 12px; height: 12px; }
+.run-progress { width: 95px; height: 3px; background: #2f3f35; border-radius: 2px; overflow: hidden; }
+.run-progress i { display: block; width: 0; height: 100%; background: var(--mint); }
+.small-help { color: var(--subtle); line-height: 1.8; }
+.error-text { color: var(--danger); }
+.empty-state { text-align: center; padding: 35px 15px; color: var(--muted); line-height: 1.8; }
+.mobile-only { display: none; }
+#toast { position: fixed; z-index: 100; left: 50%; bottom: 42px; transform: translate(-50%,14px); opacity: 0; background: #263a31; border: 1px solid #557963; color: #e0f3e6; padding: 11px 18px; border-radius: 7px; box-shadow: 0 8px 30px #0008; transition: opacity .18s,transform .18s; pointer-events: none; max-width: calc(100% - 32px); }
+#toast.visible { opacity: 1; transform: translate(-50%,0); }
+#toast.error { background: #3b2625; border-color: #794e48; }
+dialog { color: var(--text); background: #151e23; border: 1px solid #3c4c54; border-radius: 12px; width: min(560px,calc(100vw - 28px)); max-height: calc(100dvh - 60px); padding: 0; box-shadow: 0 24px 90px #0009; }
+dialog::backdrop { background: #05090bb5; backdrop-filter: blur(4px); }
+.modal-head { display: flex; justify-content: space-between; align-items: center; padding: 18px 22px; border-bottom: 1px solid var(--line); }
+.modal-body { padding: 22px; }
+.modal-body p { color: var(--muted); margin-bottom: 18px; line-height: 1.9; }
+.modal-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 15px 22px; border-top: 1px solid var(--line); }
+.template { display: flex; gap: 14px; align-items: center; width: 100%; text-align: left; border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin-top: 10px; background: #1a252a; }
+.template:hover { border-color: var(--mint); }
+.template > .icon { width: 25px; height: 25px; color: var(--mint); }
+.template small { display: block; color: var(--subtle); margin-top: 4px; font-size: var(--small); }
+.template > .arrow { margin-left: auto; width: 16px; }
+.mapping-row { display: grid; grid-template-columns: 1fr 130px; gap: 12px; align-items: center; margin: 12px 0; }
+.mapping-row label { display: flex; align-items: center; gap: 9px; }
+.help-list { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.help-list div { border: 1px solid var(--line); padding: 13px; border-radius: 6px; }
+.help-list strong { display: block; margin-bottom: 6px; color: #d7e6dc; }
+.help-list span { color: var(--muted); }
+kbd { font: var(--small) var(--mono); padding: 1px 4px; border: 1px solid #3c4b55; border-radius: 3px; background: #202b32; }
+.run-item { display: grid; grid-template-columns: 20px 1fr auto; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--line); align-items: center; }
+.run-item .icon { color: var(--mint); width: 15px; }
+.run-item small { display: block; color: var(--subtle); font-size: var(--small); }
+.sequence-row { display: grid; grid-template-columns: 28px 1fr auto; gap: 10px; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--line); }
+.sequence-row .row { gap: 2px; }
+.sequence-row.selected { color: var(--mint); }
+.timeline-note { color: var(--subtle); padding: 0 18px 13px; display: none; }
+.timeline-expanded .timeline-note { display: block; }
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-thumb { border-radius: 10px; background: #34434b; }
+::-webkit-scrollbar-track { background: transparent; }
+[hidden] { display: none !important; }
+@media(min-width:1700px) {
+  .workspace { grid-template-columns: 242px minmax(0,1fr) 310px; }
+  .library { padding: 22px; }
+  .projectbar { padding-inline: 32px; }
+  .timeline { height: 270px; }
+}
+@media(max-width:1270px) {
+  .brand small,.save-state { display: none; }
+  .workspace { grid-template-columns: 188px minmax(0,1fr) 260px; }
+  .library { padding: 18px 12px; }
+  .topbar { gap: 30px; }
+  .component-desc { display: none !important; }
+  .projectbar { padding-inline: 20px; }
+  .toolbar-actions .optional { display: none; }
+  .canvas-hint { display: none; }
+}
+@media(max-width:1080px) {
+  .workspace { grid-template-columns: 180px minmax(0,1fr); position: relative; }
+  .inspector { position: absolute; width: 280px; top: 0; bottom: 0; right: 0; z-index: 12; box-shadow: -15px 0 35px #0005; display: none; }
+  .inspector.open { display: flex; }
+  .inspector-toggle { display: inline-flex !important; }
+  .inspector .mobile-only { display: inline-flex; }
+  .project-actions .btn .optional { display: none; }
+  .topnav { gap: 22px; }
+  .statusbar .optional { display: none; }
+}
+@media(max-width:760px) {
+  .topbar { height: 58px; padding-inline: 16px; }
+  .topnav { display: none; }
+  .topbar-right { gap: 12px; }
+  .topbar-right .optional { display: none; }
+  .topbar-right .avatar { display: none; }
+  .topbar-right .mobile-only { display: inline-flex; }
+  .brand { font-size: var(--heading); }
+  .app-body { height: calc(100dvh - 58px); min-height: 720px; }
+  .rail { display: none; }
+  .projectbar { padding: 15px 16px; min-height: 126px; align-items: flex-start; flex-wrap: wrap; gap: 12px; }
+  h1 { font-size: var(--heading); }
+  .breadcrumb { margin-bottom: 6px; }
+  .project-actions { width: 100%; justify-content: flex-end; }
+  .project-actions .btn { min-height: 34px; padding: 7px 11px; }
+  .project-actions .mobile-only { margin-right: auto; display: inline-flex; }
+  .workspace { grid-template-columns: minmax(0,1fr); }
+  .library { display: none; position: absolute; top: 0; bottom: 0; left: 0; width: 222px; z-index: 15; box-shadow: 15px 0 35px #0006; }
+  .library.open { display: flex; }
+  .library .mobile-only { display: inline-flex; }
+  .canvas-toolbar { padding: 9px 12px; }
+  .toolbar-actions .optional,.toolbar-divider { display: none; }
+  .canvas-wrap { min-height: 355px; }
+  .canvas-label { top: 15px; left: 15px; }
+  .timeline { height: 247px; }
+  .timeline-head { padding-inline: 12px; }
+  .timeline-head .optional { display: none; }
+  .timeline-body { padding-inline: 12px; }
+  .channel-labels { width: 103px; }
+  .channel-label small { display: none; }
+  .timeline-svg { min-width: 460px; }
+  .statusbar { padding-inline: 12px; gap: 9px; }
+  .statusbar .right { gap: 10px; }
+  .statusbar .optional { display: none; }
+  .inspector { width: min(300px,90vw); }
+  .help-list { grid-template-columns: 1fr; }
+  .minimap { width: 95px; height: 54px; }
+}
+@media(prefers-reduced-motion:reduce) { *,*::before,*::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+
+/* The experiment panels keep their own scroll and drawing surfaces when redocked. */
+.sequence-dock { flex: 1; min-width: 0; min-height: 0; }
+.sequence-dock :is(.library,.inspector,.editor,.timeline,.image-monitor) {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  border: 0;
+  box-shadow: none;
+}
+.sequence-dock :is(.library,.inspector) { display: flex; z-index: auto; }
+.sequence-dock .library-tabs { flex-wrap: wrap; }
+.sequence-dock #component-count { margin-left: auto; align-self: center; color: var(--subtle); font-family: var(--mono); }
+.sequence-dock .canvas-toolbar { flex-wrap: wrap; padding: 6px 10px; min-height: 40px; }
+.sequence-dock .canvas-wrap { min-height: 160px; }
+.sequence-dock .canvas-bottom { bottom: 10px; }
+.sequence-dock .timeline { overflow: auto; container-type: size; }
+.sequence-dock .timeline-head { min-height: 34px; padding: 6px 12px; flex-wrap: wrap; }
+.sequence-dock .timeline-body { min-height: 160px; padding: 0 12px 8px; }
+.sequence-dock .channel-label { height: var(--channel-height,29px); }
+.sequence-dock .channel-labels { width: clamp(92px,19%,130px); }
+.sequence-dock .timeline-chart { overflow: auto hidden; }
+.sequence-dock .timeline-note { padding: 6px 12px; }
+@container (min-height: 360px) {
+  .sequence-dock .timeline-note { display: block; }
+}
+.sequence-dock .image-monitor { padding: 8px; display: grid; align-items: center; }
+.sequence-dock .monitor-img { width: 100%; height: auto; max-height: 100%; aspect-ratio: 24/11; }
+.sequence-dock #cloud { object-fit: contain; }
+.sequence-dock .field-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.sequence-dock .input-unit input { min-width: 0; }
+@media(max-width:760px) {
+  #app .app-body { height: auto; min-height: calc(100dvh - 58px); }
+  #app .project-actions { flex-wrap: wrap; }
+  .sequence-dock .library { max-height: 225px; }
+  .sequence-dock .editor { height: 430px; }
+  .sequence-dock .inspector { max-height: 420px; }
+  .sequence-dock .timeline { height: 270px; }
+  .sequence-dock .image-monitor { height: 210px; }
+}
+</style>
+  <style>.dock-root,.dock-floats,.dock-menu,.dock-preview,.dock-ghost,.dock-layout-button {
+  --dock-border:#334247; --dock-head:#192429; --dock-surface:#111a1e;
+  --dock-text:#dce9e5; --dock-muted:#9aacae; --dock-accent:#9ae0c1;
+  box-sizing:border-box;
+}
+.dock-root {display:flex;flex-direction:column;min-width:0;min-height:0;position:relative}
+.dock-tools {display:flex;justify-content:flex-end;margin:0 0 8px}
+.dock-tree,.dock-split {display:flex;min-width:0;min-height:0;flex:1 1 0;overflow:hidden}
+.dock-tree {flex-direction:column}
+.dock-row {flex-direction:row}
+.dock-column {flex-direction:column}
+.dock-tree>.dock-group,.dock-split>.dock-group,.dock-split>.dock-split {flex:1 1 0}
+.dock-group {position:relative;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;border:1px solid var(--dock-border);border-radius:7px;background:var(--dock-surface);color:var(--dock-text)}
+.dock-bar {flex:0 0 34px;display:flex;align-items:stretch;height:34px;min-width:0;overflow:hidden;border-bottom:1px solid var(--dock-border);background:var(--dock-head);user-select:none}
+.dock-tabs {display:flex;min-width:0;overflow-x:auto;scrollbar-width:thin}
+.dock-bar button,.dock-layout-button,.dock-menu button {position:static;transform:none;margin:0;box-sizing:border-box;cursor:pointer;color:var(--dock-text);font:inherit;letter-spacing:normal}
+.dock-bar .dock-tab {height:100%;display:flex;align-items:center;gap:6px;flex:none;padding:0 10px;background:transparent;border:0;border-radius:0;color:var(--dock-muted);font-size:12px;line-height:1.2;white-space:nowrap;cursor:grab;touch-action:none}
+.dock-tab::before {content:"";width:7px;height:12px;background:radial-gradient(circle,#74888a 1px,transparent 1.4px) left top / 4px 4px;opacity:.75}
+.dock-tabs .dock-tab[aria-selected=true] {color:var(--dock-text);background:#21312f;box-shadow:inset 0 -2px 0 var(--dock-accent);font-weight:650}
+.dock-grip {flex:1 1 10px;min-width:8px;cursor:grab;touch-action:none}
+.dock-bar .dock-more {flex:0 0 34px;align-self:center;height:26px;padding:0;margin-right:3px;background:transparent;border:0;border-radius:4px;color:#acbdbc;font:700 19px/20px system-ui}
+.dock-bar .dock-more:hover,.dock-menu .dock-menu-action:hover {background:#293c3e;color:white}
+.dock-body {position:relative;flex:1 1 0;min-height:0;min-width:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#3b5154 transparent}
+.dock-body[hidden],.dock-parking,.dock-ghost[hidden],.dock-preview[hidden] {display:none!important}
+.dock-divider {position:relative;flex:0 0 7px;z-index:1;touch-action:none;user-select:none}
+.dock-row>.dock-divider {cursor:col-resize}
+.dock-column>.dock-divider {cursor:row-resize}
+.dock-divider::after {content:"";position:absolute;background:#435658;border-radius:10px;opacity:.7}
+.dock-row>.dock-divider::after {left:calc(50% - 1px);top:calc(50% - 10px);width:2px;height:20px}
+.dock-column>.dock-divider::after {top:calc(50% - 1px);left:calc(50% - 10px);height:2px;width:20px}
+.dock-divider:hover::after,.dock-divider:focus-visible::after {background:var(--dock-accent);opacity:1}
+.dock-layout-button {display:inline-flex;align-items:center;justify-content:center;gap:7px;flex:none;height:32px;padding:0 10px;border:1px solid var(--dock-border);border-radius:5px;background:#182326;color:var(--dock-text);font-size:12px;white-space:nowrap}
+.dock-layout-button::before {content:"";width:13px;height:11px;border:1px solid currentColor;border-radius:2px;background:linear-gradient(90deg,transparent 38%,currentColor 39% 46%,transparent 47%),linear-gradient(currentColor,currentColor) right 45% / 53% 1px no-repeat;color:var(--dock-accent)}
+.dock-layout-button:hover {border-color:#75938b}
+.dock-menu {position:fixed;z-index:2147483001;width:224px;max-width:calc(100vw - 12px);max-height:calc(100dvh - 12px);overflow:auto;padding:7px;border:1px solid #4a605f;border-radius:8px;background:#182326;color:var(--dock-text);box-shadow:0 10px 36px #0008;font:13px/1.4 "Segoe UI","Microsoft YaHei",sans-serif}
+.dock-menu-heading,.dock-menu-caption {display:block;padding:5px 7px;color:var(--dock-muted);font-size:12px}
+.dock-menu .dock-menu-action {display:block;width:100%;border:0;background:transparent;border-radius:4px;padding:7px;text-align:left;font-size:13px;line-height:1.4}
+.dock-menu button.dock-check::before {content:"";display:inline-block;width:12px;height:12px;box-sizing:border-box;margin-right:8px;vertical-align:-1px;border:1px solid #708885;border-radius:2px}
+.dock-menu button.dock-check[aria-checked=true]::before {background:#a4e6c8;border-color:#a4e6c8;box-shadow:inset 0 0 0 2px #182326}
+.dock-menu-rule {margin:5px 1px;border:0;border-top:1px solid var(--dock-border)}
+.dock-target-select {width:100%;max-width:100%;height:30px;padding:3px 6px;border:1px solid var(--dock-border);border-radius:4px;background:#10191c;color:var(--dock-text)}
+.dock-choices {display:grid;grid-template-columns:1fr 1fr;gap:3px;margin-top:4px}
+.dock-choices .dock-menu-action {background:#213033;text-align:center}
+.dock-choices .dock-menu-action:last-child {grid-column:1/-1}
+.dock-preview,.dock-ghost {position:fixed;z-index:2147483000;pointer-events:none}
+.dock-preview {display:grid;place-items:center;border:2px solid #9ae0c1;background:#66c7a22e;border-radius:6px}
+.dock-preview-label,.dock-ghost {color:#e1f6ed;background:#213930;border:1px solid #638d7c;padding:5px 9px;border-radius:4px;font:12px/1.4 "Segoe UI","Microsoft YaHei",sans-serif}
+.dock-ghost {z-index:2147483001;box-shadow:0 3px 12px #0006}
+.dock-dragging,.dock-dragging * {cursor:grabbing!important;user-select:none!important}
+.dock-float {position:fixed;box-shadow:0 12px 48px #0009;border-color:#658579}
+.dock-float.dock-in-drag {pointer-events:none;opacity:.45}
+.dock-float-size {position:absolute;bottom:0;right:0;width:16px;height:16px;cursor:nwse-resize;touch-action:none;background:repeating-linear-gradient(135deg,transparent 0 2px,#9eb4aa 3px 4px);clip-path:polygon(100% 0,100% 100%,0 100%)}
+.dock-float.dock-maximized {inset:6px!important;width:auto!important;height:auto!important;z-index:700!important}
+.dock-float.dock-maximized .dock-float-size {display:none}
+.dock-zooming .dock-divider,.dock-zooming .dock-group:not(.dock-maximized),.dock-zooming .dock-split:not(:has(.dock-maximized)) {display:none}
+.dock-empty {display:flex;flex:1;align-items:center;justify-content:center;gap:12px;min-height:120px;border:1px dashed var(--dock-border);color:var(--dock-muted)}
+.dock-bar button:focus-visible,.dock-menu :focus-visible,.dock-layout-button:focus-visible,.dock-divider:focus-visible {outline:2px solid var(--dock-accent);outline-offset:-2px}
+.dock-workspace-link {display:inline-flex;align-items:center;white-space:nowrap;margin-inline:6px;padding:5px;color:#a4d8c3;font-size:12px;text-decoration:none}
+
+/* The shell positions these live panels independently, including when their tabs are hidden. */
+html.embedded-studio,html.embedded-studio body {background:transparent!important;margin:0!important;height:100%;overflow:hidden!important}
+.embedded-studio .embedded-ancestor {display:contents!important;transform:none!important;contain:none!important}
+.embedded-studio :is(body,.embedded-ancestor)>:not(.embedded-ancestor,.embedded-panel,dialog,input[type=file],style,script) {display:none!important}
+.embedded-panel {position:fixed;box-sizing:border-box;min-width:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#405452 transparent;container-type:size;background:#111a1e;color:var(--text,#dce9e5)}
+.embedded-panel[hidden] {display:none!important}
+.embedded-panel> :is(.editor,.timeline,.library,.inspector,.image-monitor,.debug-sidebar,.pdh-controls) {position:relative!important;inset:auto!important;width:100%!important;min-width:0;max-width:none!important;height:100%!important;max-height:none!important;margin:0!important;transform:none!important;box-shadow:none!important;overflow:auto}
+.embedded-panel> :is(.inspector,.library,.editor) {display:flex!important}
+.embedded-panel> :is(.pdh-controls,.debug-sidebar) {display:block!important}
+.embedded-panel .pdh-mobile-controls,.embedded-panel .mobile-debug {display:none}
+.embedded-panel> :is(.projectbar,.pdh-header,.debug-header) {display:flex;flex-wrap:wrap;align-content:flex-start;align-items:center;gap:12px;width:100%;min-height:0;margin:0;padding:16px 18px;background:transparent;border:0}
+.embedded-panel :is(.project-actions,.debug-actions,.pdh-actions) {display:flex;flex-wrap:wrap;gap:7px;margin:0;align-items:center}
+.embedded-panel .project-actions .save-state {flex:none}
+.embedded-panel :is(.projectbar,.pdh-header,.debug-header) :is(.breadcrumb,.eyebrow) {display:none}
+.embedded-panel :is(.projectbar,.pdh-header,.debug-header) h1 {font-size:clamp(16px,4cqw,21px);line-height:1.2}
+.embedded-panel> :is(.projectbar,.pdh-header,.debug-header) {padding:10px 15px;gap:8px}
+.embedded-panel :is(.project-title,.debug-title,.pdh-title-row) {margin:0}
+.embedded-panel .statusbar {display:flex;flex-wrap:wrap;height:auto;min-height:25px;padding:6px 18px;margin:0}
+.embedded-panel .rail {position:static;display:flex;width:100%;height:auto;flex-flow:row wrap;padding:12px;gap:8px}
+.embedded-panel .rail-bottom {display:contents}
+.embedded-panel[data-panel=focus],.embedded-panel[data-panel=catalog],.embedded-panel[data-panel=pinned] {padding:16px}
+.embedded-panel .observation-panel {min-height:100%;height:auto}
+.embedded-panel .trend-wrap {min-height:150px}
+.embedded-panel .pdh-card {height:100%;min-height:235px}
+.embedded-panel>.image-section {height:100%;min-height:260px}
+.embedded-panel .debug-overview,.embedded-panel .pdh-metrics {grid-template-columns:repeat(auto-fit,minmax(min(132px,100%),1fr))}
+@container (max-width:480px) {
+  .embedded-panel .projectbar,.embedded-panel .pdh-header,.embedded-panel .debug-header {padding:11px;gap:9px}
+  .embedded-panel .pdh-title-row h1,.embedded-panel .project-title h1,.embedded-panel .debug-title h1 {font-size:18px}
+  .embedded-panel .breadcrumb,.embedded-panel .debug-header .eyebrow {display:none}
+  .embedded-panel .timeline-note {display:none}
+}
+@media(max-width:760px) {
+  .dock-root {height:auto!important;max-height:none!important}
+  .dock-tree,.dock-split {display:flex;flex-direction:column;flex:auto;overflow:visible;gap:8px}
+  .dock-split>.dock-group,.dock-tree>.dock-group,.dock-split>.dock-split {flex:0 0 auto!important}
+  .dock-tree .dock-divider {display:none}
+  .dock-tree .dock-body {flex:0 0 auto}
+  .dock-bar {flex-basis:38px;height:38px}
+  .dock-bar .dock-more {flex-basis:38px;height:32px}
+}
+</style>
+  <script type="module">// The same catalog identifies live DOM panels in the feature pages and in the workspace.
+const studioPanels = [
+  {id:'flirControls',feature:'flir',title:'FLIR 相机操作',selector:'#flir-controls'},
+  {id:'flirOutput',feature:'flir',title:'FLIR 图像与结果',selector:'#flir-output'},
+  {id:'focus', feature:'hub', title:'当前专注', selector:'section:has(> #focus)'},
+  {id:'catalog', feature:'hub', title:'功能目录', selector:'section:has(> #catalog)'},
+  {id:'pinned', feature:'hub', title:'我的收藏', selector:'section:has(> #pinned)'},
+  {id:'seqRun', feature:'sequence', title:'时序运行', selector:'.projectbar'},
+  {id:'timeline', feature:'sequence', title:'通道时序', selector:'.timeline'},
+  {id:'flow', feature:'sequence', title:'流程画布', selector:'.editor'},
+  {id:'tools', feature:'sequence', title:'画布工具', selector:'.canvas-toolbar', detachable:true},
+  {id:'library', feature:'sequence', title:'实验组件库', selector:'.library'},
+  {id:'inspector', feature:'sequence', title:'模块参数', selector:'#inspector'},
+  {id:'camera', feature:'sequence', title:'虚拟相机', selector:'.image-monitor'},
+  {id:'seqTools', feature:'sequence', title:'时序工具', selector:'.rail'},
+  {id:'shotRun', feature:'debug', title:'Shot 运行', selector:'.debug-header'},
+  {id:'shotSettings', feature:'debug', title:'调试参数', selector:'.debug-sidebar'},
+  {id:'trend', feature:'debug', title:'Shot 趋势', selector:'.observation-panel'},
+  {id:'signal', feature:'debug', title:'观测信号', selector:'.observation-heading', detachable:true},
+  {id:'image', feature:'debug', title:'Shot 图像', selector:'.image-section'},
+  {id:'feed', feature:'debug', title:'Shot 结果流', selector:'.shot-feed'},
+  {id:'overview', feature:'debug', title:'调试概况', selector:'.debug-overview'},
+  {id:'pdhRun', feature:'pdh', title:'PDH 运行', selector:'.pdh-header'},
+  {id:'frequency', feature:'pdh', title:'PDH 鉴频曲线', selector:'article:has(#frequency-plot)'},
+  {id:'time', feature:'pdh', title:'锁定时域', selector:'article:has(#time-plot)'},
+  {id:'parameters', feature:'pdh', title:'PDH 参数', selector:'#pdh-parameter-panel'},
+  {id:'optics', feature:'pdh', title:'光路与反馈链', selector:'#pdh-bench-panel'},
+  {id:'readings', feature:'pdh', title:'锁频读数', selector:'.pdh-metrics'},
+  {id:'diagnostics', feature:'pdh', title:'锁定诊断', selector:'#diagnostics'},
+  {id:'motBlue', feature:'mot', title:'399 nm 蓝 MOT', selector:'#mot-blue'},
+  {id:'motSequence', feature:'mot', title:'双色 MOT 实验时序', selector:'#mot-sequence'},
+  {id:'motResults', feature:'mot', title:'MOT 运行快照', selector:'#mot-results'}
+];
+
+const studioViews = {
+  flir:{title:'FLIR 相机',layout:{axis:'row',sizes:[32,68],children:['flirControls','flirOutput']}},
+  mixed: {title:'联合观测', layout:{axis:'row', children:[
+    {axis:'column', sizes:[7,3], children:[{tabs:['timeline','flow']},{tabs:['seqRun','inspector']}]},
+    {axis:'column', sizes:[7,3], children:[{tabs:['frequency','time']},{tabs:['pdhRun','parameters']}]}
+  ]}},
+  sequence: {title:'时序编排', layout:{axis:'row', sizes:[19,56,25], children:[
+    {tabs:['library','seqTools']},
+    {axis:'column', sizes:[56,44], children:['flow','timeline']},
+    {axis:'column', sizes:[30,70], children:['seqRun',{tabs:['inspector','camera']}]}
+  ]}},
+  debug: {title:'连续调试', layout:{axis:'row', sizes:[25,75], children:[
+    {tabs:['shotSettings','overview']},
+    {axis:'column', sizes:[21,54,25], children:[
+      'shotRun',{axis:'row',sizes:[58,42],children:['trend','image']},'feed'
+    ]}
+  ]}},
+  pdh: {title:'PDH 锁频', layout:{axis:'row', sizes:[25,75], children:[
+    {tabs:['parameters','diagnostics']},
+    {axis:'column',sizes:[22,39,39],children:[
+      'pdhRun',{tabs:['optics','readings']},{axis:'row',children:['frequency','time']}
+    ]}
+  ]}},
+  mot: {title:'3D MOT 模拟', layout:{axis:'row',sizes:[78,22],children:[
+    {tabs:['motBlue','motSequence']},'motResults'
+  ]}},
+  hub: {title:'实验总览', layout:{axis:'row',sizes:[52,27,21],children:['focus','catalog','pinned']}}
+};
+
+;
+
+function inStudioWorkspace() {
+  return parent !== window && (window.name.startsWith('atom-workspace-') || new URLSearchParams(location.search).get('dock') === '1');
+}
+
+// One browsing context owns each experiment. Moving a viewport only changes its rectangle.
+function mountDockChild(feature) {
+  const slots = new Map();
+  const detachable = new Map();
+  const parentOrigin = location.protocol === 'file:' || location.protocol === 'about:' ? '*' : location.origin;
+  const send = (action, detail = {}) => parent.postMessage({studioDock:action, ...detail}, parentOrigin);
+  document.documentElement.classList.add('embedded-studio');
+  for (const panel of studioPanels.filter(item => item.feature === feature)) {
+    const content = document.querySelector(panel.selector);
+    if (!content) continue;
+    const slot = document.createElement('div');
+    slot.className = 'embedded-panel';
+    slot.dataset.panel = panel.id;
+    slot.hidden = true;
+    if (panel.detachable) {
+      const original = document.createComment(panel.title);
+      content.before(original);
+      detachable.set(panel.id,{content,original});
+      document.body.append(slot);
+    } else {
+      content.before(slot);
+      slot.append(content);
+    }
+    if (panel.id === 'seqRun') slot.append(document.querySelector('.statusbar'));
+    for (let node = slot.parentElement; node && node !== document.body; node = node.parentElement) {
+      node.classList.add('embedded-ancestor');
+    }
+    slots.set(panel.id,slot);
+  }
+  const localId = id => feature === 'debug' && id === 'settings' ? 'shotSettings' : id;
+  window.addEventListener('message', event => {
+    if (event.source !== parent || event.data?.studioDock !== 'geometry') return;
+    if (parentOrigin !== '*' && event.origin !== parentOrigin) return;
+    for (const [id, slot] of slots) {
+      const rect = event.data.rects[id];
+      const toolbar = detachable.get(id);
+      if (toolbar) {
+        if (rect && toolbar.content.parentElement !== slot) slot.append(toolbar.content);
+        if (!rect && toolbar.content.parentElement === slot) toolbar.original.after(toolbar.content);
+      }
+      if (!rect) { slot.hidden = true; continue; }
+      slot.hidden = false;
+      const [x,y,w,h,z] = rect;
+      Object.assign(slot.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px',zIndex:String(z)});
+    }
+  });
+  document.addEventListener('pointerdown',event => {
+    const slot = event.target.closest('.embedded-panel');
+    if (slot) send('focus',{id:slot.dataset.panel});
+  },true);
+  document.addEventListener('focusin',event => {
+    const slot = event.target.closest('.embedded-panel');
+    if (slot) send('focus',{id:slot.dataset.panel});
+  });
+  document.addEventListener('click',event => {
+    const anchor = event.target.closest('a[href]');
+    if (!anchor || event.ctrlKey || event.metaKey || event.shiftKey || anchor.download || anchor.target === '_blank') return;
+    const dest = new URL(anchor.href);
+    const name = dest.pathname.split('/').pop().toLowerCase();
+    const route = {'index.html':'hub','atom-studio.html':'hub','sequence.html':'sequence','sequence-studio.html':'sequence',
+      'debug.html':'debug','debug-studio.html':'debug','pdh.html':'pdh','pdh-lab.html':'pdh',
+      'mot.html':'mot','yb-mot-3d.html':'mot','flir.html':'flir','flir-camera.html':'flir','workspace.html':'mixed'}[name];
+    if (!route || dest.origin !== new URL(document.baseURI).origin) return;
+    event.preventDefault();
+    send('navigate',{view:dest.searchParams.get('feature') || route});
+  });
+  const dialogObserver = new MutationObserver(() => send('modal',{open:Boolean(document.querySelector('dialog[open]'))}));
+  for (const dialog of document.querySelectorAll('dialog')) dialogObserver.observe(dialog,{attributes:true,attributeFilter:['open']});
+  const toast = document.querySelector('#toast');
+  if (toast) new MutationObserver(() => {
+    if (toast.classList.contains('visible')) send('notice',{message:toast.textContent});
+  }).observe(toast,{attributes:true,attributeFilter:['class'],childList:true});
+  send('ready');
+  return {
+    reveal:id => send('reveal',{id:localId(id)}),
+    maximize:id => send('maximize',{id:localId(id)}),
+    restore:() => send('restore')
+  };
+}
+
+;
+
+// A workspace stores panel IDs and geometry. Each panel keeps its original DOM and listeners.
+function mountDock({root, key, panels, layout, resetHost}) {
+  if (inStudioWorkspace()) return mountDockChild(key);
+  const catalog = new Map(panels.map(panel => [panel.id, panel]));
+  let storageKey = 'atom-studio.dock.v1.' + key;
+  const group = id => ({tabs: [id], active: id});
+  const limit = (value, min, max) => Math.max(min, Math.min(max, value));
+  const el = (tag, className, label) => {
+    const element = document.createElement(tag);
+    element.className = className;
+    if (label) element.textContent = label;
+    return element;
+  };
+  const button = (className, label, action) => {
+    const item = el('button', className, label);
+    item.type = 'button';
+    item.addEventListener('click', action);
+    return item;
+  };
+  function initial(node) {
+    if (typeof node === 'string') return group(node);
+    if (node.tabs) return {tabs:[...node.tabs],active:node.active || node.tabs[0]};
+    const sizes = node.children.map((_, i) => node.sizes?.[i] || 1);
+    return {axis: node.axis, children: node.children.map(initial), sizes};
+  }
+  function defaults() {
+    const tree = initial(layout);
+    return {tree,floats:[],hidden:panels.filter(p => !find(p.id,tree)).map(p => p.id)};
+  }
+  function load() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey));
+      if (!saved) return defaults();
+      const used = new Set();
+      function claim(id) {
+        if (!catalog.has(id) || used.has(id)) throw Error();
+        used.add(id);
+      }
+      function validate(node) {
+        if (Array.isArray(node.tabs)) {
+          if (!node.tabs.length || !node.tabs.includes(node.active)) throw Error();
+          node.tabs.forEach(claim);
+          return;
+        }
+        if (!['row','column'].includes(node.axis) || node.children.length < 2 ||
+            node.sizes.length !== node.children.length || !node.sizes.every(n => Number.isFinite(n) && n > 0)) throw Error();
+        node.children.forEach(validate);
+      }
+      if (saved.tree) validate(saved.tree);
+      saved.floats.forEach(f => {
+        claim(f.id);
+        if (![f.x,f.y,f.w,f.h].every(Number.isFinite) || f.w <= 0 || f.h <= 0) throw Error();
+      });
+      saved.hidden.forEach(claim);
+      for (const p of panels) if (!used.has(p.id)) saved.hidden.push(p.id);
+      return saved;
+    } catch { return defaults(); }
+  }
+  let model = load();
+  let zoom = null, popup = null, popupAnchor = null, pendingDrag = null;
+  const bodies = new Map();
+  root.classList.add('dock-root');
+  const treeHost = el('div', 'dock-tree');
+  const parking = el('div', 'dock-parking');
+  parking.hidden = true;
+  for (const {id, element, title} of panels) {
+    const body = el('div', 'dock-body');
+    body.setAttribute('role', 'tabpanel');
+    body.setAttribute('aria-label', title);
+    body.id = 'dock-body-' + key + '-' + id;
+    body.append(element);
+    bodies.set(id, body);
+  }
+  const layoutButton = button('dock-layout-button', '面板布局', () => layoutMenu());
+  layoutButton.setAttribute('aria-haspopup', 'dialog');
+  layoutButton.title = '显示面板或恢复初始布局';
+  const toolsBar = el('div', 'dock-tools');
+  (resetHost || toolsBar).append(layoutButton);
+  if (['sequence','debug','pdh'].includes(key)) {
+    const workspaceLink = el('a','dock-workspace-link','联合工作区');
+    workspaceLink.href = './Workspace.html?feature=' + key;
+    (resetHost || toolsBar).append(workspaceLink);
+  }
+  root.replaceChildren(...(resetHost ? [] : [toolsBar]), treeHost, parking);
+  const floatHost = el('div', 'dock-floats');
+  root.append(floatHost);
+  const ghost = el('div', 'dock-ghost');
+  const preview = el('div', 'dock-preview');
+  const hint = el('span', 'dock-preview-label');
+  preview.append(hint);
+  ghost.hidden = preview.hidden = true;
+  document.body.append(ghost, preview);
+  function save() {
+    try { localStorage.setItem(storageKey, JSON.stringify(model)); } catch {}
+  }
+  function find(id, node = model.tree) {
+    if (!node) return null;
+    if (node.tabs) return node.tabs.includes(id) ? node : null;
+    for (const child of node.children) { const match = find(id, child); if (match) return match; }
+    return null;
+  }
+  function firstId(node) {
+    if (!node) return null;
+    return node.tabs ? node.active : firstId(node.children[0]);
+  }
+  function removeFrom(node, id) {
+    if (!node) return null;
+    if (node.tabs) {
+      const idx = node.tabs.indexOf(id);
+      if (idx >= 0) {
+        node.tabs.splice(idx, 1);
+        if (node.active === id) node.active = node.tabs[Math.min(idx, node.tabs.length - 1)];
+      }
+      return node.tabs.length ? node : null;
+    }
+    for (let i = node.children.length - 1; i >= 0; i--) {
+      const next = removeFrom(node.children[i], id);
+      if (next) node.children[i] = next;
+      else { node.children.splice(i, 1); node.sizes.splice(i, 1); }
+    }
+    return node.children.length === 1 ? node.children[0] : node.children.length ? node : null;
+  }
+  function detach(id) {
+    model.tree = removeFrom(model.tree, id);
+    model.floats = model.floats.filter(f => f.id !== id);
+    model.hidden = model.hidden.filter(p => p !== id);
+    zoom = null;
+  }
+  function replaceNode(node, target, next) {
+    if (node === target) return next;
+    if (node.children) node.children = node.children.map(child => replaceNode(child, target, next));
+    return node;
+  }
+  const directions = {left:'左侧', right:'右侧', top:'上方', bottom:'下方', center:'合并为标签'};
+  function place(id, targetId, side) {
+    const origin = find(id);
+    if (origin && origin === find(targetId)) {
+      if (side === 'center' || origin.tabs.length < 2) { reveal(id); return; }
+      targetId = origin.tabs.find(other => other !== id);
+    }
+    detach(id);
+    const target = find(targetId) || find(firstId(model.tree));
+    if (!target) model.tree = group(id);
+    else if (side === 'center') { target.tabs.push(id); target.active = id; }
+    else {
+      const before = side === 'left' || side === 'top';
+      const fresh = group(id);
+      const split = {axis: side === 'left' || side === 'right' ? 'row' : 'column',
+        children: before ? [fresh,target] : [target,fresh], sizes: [1,1]};
+      model.tree = replaceNode(model.tree, target, split);
+    }
+    commit();
+  }
+  function floatBounds(f) {
+    const w = limit(f.w, Math.min(210,innerWidth-12), innerWidth-12);
+    const h = limit(f.h, Math.min(132,innerHeight-12), innerHeight-12);
+    return {w,h,x:limit(f.x,6,innerWidth-w-6),y:limit(f.y,6,innerHeight-h-6)};
+  }
+  function floatPanel(id, x, y) {
+    const current = model.floats.find(f => f.id === id);
+    const bounds = floatBounds({x,y,w:current?.w || Math.min(520,innerWidth*.7),h:current?.h || Math.min(400,innerHeight*.55)});
+    detach(id);
+    model.floats.push({id,...bounds});
+    commit();
+  }
+  function closeMenu() {
+    if (popupAnchor) popupAnchor.setAttribute('aria-expanded','false');
+    popup?.remove(); popup = popupAnchor = null;
+  }
+  function openMenu(anchor, title) {
+    closeMenu(); popupAnchor = anchor;
+    anchor.setAttribute('aria-expanded','true');
+    const box = popup = el('div','dock-menu');
+    box.setAttribute('role','dialog'); box.setAttribute('aria-label',title);
+    box.append(el('strong','dock-menu-heading',title));
+    document.body.append(box);
+    return box;
+  }
+  function positionMenu(anchor) {
+    const rect = anchor.getBoundingClientRect();
+    popup.style.left = limit(rect.right-popup.offsetWidth,6,innerWidth-popup.offsetWidth-6)+'px';
+    popup.style.top = limit(rect.bottom+5,6,innerHeight-popup.offsetHeight-6)+'px';
+    popup.querySelector('button,select')?.focus({preventScroll:true});
+  }
+  function menuAction(box,label,fn) {
+    const item = button('dock-menu-action',label,() => { closeMenu(); fn(); });
+    box.append(item);
+  }
+  function layoutMenu() {
+    if (popupAnchor === layoutButton) { closeMenu(); return; }
+    const box = openMenu(layoutButton,'工作区面板');
+    let heading;
+    for (const {id,title,section} of panels) {
+      if (section && section !== heading) {
+        box.append(el('span','dock-menu-caption',section));
+        heading = section;
+      }
+      const visible = !model.hidden.includes(id);
+      const toggle = button('dock-menu-action dock-check',title,() => {
+        closeMenu(); if (visible) hide(id); else reveal(id);
+      });
+      toggle.setAttribute('role','checkbox');
+      toggle.setAttribute('aria-checked',String(visible));
+      box.append(toggle);
+    }
+    box.append(el('hr','dock-menu-rule'));
+    menuAction(box,'恢复默认布局',() => {model = defaults(); zoom = null; commit();});
+    positionMenu(layoutButton);
+  }
+  function hide(id) { detach(id); model.hidden.push(id); commit(); }
+  function panelMenu(anchor,id) {
+    if (popupAnchor === anchor) { closeMenu(); return; }
+    const box = openMenu(anchor,catalog.get(id).title);
+    const floating = model.floats.some(f => f.id === id);
+    menuAction(box,zoom === id ? '还原面板大小' : '最大化面板',() => zoom === id ? restore() : maximize(id));
+    if (floating) menuAction(box,'停靠回工作区',() => place(id,firstId(model.tree),'right'));
+    else menuAction(box,'浮动面板',() => {
+      const r = bodies.get(id).getBoundingClientRect(); floatPanel(id,r.x+20,r.y);
+    });
+    const targets = panels.filter(p => p.id !== id && find(p.id));
+    if (targets.length) {
+      box.append(el('hr','dock-menu-rule'),el('span','dock-menu-caption','停靠到面板'));
+      const select = el('select','dock-target-select');
+      select.setAttribute('aria-label','停靠目标');
+      for (const p of targets) { const opt = el('option','',p.title);opt.value=p.id;select.append(opt); }
+      const choices = el('div','dock-choices');
+      for (const [side,label] of Object.entries(directions)) menuAction(choices,label,() => place(id,select.value,side));
+      box.append(select,choices);
+    }
+    box.append(el('hr','dock-menu-rule'));
+    menuAction(box,'隐藏面板',() => hide(id));
+    positionMenu(anchor);
+  }
+  document.addEventListener('pointerdown',event => {
+    if (popup && !popup.contains(event.target) && !popupAnchor.contains(event.target)) closeMenu();
+  });
+  document.addEventListener('keydown',event => {
+    if (event.key === 'Escape') {
+      if (pendingDrag) pendingDrag.cancel();
+      else if (popup) {const anchor = popupAnchor;closeMenu();anchor?.focus();}
+      else if (zoom) restore();
+    }
+  });
+  function reveal(id, targetId) {
+    if (!catalog.has(id)) return;
+    if (model.hidden.includes(id)) { place(id,targetId || firstId(model.tree),'center'); return; }
+    const stack = find(id);
+    if (stack) stack.active = id;
+    if (zoom && zoom !== id) zoom = null;
+    const index = model.floats.findIndex(f => f.id === id);
+    if (index >= 0) model.floats.push(...model.floats.splice(index,1));
+    commit();
+    if (matchMedia('(max-width:760px)').matches) bodies.get(id).parentElement.scrollIntoView({block:'nearest'});
+  }
+  function maximize(id) {
+    if (!catalog.has(id)) return;
+    if (model.hidden.includes(id)) reveal(id);
+    if (find(id)) find(id).active = id;
+    zoom = id; render();
+  }
+  function restore() { zoom = null; render(); }
+  function commit() { save(); render(); }
+  function hitTest(x,y,id) {
+    const element = document.elementFromPoint(x,y);
+    if (!model.tree && treeHost.contains(element)) {
+      return {side:'center',target:null,rect:treeHost.getBoundingClientRect(),empty:true};
+    }
+    const area = element?.closest('.dock-group');
+    if (!area || !treeHost.contains(area)) return null;
+    const rect = area.getBoundingClientRect();
+    const tx = (x-rect.left)/rect.width, ty = (y-rect.top)/rect.height;
+    const edges = [['left',tx],['right',1-tx],['top',ty],['bottom',1-ty]].sort((a,b) => a[1]-b[1]);
+    const side = edges[0][1] < .26 ? edges[0][0] : 'center';
+    const target = area.dataset.active;
+    if (find(id) === find(target) && find(id)?.tabs.length === 1) return {same:true,rect};
+    return {side,target,rect};
+  }
+  function showDrop(hit) {
+    preview.hidden = !hit || !!hit.same;
+    if (preview.hidden) return;
+    let {x,y,width,height} = hit.rect;
+    if (['left','right'].includes(hit.side)) {width /= 2; if(hit.side==='right') x+=width;}
+    if (['top','bottom'].includes(hit.side)) {height /= 2; if(hit.side==='bottom') y+=height;}
+    Object.assign(preview.style,{left:x+'px',top:y+'px',width:width+'px',height:height+'px'});
+    hint.textContent = hit.empty ? '停靠到工作区' : hit.side === 'center' ? directions.center : '停靠在'+directions[hit.side];
+  }
+  function startDrag(event,id,handle) {
+    if (event.button !== 0 || pendingDrag) return;
+    const {clientX:sx,clientY:sy,pointerId} = event;
+    const floating = handle.closest('.dock-float');
+    const rect = handle.closest('.dock-group').getBoundingClientRect();
+    let moved = false;
+    function move(e) {
+      if (e.pointerId !== pointerId) return;
+      if (!moved && Math.hypot(e.clientX-sx,e.clientY-sy) < 6) return;
+      if (!moved) {
+        moved = true; closeMenu(); ghost.hidden = false;
+        document.body.classList.add('dock-dragging');
+        if (floating) floating.classList.add('dock-in-drag');
+      }
+      const hit = e.shiftKey ? null : hitTest(e.clientX,e.clientY,id);
+      ghost.textContent = catalog.get(id).title + (hit ? '' : ' · 浮动');
+      ghost.style.left = limit(e.clientX+14,4,innerWidth-ghost.offsetWidth-4)+'px';
+      ghost.style.top = limit(e.clientY+14,4,innerHeight-ghost.offsetHeight-4)+'px';
+      showDrop(hit);
+    }
+    function cleanup() {
+      window.removeEventListener('pointermove',move,true);
+      window.removeEventListener('pointerup',end,true);
+      window.removeEventListener('pointercancel',cancel,true);
+      window.removeEventListener('blur',cancel);
+      if (handle.hasPointerCapture(pointerId)) handle.releasePointerCapture(pointerId);
+      document.body.classList.remove('dock-dragging');
+      floating?.classList.remove('dock-in-drag');
+      preview.hidden = ghost.hidden = true; pendingDrag = null;
+    }
+    function cancel(){ cleanup(); }
+    function end(e) {
+      if (e.pointerId !== pointerId) return;
+      const hit = moved && !e.shiftKey && hitTest(e.clientX,e.clientY,id);
+      cleanup();
+      if (!moved) return;
+      if (hit?.same) return;
+      if (hit) place(id,hit.target,hit.side);
+      else floatPanel(id,e.clientX-Math.min(sx-rect.x,180),e.clientY-Math.min(sy-rect.y,24));
+    }
+    pendingDrag = {cancel};
+    handle.setPointerCapture(pointerId);
+    window.addEventListener('pointermove',move,true);
+    window.addEventListener('pointerup',end,true);
+    window.addEventListener('pointercancel',cancel,true);
+    window.addEventListener('blur',cancel);
+  }
+  function createGroup(stack, floating = false) {
+    const frame = el('div','dock-group');
+    frame.dataset.active = stack.active;
+    const bar = el('div','dock-bar');
+    const tabs = el('div','dock-tabs');
+    tabs.setAttribute('role','tablist');
+    for (const id of stack.tabs) {
+      const tab = button('dock-tab',catalog.get(id).title,() => { if (stack.active !== id) reveal(id); });
+      if (catalog.get(id).feature) tab.dataset.feature = catalog.get(id).feature;
+      tab.setAttribute('role','tab');
+      tab.setAttribute('aria-controls',bodies.get(id).id);
+      tab.setAttribute('aria-selected',String(stack.active === id));
+      tab.title = '拖到面板边缘分栏，拖到中央合并标签，按住 Shift 拖动可自由浮动';
+      tab.addEventListener('pointerdown',event => startDrag(event,id,tab));
+      tab.addEventListener('keydown',event => {
+        if (!['ArrowLeft','ArrowRight'].includes(event.key)) return;
+        event.preventDefault();
+        const delta = event.key==='ArrowLeft' ? -1 : 1;
+        const next = stack.tabs[(stack.tabs.indexOf(id)+delta+stack.tabs.length)%stack.tabs.length];
+        reveal(next); bodies.get(next).parentElement.querySelector('[aria-selected="true"]').focus();
+      });
+      tabs.append(tab);
+      const body = bodies.get(id); body.hidden = stack.active !== id;
+      frame.append(body);
+    }
+    const grip = el('div','dock-grip'); grip.title = '拖动当前面板';
+    grip.addEventListener('pointerdown',e => startDrag(e,stack.active,grip));
+    const more = button('dock-more','⋯',() => panelMenu(more,stack.active));
+    more.setAttribute('aria-label',catalog.get(stack.active).title+'面板菜单');
+    more.setAttribute('aria-haspopup','dialog');
+    bar.append(tabs,grip,more); frame.prepend(bar);
+    if (zoom === stack.active) frame.classList.add('dock-maximized');
+    if (floating) frame.classList.add('dock-float');
+    return frame;
+  }
+  function splitter(parent,index,items) {
+    const row = parent.axis === 'row';
+    const handle = el('div','dock-divider'); handle.tabIndex = 0;
+    handle.setAttribute('role','separator');
+    handle.setAttribute('aria-label',row?'调整左右面板宽度':'调整上下面板高度');
+    handle.setAttribute('aria-orientation',row?'vertical':'horizontal');
+    function setPair(a,b,delta,span) {
+      if (span <= 0) return;
+      const min = Math.min(80,span*.25)/span*(a+b);
+      parent.sizes[index] = limit(a+delta/span*(a+b),min,a+b-min);
+      parent.sizes[index+1] = a+b-parent.sizes[index];
+      for (const i of [index,index+1]) items[i].style.flexGrow = parent.sizes[i];
+      handle.setAttribute('aria-valuenow',Math.round(parent.sizes[index]/(a+b)*100));
+    }
+    const length = node => node.getBoundingClientRect()[row?'width':'height'];
+    handle.setAttribute('aria-valuenow',Math.round(100*parent.sizes[index]/(parent.sizes[index]+parent.sizes[index+1])));
+    handle.addEventListener('pointerdown',e => {
+      if (e.button!==0) return;
+      e.preventDefault();handle.setPointerCapture(e.pointerId);
+      const a=parent.sizes[index],b=parent.sizes[index+1],span=length(items[index])+length(items[index+1]);
+      const axis=row?'clientX':'clientY',start=e[axis];
+      const move=ev=>setPair(a,b,ev[axis]-start,span);
+      handle.addEventListener('pointermove',move);
+      handle.addEventListener('lostpointercapture',()=>{handle.removeEventListener('pointermove',move);save();},{once:true});
+    });
+    handle.addEventListener('keydown',e => {
+      const keys=row?['ArrowLeft','ArrowRight']:['ArrowUp','ArrowDown'];
+      if (!keys.includes(e.key)) return;
+      e.preventDefault();
+      setPair(parent.sizes[index],parent.sizes[index+1],keys[0]===e.key?-20:20,length(items[index])+length(items[index+1])); save();
+    });
+    return handle;
+  }
+  function drawNode(node) {
+    if (node.tabs) return createGroup(node);
+    const container = el('div','dock-split dock-'+node.axis);
+    const items = node.children.map(drawNode);
+    items.forEach((item,index) => {
+      if (index) container.append(splitter(node,index-1,items));
+      item.style.flexGrow = node.sizes[index];
+      container.append(item);
+    });
+    return container;
+  }
+  function setFloatStyle(frame,f) {
+    const {x,y,w,h} = floatBounds(f);
+    Object.assign(frame.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});
+  }
+  function raiseFloat(id) {
+    const index = model.floats.findIndex(f => f.id === id);
+    if (index < 0 || index === model.floats.length-1) return;
+    model.floats.push(...model.floats.splice(index,1));
+    for (const frame of floatHost.children) frame.style.zIndex = 400 + model.floats.findIndex(f => f.id === frame.dataset.active);
+    save();
+    root.dispatchEvent(new Event('dockchange'));
+  }
+  function drawFloat(f) {
+    const frame = createGroup(group(f.id),true);
+    setFloatStyle(frame,f);
+    frame.addEventListener('pointerdown',() => raiseFloat(f.id),true);
+    const resize = el('div','dock-float-size');
+    resize.title = '调整浮动面板大小';
+    resize.addEventListener('pointerdown',event => {
+      if (event.button !== 0) return;
+      resize.setPointerCapture(event.pointerId); event.preventDefault();
+      const r=frame.getBoundingClientRect();
+      function moving(e) {
+        f.w=limit(r.width+e.clientX-event.clientX,Math.min(210,innerWidth-r.x-6),innerWidth-r.x-6);
+        f.h=limit(r.height+e.clientY-event.clientY,Math.min(132,innerHeight-r.y-6),innerHeight-r.y-6);
+        setFloatStyle(frame,f);
+      }
+      resize.addEventListener('pointermove',moving);
+      resize.addEventListener('lostpointercapture',()=>{resize.removeEventListener('pointermove',moving);save();},{once:true});
+    });
+    frame.append(resize);
+    return frame;
+  }
+  function render() {
+    closeMenu();
+    for (const id of model.hidden) {const body = bodies.get(id);body.hidden = true;parking.append(body);}
+    if (model.tree) treeHost.replaceChildren(drawNode(model.tree));
+    else {
+      const empty = el('div','dock-empty','工作区没有停靠的面板');
+      empty.append(button('dock-layout-button','恢复默认布局',() => {model=defaults();zoom=null;commit();}));
+      treeHost.replaceChildren(empty);
+    }
+    floatHost.replaceChildren(...model.floats.map((f,i) => {const frame=drawFloat(f);frame.style.zIndex=400+i;return frame;}));
+    treeHost.classList.toggle('dock-zooming',Boolean(zoom && find(zoom)));
+    root.dispatchEvent(new Event('dockchange'));
+  }
+  window.addEventListener('resize',() => {
+    for (const frame of floatHost.children) setFloatStyle(frame,model.floats.find(f => f.id===frame.dataset.active));
+    closeMenu();
+  });
+  render();
+  function selectLayout(nextKey, nextLayout) {
+    pendingDrag?.cancel();
+    layout = nextLayout;
+    storageKey = 'atom-studio.dock.v1.' + nextKey;
+    model = load();
+    zoom = null;
+    render();
+  }
+  return {reveal,maximize,restore,raiseFloat,selectLayout};
+}
+
+;
+const SCHEMA = 'atom-studio/v1';
+const CHANNELS = [
+  { id: 'power', name: '冷却光强', unit: '%', max: 100, color: '#88d8b5', port: 'AO 0' },
+  { id: 'detuning', name: '激光失谐', unit: 'MHz', max: 100, color: '#84b9f4', port: 'DDS 0' },
+  { id: 'repump', name: '再泵浦光', unit: 'TTL', max: 1, color: '#b7a2ec', port: 'TTL 0' },
+  { id: 'gradient', name: '磁场梯度', unit: 'G/cm', max: 30, color: '#ddbd7b', port: 'AO 1' },
+  { id: 'camera', name: '相机触发', unit: 'TTL', max: 1, color: '#e99a83', port: 'TTL 1' }
+];
+const TYPES = {
+  mot: { name: 'MOT 装载', en: 'Magneto-optical trap', category: '冷却与俘获', icon: 'atom', color: '#88d8b5', duration: 2000, params: { power: 80, endPower: 80, detuning: -18, gradient: 12, repump: true, camera: false }, description: '装载并俘获原子' },
+  cmot: { name: '压缩 MOT', en: 'Compressed MOT', category: '冷却与俘获', icon: 'focus', color: '#84b9f4', duration: 30, params: { power: 50, endPower: 25, detuning: -30, gradient: 20, repump: true, camera: false }, description: '压缩原子云，提高密度' },
+  pgc: { name: '偏振梯度冷却', en: 'Polarization gradient cooling', category: '冷却与俘获', icon: 'snow', color: '#b7a2ec', duration: 8, params: { power: 25, endPower: 5, detuning: -45, gradient: 0, repump: true, camera: false }, description: '扫描光强，进一步冷却' },
+  tof: { name: '自由飞行', en: 'Time of flight', category: '操控与探测', icon: 'orbit', color: '#ddbd7b', duration: 12, params: { power: 0, endPower: 0, detuning: 0, gradient: 0, repump: false, camera: false }, description: '关闭俘获场，自由膨胀' },
+  imaging: { name: '吸收成像', en: 'Absorption imaging', category: '操控与探测', icon: 'camera', color: '#e99a83', duration: 0.2, params: { power: 10, endPower: 10, detuning: 0, gradient: 0, repump: false, camera: true }, description: '成像光脉冲与相机触发' },
+  pulse: { name: '激光脉冲', en: 'Laser pulse', category: '基础控制', icon: 'laser', color: '#88d8b5', duration: 1, params: { power: 50, endPower: 50, detuning: -10, gradient: 0, repump: false, camera: false }, description: '自定义激光脉冲' },
+  field: { name: '磁场保持', en: 'Magnetic field', category: '基础控制', icon: 'magnet', color: '#ddbd7b', duration: 20, params: { power: 0, endPower: 0, detuning: 0, gradient: 15, repump: false, camera: false }, description: '设置磁场梯度与持续时间' },
+  synthnv: { name: 'Windfreak SynthNV', en: 'RF signal generator 射频源', category: '基础控制', icon: 'device', color: '#84b9f4', duration: 10, description: '编排射频源操作，预览或调用 MCP 插件', params: {power:0,endPower:0,detuning:0,gradient:0,repump:false,camera:false,rfTool:'set_frequency',rfMHz:2000,rfLevel:0,rfHigh:false,rfEnabled:false,rfPort:'',rfSerial:''} },
+  wait: { name: '等待延时', en: 'Wait', category: '基础控制', icon: 'clock', color: '#a3abb3', duration: 10, params: { power: 0, endPower: 0, detuning: 0, gradient: 0, repump: false, camera: false }, description: '所有通道归零并等待' }
+};
+const clone = value => structuredClone(value);
+function makeNode(type, id, x = 40, y = 64) {
+  const t = TYPES[type];
+  if (!t) throw new Error('未知模块类型');
+  return { id, type, name: t.name, x, y, duration: t.duration, params: clone(t.params) };
+}
+function demoProject() {
+  const nodes = [makeNode('mot','n1',40,70), makeNode('cmot','n2',286,70), makeNode('pgc','n3',532,70), makeNode('tof','n4',286,282), makeNode('imaging','n5',532,282)];
+  return { schema: SCHEMA, name: 'MOT 装载与冷却', species: '⁸⁷Rb', nodes, edges: nodes.slice(1).map((n,i)=>({ from:nodes[i].id, to:n.id })), mapping: Object.fromEntries(CHANNELS.map(c=>[c.id,c.port])) };
+}
+function schedule(project) {
+  const map = new Map(project.nodes.map(n=>[n.id,n]));
+  const times = new Map(), visiting = new Set();
+  function visit(id) {
+    if (times.has(id)) return times.get(id);
+    if (visiting.has(id)) throw new Error('连线形成了循环，请先断开循环');
+    if (!map.has(id)) throw new Error('连线引用了不存在的模块');
+    visiting.add(id);
+    const start = Math.max(0,...project.edges.filter(e=>e.to===id).map(e=>visit(e.from).end));
+    const result = { start, end: start + map.get(id).duration };
+    visiting.delete(id); times.set(id,result); return result;
+  }
+  project.nodes.forEach(n=>visit(n.id));
+  return { times, total: Math.max(0,...[...times.values()].map(t=>t.end)), ordered: [...project.nodes].sort((a,b)=>times.get(a.id).start-times.get(b.id).start) };
+}
+function connect(project, from, to) {
+  if (from === to) throw new Error('不能连接模块自身');
+  const next = clone(project);
+  if (next.edges.some(e=>e.from===from && e.to===to)) return next;
+  next.edges.push({from,to});
+  schedule(next);
+  return next;
+}
+function removeNode(project, id) {
+  const next = clone(project);
+  const incoming = next.edges.filter(e=>e.to===id).map(e=>e.from);
+  const outgoing = next.edges.filter(e=>e.from===id).map(e=>e.to);
+  next.nodes = next.nodes.filter(n=>n.id!==id);
+  next.edges = next.edges.filter(e=>e.from!==id && e.to!==id);
+  for (const from of incoming) for (const to of outgoing) if(!next.edges.some(e=>e.from===from&&e.to===to)) next.edges.push({from,to});
+  return next;
+}
+function conflicts(project) {
+  const s = schedule(project), issues = [];
+  for(let i=0;i<project.nodes.length;i++) for(let j=i+1;j<project.nodes.length;j++) {
+    const a=project.nodes[i], b=project.nodes[j], x=s.times.get(a.id), y=s.times.get(b.id);
+    if(Math.min(x.end,y.end)-Math.max(x.start,y.start)>1e-8) issues.push(`${a.name} 与 ${b.name} 时间重叠；当前阶段共享输出通道`);
+  }
+  return issues;
+}
+function validateProject(value) {
+  if (!value || value.schema !== SCHEMA || !Array.isArray(value.nodes) || !Array.isArray(value.edges)) throw new Error('文件格式不正确，请选择 Atom Studio 导出的 JSON 文件');
+  if(value.nodes.length > 100 || value.edges.length > 300) throw new Error('最多支持 100 个模块、300 条连线');
+  const finite = (n,min,max) => typeof n==='number' && Number.isFinite(n) && n>=min && n<=max;
+  const string = (v,max) => typeof v==='string' && v.trim().length>0 && v.length<=max;
+  if(!string(value.name,80) || !string(value.species,24)) throw new Error('实验名称或原子种类无效');
+  const ids = new Set();
+  const nodes = value.nodes.map(n=>{
+    if(!n || !Object.hasOwn(TYPES,n.type) || !string(n.id,80) || !/^[a-zA-Z0-9_-]+$/.test(n.id) || ids.has(n.id) || !string(n.name,60)) throw new Error('模块名称、类型或 ID 无效');
+    ids.add(n.id);
+    if(!finite(n.duration,0.001,1000000) || !finite(n.x,-10000,10000) || !finite(n.y,-10000,10000)) throw new Error('模块时间或位置超出范围');
+    const p = n.params;
+    if(!p || !finite(p.power,0,100) || !finite(p.endPower,0,100) || !finite(p.detuning,-200,200) || !finite(p.gradient,0,100) || typeof p.repump!=='boolean' || typeof p.camera!=='boolean') throw new Error('模块参数超出允许范围');
+    let rf = {};
+    if(n.type==='synthnv') {
+      if(!['set_frequency','set_power_level','set_power_range','set_output','list_serial_ports','read_status','read_input_power'].includes(p.rfTool)
+         || !finite(p.rfMHz,34.4,4400) || !Number.isInteger(p.rfLevel) || !finite(p.rfLevel,0,63)
+         || typeof p.rfHigh!=='boolean' || typeof p.rfEnabled!=='boolean'
+         || typeof p.rfPort!=='string' || p.rfPort.length>128 || typeof p.rfSerial!=='string' || p.rfSerial.length>80) throw new Error('SynthNV 参数无效');
+      const {rfTool,rfMHz,rfLevel,rfHigh,rfEnabled,rfPort,rfSerial}=p;
+      rf={rfTool,rfMHz,rfLevel,rfHigh,rfEnabled,rfPort,rfSerial};
+    }
+    return {id:n.id,type:n.type,name:n.name,x:n.x,y:n.y,duration:n.duration,params:{...rf,power:p.power,endPower:p.endPower,detuning:p.detuning,gradient:p.gradient,repump:p.repump,camera:p.camera}};
+  });
+  const edges = value.edges.map(e=>{
+    if(!e || !ids.has(e.from) || !ids.has(e.to) || e.from===e.to) throw new Error('模块连线无效');
+    return {from:e.from,to:e.to};
+  });
+  if(new Set(edges.map(e=>e.from+'>'+e.to)).size!==edges.length) throw new Error('文件含重复连线');
+  const mapping = Object.fromEntries(CHANNELS.map(c=>[c.id,string(value.mapping?.[c.id],32)?value.mapping[c.id]:c.port]));
+  if(new Set(Object.values(mapping).map(p=>p.trim().toUpperCase())).size!==CHANNELS.length) throw new Error('通道映射不能重复');
+  const result = {schema:SCHEMA,name:value.name,species:value.species,nodes,edges,mapping};
+  schedule(result); return result;
+}
+function formatTime(ms) {
+  if(ms>=1000) return `${Number((ms/1000).toFixed(4))} s`;
+  if(ms<1) return `${Number((ms*1000).toFixed(3))} μs`;
+  return `${Number(ms.toFixed(3))} ms`;
+}
+
+;
+const features = {
+  flir: {name:'FLIR 相机', subtitle:'本地相机与回放', href:'./FLIR-Camera.html', glyph:'▣'},
+  sequence: {name:'时序编排', subtitle:'实验阶段与通道时序', href:'./Sequence-Studio.html', glyph:'▤'},
+  debug: {name:'连续调试', subtitle:'Shot 趋势与虚拟成像', href:'./Debug-Studio.html', glyph:'▦'},
+  pdh: {name:'PDH 锁频', subtitle:'光路与闭环响应', href:'./PDH-Lab.html', glyph:'∿'},
+  mot: {name:'3D MOT 模拟', subtitle:'镱原子捕获、双色时序与荧光成像', href:'./Yb-MOT-3D.html', glyph:'✧'}
+};
+const sessionHub = new Map();
+function hubRead(key, fallback) {
+  if(sessionHub.has(key)) return sessionHub.get(key);
+  try { return JSON.parse(localStorage.getItem('atom-hub.' + key)) ?? fallback; }
+  catch { return fallback; }
+}
+function hubWrite(key, value) {
+  try {localStorage.setItem('atom-hub.' + key, JSON.stringify(value));sessionHub.delete(key);}
+  catch {sessionHub.set(key,value);}
+}
+function profileKey() { return 'profile.' + encodeURIComponent(hubRead('active','本地账号')) + '.'; }
+function featurePublisher(id) {
+  const key = profileKey();
+  if(parent===window) hubWrite(key+'focus',id);
+  let pending;
+  function flush() {
+    if (!pending) return;
+    hubWrite(key+'snapshot.'+id,pending);
+    pending=null;
+  }
+  window.addEventListener('pagehide',flush);
+  return data => {
+    pending={...data,at:Date.now()};
+    flush();
+  };
+}
+function stillPlot(selector) {
+  const canvas=document.querySelector(selector);
+  if (!canvas || !canvas.width || !canvas.height) return null;
+  const thumb=document.createElement('canvas');
+  thumb.width=Math.min(720,canvas.width);
+  thumb.height=Math.round(canvas.height*thumb.width/canvas.width);
+  thumb.getContext('2d').drawImage(canvas,0,0,thumb.width,thumb.height);
+  return thumb.toDataURL('image/webp',0.8);
+}
+
+;
+function sequenceSnapshot(project) {
+  const plan=schedule(project);
+  const rows=plan.ordered.filter(n=>n.type==='synthnv').map(n=>{
+    const p=n.params;
+    const labels={set_frequency:p.rfMHz+' MHz',set_power_level:'功率级别 '+p.rfLevel,
+      set_power_range:p.rfHigh?'高功率档':'低功率档',set_output:p.rfEnabled?'RFout 开':'RFout 关',
+      read_status:'读取状态',read_input_power:'读取 RFin 功率',list_serial_ports:'列出串口'};
+    return [n.name,[labels[p.rfTool],p.rfPort,p.rfSerial].filter(Boolean).join(' · ')];
+  });
+  return {rows,title:project.name,stats:[project.species,plan.ordered.length+' 个阶段',formatTime(plan.total)],stages:plan.ordered.map(node=>({
+    name:node.name,start:formatTime(plan.times.get(node.id).start),duration:formatTime(node.duration),params:{...node.params}
+  })),channels:CHANNELS.map(c=>({...c,port:project.mapping[c.id]}))};
+}
+
+;
+
+const $ = (q,scope=document)=>scope.querySelector(q);
+const $$ = (q,scope=document)=>[...scope.querySelectorAll(q)];
+const esc = value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const paths = {
+ atom:'<ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-45 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(45 12 12)"/><circle cx="12" cy="12" r="1" fill="currentColor"/>',
+ grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+ flow:'<rect x="3" y="3" width="6" height="6" rx="1.5"/><rect x="15" y="15" width="6" height="6" rx="1.5"/><path d="M6 9v9h9M9 6h9v9"/>',
+ layers:'<path d="m12 3 10 5-10 5L2 8l10-5Zm-10 9 10 5 10-5M2 16l10 5 10-5"/>',
+ chart:'<path d="M4 3v17h17M7 14l4-5 4 3 5-7"/>',
+ device:'<rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/>',
+ help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4 2l-1.5 1v2m0 2.5v.5"/>',
+ settings:'<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3" fill="var(--panel)"/><circle cx="15" cy="17" r="3" fill="var(--panel)"/>',
+ folder:'<path d="M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v10H3Z"/>',
+ chevron:'<path d="m9 5 7 7-7 7"/>',
+ check:'<path d="m5 12 4 4L19 6"/>',
+ save:'<path d="M5 3h12l4 4v14H3V3h2Z"/><path d="M7 3v6h10V3M7 21v-8h10v8"/>',
+ upload:'<path d="M12 16V3m-5 5 5-5 5 5M4 15v6h16v-6"/>',
+ download:'<path d="M12 3v13m-5-5 5 5 5-5M4 16v5h16v-5"/>',
+ play:'<path d="m8 4 12 8-12 8Z" fill="currentColor" stroke="none"/>',
+ stop:'<rect x="6" y="6" width="12" height="12" rx="1" fill="currentColor" stroke="none"/>',
+ pause:'<path d="M8 5v14M16 5v14" stroke-width="4"/>',
+ search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',
+ minus:'<path d="M5 12h14"/>',
+ grip:'<circle cx="8" cy="5" r=".8"/><circle cx="16" cy="5" r=".8"/><circle cx="8" cy="12" r=".8"/><circle cx="16" cy="12" r=".8"/><circle cx="8" cy="19" r=".8"/><circle cx="16" cy="19" r=".8"/>',
+ focus:'<path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5M7 12h10m-5-5v10"/>',
+ snow:'<path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 3 3-3M9 20l3-3 3 3M4 10l4-1-1-4M20 14l-4 1 1 4M7 19l1-4-4-1M17 5l-1 4 4 1"/>',
+ orbit:'<circle cx="12" cy="12" r="3"/><path d="M7 3a10 10 0 0 1 14 9M3 12a10 10 0 0 0 14 9M16 3l-1 4 4 1M8 21l1-4-4-1"/>',
+ camera:'<rect x="3" y="6" width="18" height="14" rx="2"/><path d="m8 6 2-3h4l2 3"/><circle cx="12" cy="13" r="4"/>',
+ laser:'<path d="m3 21 7-7M10 14l3-8 5 5-8 3Zm4-11 1-2m6 9 2-1M19 5l3-3M2 12h3m7 8v3"/>',
+ magnet:'<path d="M5 4v9a7 7 0 0 0 14 0V4h-5v9a2 2 0 0 1-4 0V4H5Zm0 5h5m4 0h5"/>',
+ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',
+ undo:'<path d="M9 5 4 10l5 5M4 10h10a6 6 0 0 1 6 6v3"/>',
+ redo:'<path d="m15 5 5 5-5 5m5-5H10a6 6 0 0 0-6 6v3"/>',
+ fit:'<path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/><rect x="8" y="8" width="8" height="8" rx="1"/>',
+ timeline:'<path d="M3 5h18M3 12h18M3 19h18"/><path d="M6 2v6m10 1v6M9 16v6" stroke-width="3"/>',
+ more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+ copy:'<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V3H3v13h5"/>',
+ trash:'<path d="M4 6h16M9 3h6l1 3M6 6l1 15h10l1-15M10 10v7m4-7v7"/>',
+ close:'<path d="m6 6 12 12M6 18 18 6"/>',
+ panel:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/>',
+ shield:'<path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6l8-3Z"/><path d="m8 12 3 3 5-6"/>',
+ arrow:'<path d="M4 12h16m-6-6 6 6-6 6"/>',
+ up:'<path d="m6 15 6-6 6 6"/>',
+ down:'<path d="m6 9 6 6 6-6"/>',
+ reset:'<path d="M3 10a9 9 0 1 1 1 7M3 4v6h6"/>',
+ hand:'<path d="M8 12V6a2 2 0 0 1 4 0v6-9a2 2 0 0 1 4 0v9-6a2 2 0 0 1 4 0v9c0 5-3 7-7 7-3 0-4-1-6-3l-4-6a2 2 0 0 1 3-2l2 2Z"/>',
+ link:'<path d="m9 15 6-6M7 17l-2 2a4 4 0 0 1-6-6l5-5a4 4 0 0 1 6 0M17 7l2-2a4 4 0 0 1 6 6l-5 5a4 4 0 0 1-6 0" transform="translate(2 0) scale(.85 1)"/>'
+};
+function icon(name,cls='') { return `<svg class="icon ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name]||paths.atom}</svg>`; }
+function ib(name,action,title,extra='') { return `<button class="icon-btn ${extra}" data-action="${action}" title="${title}" aria-label="${title}">${icon(name)}</button>`; }
+
+const KEY='atom-studio-project-v1';
+let project=demoProject(), loadError='';
+try { const saved=localStorage.getItem(KEY); if(saved) project=validateProject(JSON.parse(saved)); }
+catch { loadError='本地数据无法读取，已载入示例。原缓存未被覆盖。'; }
+try { const transferred=new URLSearchParams(location.hash.slice(1)).get('project');if(transferred){project=validateProject(JSON.parse(transferred));try{localStorage.setItem(KEY,JSON.stringify(project));}catch{}window.history.replaceState(null,'',location.pathname+location.search);} }
+catch { loadError='传入的实验时序无效，已保留原有实验。'; }
+let selected=project.nodes.some(n=>n.id==='n3')?'n3':project.nodes[0]?.id;
+let history=[], future=[], zoom=1, pan={x:0,y:0}, filter='all', query='', inspectorTab='params';
+let connecting=null, drag=null, playing=false, progress=0, frame=null, lastFrame=0, runTime=0, saveTimer=null, toastTimer=null, saveFailed=false;
+let realTime=false, snap=true, runLog=[];
+try { const v=JSON.parse(localStorage.getItem('atom-studio-runs')||'[]'); if(Array.isArray(v)) runLog=v.filter(r=>r&&typeof r.name==='string'&&Number.isFinite(r.total)&&typeof r.date==='string'&&Number.isFinite(r.count)).slice(0,30); } catch {}
+let currentSchedule=schedule(project), timelineBounds=[];
+let nextWorkspaceProject=null;
+const current=()=>project.nodes.find(n=>n.id===selected);
+
+const publishSequence=featurePublisher('sequence');
+$('#app').innerHTML=`
+<header class="topbar">
+  <a class="brand" style="color:inherit;text-decoration:none" href="./Atom-Studio.html" title="返回实验总览"><svg class="brand-symbol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3">${paths.atom}</svg><span>Atom Studio</span><small>实验总览</small></a>
+  <nav class="topnav" aria-label="主导航"><button class="active" data-action="workbench">时序模式</button><a href="./Debug-Studio.html" data-debug-link>调试模式</a><a href="./PDH-Lab.html">PDH 锁频</a><a href="./Yb-MOT-3D.html">3D MOT</a><button data-action="templates">序列库</button><button data-action="runs">运行记录</button></nav>
+  <div class="topbar-right"><span class="badge amber"><i class="dot"></i>虚拟实验室</span>${ib('help','help','使用帮助','optional')}${ib('more','menu','工作台菜单','mobile-only')}<span class="avatar" title="本地工作空间">A</span></div>
+</header>
+<div class="app-body">
+  <nav class="rail" aria-label="工具导航">${ib('flow','workbench','时序模式','active')}${ib('chart','debug','连续调试模式')}${ib('laser','pdh','PDH 锁频实验室')}${ib('layers','templates','序列库')}${ib('chart','runs','运行记录')}${ib('device','devices','通道映射')}<div class="rail-bottom">${ib('settings','settings','工作台设置')}${ib('help','help','使用帮助')}</div></nav>
+  <main class="main">
+    <section class="projectbar" aria-label="实验项目">
+      <div><div class="breadcrumb">${icon('folder')}<span>我的工作空间</span>${icon('chevron')}<span>冷原子实验</span></div><div class="project-title"><h1 id="project-name"></h1><span class="version">v1.0</span>${ib('settings','project','编辑实验名称')}</div></div>
+      <div class="project-actions"><button class="btn ghost mobile-only" data-action="library">${icon('plus')}模块</button><span id="save-state" class="save-state">${icon('check')}本地自动保存</span><button class="btn ghost" data-action="import" title="导入实验 JSON">${icon('upload')}<span class="optional">导入</span></button><button class="btn" data-action="export">${icon('download')}导出序列</button><button class="btn primary" id="run-btn" data-action="run">${icon('play')}模拟运行</button><button class="btn danger" id="stop-btn" data-action="stop" hidden title="停止模拟">${icon('stop')}</button></div>
+    </section>
+    <div class="sequence-dock">
+      <aside class="library" aria-label="实验组件库">
+        <label class="search">${icon('search')}<input id="search" placeholder="搜索组件…" aria-label="搜索组件"><span class="subtle">/</span></label>
+        <div class="library-tabs"><button class="active" data-filter="all">全部</button><button data-filter="stage">实验阶段</button><button data-filter="basic">基础</button><output id="component-count" title="筛选结果数量" aria-label="筛选结果数量"></output></div>
+        <div id="components"></div>
+        <div class="library-tip">${icon('hand')}<span>拖入画布，构建实验流程<br>也可点击模块直接添加</span></div>
+      </aside>
+      <section class="editor" aria-label="实验流程编辑器">
+        <div class="canvas-toolbar"><div class="view-tabs"><button data-action="timeline" title="展开通道时序">${icon('timeline')}时序视图</button></div><div class="toolbar-actions">${ib('undo','undo','撤销 · Ctrl Z')}${ib('redo','redo','重做 · Ctrl Shift Z')}<span class="toolbar-divider"></span>${ib('grid','arrange','自动整理','optional')}${ib('layers','order','调整执行顺序','optional')}${ib('panel','inspector','参数面板','mobile-only inspector-toggle')}</div></div>
+        <div class="canvas-wrap" id="canvas" tabindex="0" aria-label="可拖动画布。拖动模块调整位置，点击输出端口再点击输入端口连线。方向键移动已选模块。">
+          <div class="canvas-label"><i class="dot"></i><span>实验流程</span><span id="canvas-count"></span></div>
+          <div class="canvas-world" id="world"><svg class="connections" id="connections"></svg><div id="nodes"></div></div>
+          <div class="canvas-bottom"><div class="zoom-control">${ib('minus','zoom-out','缩小画布')}<span id="zoom-label">100%</span>${ib('plus','zoom-in','放大画布')}<span class="toolbar-divider"></span>${ib('fit','fit','适应画布 · F')}</div><div><div class="canvas-hint">拖动空白处平移 · 滚轮缩放</div><svg id="minimap" class="minimap" viewBox="0 0 760 450" aria-label="画布缩略图"></svg></div></div>
+        </div>
+      </section>
+        <section class="timeline" aria-label="输出通道时序">
+          <div class="timeline-head"><div class="row"><button data-action="flow" title="返回流程画布">${icon('flow')}流程画布</button><span class="badge">5 CH</span></div><div class="row"><button data-action="time-scale" id="scale-btn" title="切换等宽阶段与真实时间比例">${icon('settings')}阶段等宽</button><span class="subtle optional">|</span><span class="mono optional" id="total-time"></span></div></div>
+          <div class="timeline-body"><div class="channel-labels" id="channel-labels"></div><div class="timeline-chart" id="timeline-chart"><svg class="timeline-svg" id="timeline-svg" aria-label="实验通道波形图"></svg></div></div>
+          <p class="timeline-note">点击阶段查看参数；拖动阶段末端调整持续时间。等宽模式用于查看短脉冲，真实时间模式按实际时长绘制。</p>
+        </section>
+      <aside class="inspector" id="inspector" aria-label="模块参数"></aside>
+      <section class="image-monitor" aria-label="虚拟相机">
+        <div class="monitor-img"><canvas id="cloud" width="480" height="220" aria-label="原子云合成示意，不是真实采集数据"></canvas><div class="monitor-overlay"><span>OD · relative</span><div class="bottom"><span>合成示例</span><i class="colorbar"></i></div></div></div>
+        <p class="empty-state" hidden>添加实验阶段后可预览原子云</p>
+      </section>
+    </div>
+    <footer class="statusbar"><span class="row state-ok" id="validation-status">${icon('shield')}序列校验通过</span><span class="optional mono" id="status-count"></span><div class="right"><span id="run-status" class="row"><i class="dot"></i>就绪</span><span class="optional">纯前端 · 虚拟实验环境</span><span class="mono" id="status-duration"></span></div></footer>
+  </main>
+</div>`;
+
+const sequenceDock=mountDock({
+  root:$('.sequence-dock'), key:'sequence', resetHost:$('.project-actions'),
+  panels:[
+    {id:'library',title:'实验组件',element:$('.library')},
+    {id:'flow',title:'流程画布',element:$('.editor')},
+    {id:'timeline',title:'通道时序',element:$('.timeline')},
+    {id:'inspector',title:'模块属性',element:$('#inspector')},
+    {id:'camera',title:'虚拟相机',element:$('.image-monitor')}
+  ],
+  layout:{axis:'row',sizes:[17,61,22],children:[
+    'library',
+    {axis:'column',sizes:[60,40],children:['flow','timeline']},
+    {axis:'column',sizes:[72,28],children:['inspector','camera']}
+  ]}
+});
+
+function toast(message,error=false) {
+  clearTimeout(toastTimer); const el=$('#toast'); el.textContent=message; el.className=`visible${error?' error':''}`;
+  toastTimer=setTimeout(()=>el.className='',4200);
+}
+function checkpoint() { history.push(clone(project)); if(history.length>60) history.shift(); future=[]; }
+function persist() {
+  clearTimeout(saveTimer);
+  $('#save-state').innerHTML=`${icon('clock')}正在保存…`;
+  function writeProject(){
+    try { localStorage.setItem(KEY,JSON.stringify(project)); saveFailed=false; $('#save-state').innerHTML=`${icon('check')}已保存到本地`; }
+    catch { saveFailed=true; $('#save-state').textContent='本地保存失败'; toast('浏览器存储不可用，请导出序列保存工作',true); }
+  }
+  if(inStudioWorkspace()) writeProject();
+  else saveTimer=setTimeout(writeProject,400);
+}
+function applyWorkspaceProject(){
+  if(!nextWorkspaceProject || playing || (progress>0 && progress<1))return;
+  project=nextWorkspaceProject;
+  nextWorkspaceProject=null;
+  selected=project.nodes.some(node=>node.id===selected)?selected:project.nodes[0]?.id;
+  history=[]; future=[]; progress=0; runTime=0;
+  renderAll(); updateRunControls(); showRunProgress();
+}
+if(inStudioWorkspace()) window.addEventListener('storage',event=>{
+  if(event.key!==KEY || !event.newValue)return;
+  if(event.newValue===JSON.stringify(project)){nextWorkspaceProject=null;return;}
+  try {nextWorkspaceProject=validateProject(JSON.parse(event.newValue));}
+  catch {return;}
+  applyWorkspaceProject();
+});
+function mutate(fn,message) {
+  if(playing || progress>0) stopRun(false);
+  checkpoint(); fn(); selected=project.nodes.some(n=>n.id===selected)?selected:project.nodes[0]?.id;
+  renderAll(); persist(); if(message) toast(message);
+}
+function undo(redo=false) {
+  const source=redo?future:history, target=redo?history:future;
+  if(!source.length)return; stopRun(false); target.push(clone(project)); project=source.pop();
+  selected=project.nodes.some(n=>n.id===selected)?selected:project.nodes[0]?.id;
+  renderAll(); persist(); toast(redo?'已重做':'已撤销');
+}
+
+function renderLibrary() {
+  const entries=Object.entries(TYPES).filter(([type,t])=>(filter==='all'||(filter==='basic'?t.category==='基础控制':t.category!=='基础控制'))&&(`${t.name} ${t.en}`).toLowerCase().includes(query.toLowerCase()));
+  let html=''; for(const cat of ['冷却与俘获','操控与探测','基础控制']) {
+    const group=entries.filter(([,t])=>t.category===cat); if(!group.length)continue;
+    html+=`<div class="category-label">${cat}<span>${group.length.toString().padStart(2,'0')}</span></div>`;
+    html+=group.map(([type,t])=>`<button class="component" draggable="true" data-type="${type}" style="--accent:${t.color}" title="${t.description} · 点击或拖入画布"><span class="component-icon">${icon(t.icon)}</span><span><span class="component-name">${t.name}</span><span class="component-desc">${formatTime(t.duration)} · ${type==='synthnv'?'射频源':type==='imaging'?'TTL 触发':type==='wait'?'全部归零':'阶段模块'}</span></span>${icon('grip','grip')}</button>`).join('');
+  }
+  $('#components').innerHTML=html||'<div class="empty-state">没有找到组件<br>试试“冷却”或“MOT”</div>';
+  $('#component-count').textContent=String(entries.length);
+  $$('.library-tabs button').forEach(b=>b.classList.toggle('active',b.dataset.filter===filter));
+}
+function nodeHTML(n,index) {
+  const t=TYPES[n.type], time=currentSchedule.times.get(n.id);
+  const primary=n.type==='synthnv'?rfTools[n.params.rfTool]:n.type==='tof'||n.type==='wait'?`t₀ ${formatTime(time.start)}`:n.type==='field'?`${n.params.gradient} G/cm`:`${n.params.detuning} MHz`;
+  const rf=n.params;
+  const rfSummary={set_frequency:rf.rfMHz+' MHz',set_power_level:'级别 '+rf.rfLevel,set_power_range:rf.rfHigh?'高档':'低档',set_output:rf.rfEnabled?'RF ON':'RF OFF'};
+  const secondary=n.type==='synthnv'?esc(rfSummary[rf.rfTool]||rf.rfPort||'USB'):n.type==='imaging'?'CAM trigger':n.type==='tof'?'Free':n.type==='wait'?'Wait':`${n.params.power} → ${n.params.endPower} %`;
+  return `<article class="node ${selected===n.id?'selected':''}" data-id="${n.id}" tabindex="0" role="button" aria-label="${index+1} ${esc(n.name)}，${formatTime(n.duration)}，点击编辑参数" style="left:${n.x}px;top:${n.y}px;--accent:${t.color}">
+    <button class="port in" data-port="in" data-node="${n.id}" aria-label="${esc(n.name)} 输入端口" title="输入端口：连接上一个阶段"></button>
+    <div class="node-head"><span class="node-icon">${icon(t.icon)}</span><span class="node-number">${String(index+1).padStart(2,'0')}</span><button class="node-menu" data-node-action="${n.id}" title="编辑模块参数" aria-label="编辑 ${esc(n.name)} 参数">${icon('more')}</button></div>
+    <h3 class="node-name">${esc(n.name)}</h3><div class="node-stats"><span>${primary}</span><span>${secondary}</span></div><div class="node-footer"><span class="row">${icon('clock')}<span class="time">${formatTime(n.duration)}</span></span><span>${n.type==='imaging'?'TRIGGER':n.type==='wait'?'WAIT':'STAGE'}</span></div>
+    <button class="port out ${connecting===n.id?'connecting':''}" data-port="out" data-node="${n.id}" aria-label="${esc(n.name)} 输出端口" title="输出端口：拖到下一阶段输入端口，或依次点击连接"></button></article>`;
+}
+function renderNodes() {
+  const order=currentSchedule.ordered;
+  $('#nodes').innerHTML=project.nodes.map(n=>nodeHTML(n,order.findIndex(o=>o.id===n.id))).join('');
+  let empty=$('.canvas-empty');
+  if(!project.nodes.length&&!empty) { const el=document.createElement('div'); el.className='canvas-empty'; el.innerHTML=`${icon('flow')}<h2>从一个实验阶段开始</h2><p>点击组件库中的模块，或拖入此处</p><button class="btn" data-action="templates">选择实验模板</button>`; $('#canvas').append(el); }
+  if(project.nodes.length&&empty)empty.remove();
+  $('#canvas-count').textContent=`${project.nodes.length} 个模块 · ${project.edges.length} 条连线`;
+  renderConnections(); renderMinimap(); updateTransform();
+}
+function edgePath(a,b) {
+  const sx=a.x+204, sy=a.y+73, tx=b.x, ty=b.y+73;
+  if(tx>=sx-5) return `M${sx},${sy} C${sx+55},${sy} ${tx-55},${ty} ${tx},${ty}`;
+  const bend=Math.max(a.y+178,b.y-25);
+  return `M${sx},${sy} H${sx+22} Q${sx+34},${sy} ${sx+34},${sy+12} V${bend-12} Q${sx+34},${bend} ${sx+22},${bend} H${tx-23} Q${tx-35},${bend} ${tx-35},${bend+12} V${ty-12} Q${tx-35},${ty} ${tx-23},${ty} H${tx}`;
+}
+function renderConnections(temp=null) {
+  const map=new Map(project.nodes.map(n=>[n.id,n]));
+  $('#connections').innerHTML=`<defs><marker id="arrowhead" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M1 1 7 4 1 7" fill="none" stroke="#8eb6a3" stroke-width="1.2"/></marker></defs>`+project.edges.map(e=>{
+    const a=map.get(e.from),b=map.get(e.to); if(!a||!b)return''; const d=edgePath(a,b);
+    return `<g><path class="edge-hit" d="${d}" data-from="${e.from}" data-to="${e.to}"><title>点击断开 ${esc(a.name)} → ${esc(b.name)}</title></path><path class="connection-path ${selected===e.from||selected===e.to?'selected':''}" d="${d}" marker-end="url(#arrowhead)"/></g>`;
+  }).join('')+(temp?`<path d="${temp}" stroke="#a0e7c7" stroke-width="1.5" stroke-dasharray="5 5" fill="none"/>`:'');
+}
+function renderMinimap() {
+  const maxX=Math.max(760,...project.nodes.map(n=>n.x+224)),maxY=Math.max(450,...project.nodes.map(n=>n.y+168));
+  $('#minimap').setAttribute('viewBox',`0 0 ${maxX} ${maxY}`);
+  $('#minimap').innerHTML=project.edges.map(e=>{const a=project.nodes.find(n=>n.id===e.from),b=project.nodes.find(n=>n.id===e.to);return`<path d="${edgePath(a,b)}" stroke="#50645d" stroke-width="6" fill="none"/>`;}).join('')+project.nodes.map(n=>`<rect x="${n.x}" y="${n.y}" width="204" height="146" rx="12" fill="${TYPES[n.type].color}22" stroke="${TYPES[n.type].color}" stroke-width="${selected===n.id?6:3}"/>`).join('');
+}
+function updateTransform() { $('#world').style.transform=`translate(${pan.x}px,${pan.y}px) scale(${zoom})`; $('#zoom-label').textContent=`${Math.round(zoom*100)}%`; }
+function fitCanvas() {
+  const r=$('#canvas').getBoundingClientRect(); if(!project.nodes.length||!r.width||!r.height)return;
+  const minX=Math.min(...project.nodes.map(n=>n.x)),minY=Math.min(...project.nodes.map(n=>n.y));
+  const maxX=Math.max(...project.nodes.map(n=>n.x+242)),maxY=Math.max(...project.nodes.map(n=>n.y+152));
+  zoom=Math.max(.25,Math.min(1,(r.width-60)/(maxX-minX),(r.height-122)/(maxY-minY)));
+  pan={x:Math.round((r.width-(maxX-minX)*zoom)/2-minX*zoom),y:Math.round(52-minY*zoom)}; updateTransform();
+}
+function changeZoom(delta) {
+  const rect=$('#canvas').getBoundingClientRect(),old=zoom;
+  zoom=Math.max(.25,Math.min(1.75,zoom+delta));
+  pan.x=rect.width/2-(rect.width/2-pan.x)*zoom/old;
+  pan.y=rect.height/2-(rect.height/2-pan.y)*zoom/old; updateTransform();
+}
+
+function renderTimeline() {
+  const chart=$('#timeline-chart'),header=34;
+  const width=Math.max(window.innerWidth<=760?460:340,chart.clientWidth||560);
+  const row=Math.max(23,Math.min(65,Math.floor((chart.clientHeight-header)/CHANNELS.length)));
+  const height=header+row*CHANNELS.length;
+  $('#channel-labels').style.setProperty('--channel-height',row+'px');
+  const svg=$('#timeline-svg'); svg.setAttribute('viewBox',`0 0 ${width} ${height}`); svg.style.height=`${height}px`;
+  $('#channel-labels').innerHTML=CHANNELS.map(c=>`<div class="channel-label"><i class="dot" style="color:${c.color}"></i><span>${c.name}</span><small>${esc(project.mapping[c.id])}</small></div>`).join('');
+  const ordered=currentSchedule.ordered;
+  const unique=[...new Set([0,...ordered.flatMap(n=>{const t=currentSchedule.times.get(n.id);return[t.start,t.end];})])].sort((a,b)=>a-b);
+  const mapTime=time=>{
+    if(realTime)return currentSchedule.total?time/currentSchedule.total*(width-2):0;
+    if(unique.length<2)return 0;
+    for(let i=0;i<unique.length-1;i++)if(time<=unique[i+1]+1e-8)return(i+(time-unique[i])/(unique[i+1]-unique[i]))/(unique.length-1)*(width-2);
+    return width-2;
+  };
+  timelineBounds=ordered.map(n=>{const t=currentSchedule.times.get(n.id);return{id:n.id,x:mapTime(t.start),end:mapTime(t.end),start:t.start,finish:t.end};});
+  let html='';
+  for(const b of timelineBounds) {
+    const n=project.nodes.find(n=>n.id===b.id),w=b.end-b.x;
+    html+=`<rect x="${b.x}" y="29" width="${w}" height="${height-29}" fill="${selected===n.id?TYPES[n.type].color+'09':'transparent'}"/><path d="M${b.x} 26V${height}" stroke="#2b383e" stroke-dasharray="2 4"/>`;
+    if(w>56)html+=`<text x="${b.x+8}" y="13" class="phase-title">${esc(n.name.replace('偏振梯度冷却','PGC 冷却').replace('MOT 装载','MOT').replace('压缩 MOT','CMOT'))}</text><text x="${b.x+8}" y="27" fill="#6e838c">${formatTime(n.duration)}</text>`;
+  }
+  CHANNELS.forEach((c,i)=>{
+    const top=header+i*row,base=c.id==='detuning'?top+row/2:top+row-5,amp=c.id==='detuning'?(row-10)/2:row-11;
+    html+=`<path d="M0 ${base}H${width}" stroke="#26323a" stroke-width="1"/>`;
+    for(const b of timelineBounds) {
+      const n=project.nodes.find(n=>n.id===b.id),p=n.params;
+      let v=c.id==='repump'||c.id==='camera'?(p[c.id]?1:0):c.id==='detuning'?p.detuning/200:p[c.id]/c.max;
+      v=Math.min(1,v); const end=c.id==='power'?p.endPower/100:v;
+      html+=`<path d="M${b.x} ${base} V${base-v*amp} L${b.end} ${base-end*amp} V${base}" fill="none" stroke="${c.color}" stroke-width="1.5" opacity="${v||end?1:.28}"/><path d="M${b.x} ${base} V${base-v*amp} L${b.end} ${base-end*amp} V${base}Z" fill="${c.color}08"/>`;
+    }
+  });
+  html+=timelineBounds.map(b=>`<rect class="phase-hit" data-phase="${b.id}" x="${b.x}" y="0" width="${Math.max(1,b.end-b.x)}" height="${height}" fill="transparent" tabindex="0" role="button" aria-label="编辑 ${esc(project.nodes.find(n=>n.id===b.id).name)}"><title>${esc(project.nodes.find(n=>n.id===b.id).name)} · 起点 ${formatTime(b.start)} · 终点 ${formatTime(b.finish)}</title></rect><rect class="phase-resizer" data-resize="${b.id}" x="${b.end-4}" y="0" width="8" height="29"><title>拖动调整持续时间</title></rect>`).join('');
+  const px=mapTime(progress*currentSchedule.total);
+  html+=`<g id="playhead" ${progress===0?'visibility="hidden"':''}><path class="playhead" d="M${px} 29V${height}"/><path d="M${px-4} 25h8l-4 5Z" fill="#d6f2df"/></g>`;
+  svg.innerHTML=html;
+  $('#total-time').textContent=`T = ${formatTime(currentSchedule.total)}`;
+  $('#scale-btn').innerHTML=`${icon('settings')}${realTime?'真实时间':'阶段等宽'}`;
+}
+
+const rfTools = {
+  list_serial_ports:'列出串口', read_status:'读取状态', set_frequency:'设置频率',
+  set_power_level:'设置功率级别', set_power_range:'切换功率档', set_output:'切换 RFout',
+  read_input_power:'读取 RFin 功率'
+};
+const rfBusy = new Set();
+const rfResults = new Map();
+function rfField(key,label,value,attrs='') {
+  return `<label class="field"><span class="field-label">${label}</span><input data-param="${key}" value="${esc(value)}" ${attrs} aria-label="${label}"></label>`;
+}
+function rfInspector(n) {
+  const p=n.params, op=p.rfTool;
+  const options=Object.entries(rfTools).map(([key,label])=>`<option value="${key}" ${op===key?'selected':''}>${label}</option>`).join('');
+  const toggle=(key,label)=>`<label class="toggle-row"><span>${label}</span><input class="switch" type="checkbox" data-param="${key}" ${p[key]?'checked':''}></label>`;
+  const fields={
+    set_frequency:()=>rfField('rfMHz','频率 (MHz)',p.rfMHz,'type="number" min="34.4" max="4400" step="any"'),
+    set_power_level:()=>rfField('rfLevel','功率级别 (0–63)',p.rfLevel,'type="number" min="0" max="63" step="1"'),
+    set_power_range:()=>toggle('rfHigh','高功率档（关闭为低档）'),
+    set_output:()=>toggle('rfEnabled','开启 RFout')
+  };
+  const local = location.origin==='http://127.0.0.1:4173'||location.origin==='http://localhost:4173';
+  const controls=local ? `<div class="inspector-actions">${fields[op]?'<button class="btn" data-action="rfPreview">预览指令</button>':''}<button class="btn" data-action="rfExecute">${fields[op]?'写入设备':'执行查询'}</button></div>`
+    : '<button class="btn" data-action="rfLocal">在本地服务中调用插件</button>';
+  return `<hr class="inspector-divider"><div class="section-caption">${icon('device')}SynthNV 插件</div>
+    <label class="field"><span class="field-label">操作</span><select aria-label="插件操作" data-param="rfTool">${options}</select></label>
+    ${op==='list_serial_ports'?'':rfField('rfPort','串口',p.rfPort,'maxlength="128" placeholder="选择设备后填写"')}
+    ${op==='list_serial_ports'||op==='read_status'?'':rfField('rfSerial','仪器序列号',p.rfSerial,'maxlength="80" placeholder="取自读取状态"')}
+    ${fields[op]?.()||''}${controls}<pre style="white-space:pre-wrap;overflow-wrap:anywhere" aria-live="polite">${esc(rfResults.get(n.id)||'')}</pre>`;
+}
+async function callRf(preview) {
+  const n=current();
+  if(n?.type!=='synthnv'||rfBusy.has(n.id))return;
+  const p=n.params, name=p.rfTool, args={};
+  if(name!=='list_serial_ports')args.port=p.rfPort||(preview?'preview':'');
+  if(!['list_serial_ports','read_status'].includes(name))args.serial_number=p.rfSerial||(preview?'preview':'');
+  if(args.port===''||args.serial_number===''){toast('请填写目标串口和所需的仪器序列号',true);return;}
+  if(name.startsWith('set_'))args.preview=preview;
+  if(name==='set_frequency')args.frequency_mhz=p.rfMHz;
+  if(name==='set_power_level')args.level=p.rfLevel;
+  if(name==='set_power_range')args.power_range=p.rfHigh?'high':'low';
+  if(name==='set_output')args.enabled=p.rfEnabled;
+  rfBusy.add(n.id);rfResults.set(n.id,'正在调用插件…');renderInspector();
+  try{
+    const res=await fetch('/api/windfreak',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,arguments:args})});
+    const reply=await res.json();
+    rfResults.set(n.id,rfTools[name]+' · '+(preview?'预览':'执行')+'\n'+reply.result);
+  }catch(e){rfResults.set(n.id,'插件连接失败：'+e.message);}
+  finally{rfBusy.delete(n.id);if(current()?.id===n.id)renderInspector();}
+}
+
+
+function renderInspector() {
+  const n=current(), el=$('#inspector');
+  $('.monitor-img').hidden=!n;
+  $('.image-monitor .empty-state').hidden=Boolean(n);
+  if(!n){el.innerHTML='<div class="empty-state">选择一个实验模块<br>在这里调整参数</div>';return;}
+  const t=TYPES[n.type],p=n.params,time=currentSchedule.times.get(n.id);
+  el.innerHTML=`<div class="inspector-top"><div class="selected-title" style="--accent:${t.color}"><span class="node-icon">${icon(t.icon)}</span><div><h2>${esc(n.name)}</h2><div class="muted">${t.en} · ${esc(n.id.toUpperCase())}</div></div></div><div class="inspector-tabs"><button data-tab="params" class="${inspectorTab==='params'?'active':''}">参数设置</button><button data-tab="channels" class="${inspectorTab==='channels'?'active':''}">通道映射</button></div></div>
+    <div class="inspector-content">${inspectorTab==='channels'?inspectorChannels(n):`
+      <div class="section-caption">${icon('clock')}阶段设置</div>
+      <label class="field"><span class="field-label">模块名称</span><input data-field="name" value="${esc(n.name)}" maxlength="60" aria-label="模块名称"></label>
+      <div class="field-grid"><label class="field"><span class="field-label">持续时间</span><span class="input-unit"><input data-field="duration" type="number" min="0.001" max="1000000" step="0.1" value="${n.duration}" aria-label="持续时间"><span>ms</span></span></label><div class="field"><span class="field-label">开始时间</span><div class="readonly" title="由连线依赖自动计算">${formatTime(time.start)}</div></div></div>
+      ${n.type==='synthnv'?rfInspector(n):`<hr class="inspector-divider"><div class="section-caption">${icon('laser')}输出参数</div>
+      <label class="field"><span class="param-label"><span>激光失谐 <span class="subtle">/ MHz</span></span><input data-param="detuning" type="number" value="${p.detuning}" min="-200" max="200" step="1" aria-label="激光失谐"></span><input type="range" min="-200" max="200" value="${p.detuning}" data-range="detuning" aria-label="拖动调整激光失谐"><span class="range-limits"><span>−200</span><span>+200</span></span></label>
+      <div class="field-grid"><label class="field"><span class="field-label">起始光强</span><span class="input-unit"><input data-param="power" type="number" min="0" max="100" step="1" value="${p.power}" aria-label="起始光强"><span>%</span></span></label><label class="field"><span class="field-label">结束光强</span><span class="input-unit"><input data-param="endPower" type="number" min="0" max="100" step="1" value="${p.endPower}" aria-label="结束光强"><span>%</span></span></label></div>
+      <div class="wave-preview" title="线性光强变化"><svg viewBox="0 0 220 32" preserveAspectRatio="none"><path d="M0 28H220M0 14H220" stroke="#28363d" stroke-dasharray="3 5"/><path d="M0 ${28-p.power*.24}L220 ${28-p.endPower*.24}" stroke="${t.color}" stroke-width="1.6" fill="none"/><circle cx="1" cy="${28-p.power*.24}" r="2" fill="${t.color}"/><circle cx="219" cy="${28-p.endPower*.24}" r="2" fill="${t.color}"/></svg></div>
+      <label class="field" style="margin-top:16px"><span class="param-label"><span>磁场梯度 <span class="subtle">/ G·cm⁻¹</span></span><input data-param="gradient" type="number" min="0" max="100" step=".1" value="${p.gradient}" aria-label="磁场梯度"></span></label>
+      <hr class="inspector-divider"><label class="toggle-row"><span>再泵浦光</span><input class="switch" type="checkbox" data-param="repump" ${p.repump?'checked':''} aria-label="再泵浦光"></label><label class="toggle-row"><span>相机触发</span><input class="switch" type="checkbox" data-param="camera" ${p.camera?'checked':''} aria-label="相机触发"></label>`}
+      <div class="inspector-actions"><button class="btn ghost" data-action="duplicate">${icon('copy')}复制模块</button><button class="btn ghost" data-action="delete" aria-label="删除选中模块">${icon('trash')}删除</button></div>`}</div>
+    `;
+  drawCloud();
+}
+function inspectorChannels(n) {
+  return `<div class="section-caption">${icon('device')}虚拟通道映射</div>${CHANNELS.map(c=>`<div class="toggle-row"><span class="row"><i class="dot" style="color:${c.color}"></i>${c.name}</span><span class="badge mono">${esc(project.mapping[c.id])}</span></div>`).join('')}<p class="small-help" style="margin:18px 0">每个阶段定义五路虚拟输出。通道标识用于前端序列展示与校验，所有状态均在浏览器内模拟。</p><button class="btn" data-action="devices">${icon('settings')}编辑映射</button>`;
+}
+function drawCloud() {
+  const canvas=$('#cloud'); if(!canvas)return;
+  const ctx=canvas.getContext('2d'); if(!ctx)return;
+  const w=canvas.width,h=canvas.height,img=ctx.createImageData(w,h);
+  const tof=project.nodes.filter(n=>n.type==='tof').reduce((sum,n)=>sum+n.duration,0);
+  const sx=18+Math.min(100,tof)*1.5, sy=sx*.78;
+  const palette=[[9,16,28],[29,33,59],[76,45,79],[137,60,84],[214,111,84],[246,184,111],[255,227,166]];
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++) {
+    const gx=(x-w*.52)/sx,gy=(y-h*.51)/sy;
+    const val=Math.max(0,Math.min(1,Math.exp(-.5*(gx*gx+gy*gy))*.96+((Math.sin(x*12.989+y*78.233)*43758.54)%1)*.022));
+    const a=Math.min(5,Math.floor(val*6)),mix=val*6-a,idx=(y*w+x)*4;
+    for(let c=0;c<3;c++)img.data[idx+c]=palette[a][c]*(1-mix)+palette[a+1][c]*mix;
+    img.data[idx+3]=255;
+  }
+  ctx.putImageData(img,0,0); ctx.strokeStyle='#a8b9ca38'; ctx.lineWidth=1; ctx.setLineDash([4,6]);ctx.beginPath();ctx.moveTo(w*.52,15);ctx.lineTo(w*.52,h-15);ctx.moveTo(30,h*.51);ctx.lineTo(w-30,h*.51);ctx.stroke();
+}
+
+function renderStatus() {
+  const issues=conflicts(project),empty=!project.nodes.length;
+  $$('[data-debug-link]').forEach(a=>a.href='./Debug-Studio.html#project='+encodeURIComponent(JSON.stringify(project)));
+  $('#project-name').textContent=`${project.species} · ${project.name}`;
+  const el=$('#validation-status'); el.classList.toggle('error-text',issues.length>0);el.classList.toggle('state-ok',!issues.length);
+  el.innerHTML=issues.length?`${icon('shield')}${issues.length} 处时序冲突`:empty?`${icon('flow')}等待添加模块`:`${icon('shield')}序列校验通过`;
+  el.title=issues.join('\n');
+  $('#status-count').textContent=`${project.nodes.length} stages / ${CHANNELS.length} channels`;
+  $('#status-duration').textContent=formatTime(currentSchedule.total);
+  $('[data-action="undo"]').disabled=!history.length;
+  $('[data-action="redo"]').disabled=!future.length;
+  updateRunControls();
+}
+function renderAll() { currentSchedule=schedule(project);renderLibrary();renderNodes();renderTimeline();renderInspector();renderStatus(); }
+function selectNode(id,open=false) {
+  selected=id;$$('.node').forEach(n=>{n.classList.toggle('selected',n.dataset.id===id);n.setAttribute('aria-pressed',String(n.dataset.id===id));});renderConnections();renderMinimap();renderInspector();renderTimeline();
+  if(open)sequenceDock.reveal('inspector');
+}
+
+function addNode(type,position) {
+  if(project.nodes.length>=100){toast('最多支持 100 个模块',true);return;}
+  const id='n'+Date.now().toString(36)+Math.floor(Math.random()*1000).toString(36);
+  mutate(()=>{
+    const anchor=current()||currentSchedule.ordered.at(-1);
+    const n=makeNode(type,id,position?.x??(anchor?anchor.x+32:40),position?.y??(anchor?anchor.y+192:70));
+    project.nodes.push(n);
+    if(anchor){const outgoing=project.edges.filter(e=>e.from===anchor.id);project.edges=project.edges.filter(e=>e.from!==anchor.id);project.edges.push({from:anchor.id,to:id});for(const e of outgoing)project.edges.push({from:id,to:e.to});}
+    selected=id;
+  },`已添加${TYPES[type].name}`);
+  if(!position) {sequenceDock.reveal('flow');fitCanvas();}
+}
+function applyConnection(from,to) {
+  try {const next=connect(project,from,to);mutate(()=>{project=next;},'已建立阶段依赖');}
+  catch(e){toast(e.message,true);}connecting=null;renderNodes();
+}
+function deleteSelected() { if(!selected)return;const name=current()?.name;mutate(()=>{project=removeNode(project,selected);selected=project.nodes[0]?.id;},`已删除${name}，可撤销恢复`); }
+function duplicateNode() {
+  const n=current();if(!n)return;if(project.nodes.length>=100){toast('最多支持 100 个模块',true);return;}
+  const type=n.type,params=clone(n.params),duration=n.duration,name=n.name;
+  addNode(type,{x:n.x+32,y:n.y+184}); const copy=current();copy.params=params;copy.duration=duration;copy.name=(name+' 副本').slice(0,60);renderAll();persist();
+}
+function editField(input) {
+  const n=current();if(!n)return;
+  const key=input.dataset.field||input.dataset.param,value=input.type==='checkbox'?input.checked:input.type==='number'?Number(input.value):input.value.trim();
+  if(input.type==='number'&&(!input.value||!Number.isFinite(value)||value<Number(input.min)||value>Number(input.max))) {toast(`请输入 ${input.min} 到 ${input.max} 之间的数值`,true);renderInspector();return;}
+  if(key==='rfLevel'&&!Number.isInteger(value)){toast('功率级别必须是整数',true);renderInspector();return;}
+  if(key==='name'&&!value){toast('模块名称不能为空',true);renderInspector();return;}
+  if((input.dataset.field?n[key]:n.params[key])===value)return;
+  mutate(()=>{if(input.dataset.field)n[key]=value;else n.params[key]=value;});
+}
+
+function updateRunControls() {
+  $('#run-btn').innerHTML=playing?`${icon('pause')}暂停模拟`:progress>0&&progress<1?`${icon('play')}继续模拟`:`${icon('play')}模拟运行`;
+  $('#stop-btn').hidden=!playing&&progress===0;
+  $('#run-btn').disabled=!project.nodes.length;
+}
+function showRunProgress() {
+  const time=progress*currentSchedule.total;
+  $$('.node').forEach(el=>{const t=currentSchedule.times.get(el.dataset.id);el.classList.toggle('running',playing&&time>=t.start&&time<t.end);});
+  const active=currentSchedule.ordered.find(n=>{const t=currentSchedule.times.get(n.id);return time>=t.start&&time<t.end;});
+  $('#run-status').innerHTML=progress===1?`${icon('check')}模拟完成`:progress===0?'<i class="dot"></i>就绪':`${playing?'模拟中':'已暂停'} · ${active?esc(active.name):'完成'} <span class="mono">${Math.round(progress*100)}%</span>`;
+  renderTimeline();
+}
+function run() {
+  if(playing){playing=false;cancelAnimationFrame(frame);updateRunControls();showRunProgress();return;}
+  const issues=conflicts(project);
+  if(issues.length){openModal('时序校验未通过',`<p>存在同时占用输出通道的阶段，请调整连线后运行。</p>${issues.map(i=>`<p class="error-text">${esc(i)}</p>`).join('')}`);return;}
+  if(!project.nodes.length)return;
+  if(progress>=1){progress=0;runTime=0;}
+  playing=true;lastFrame=performance.now();updateRunControls();
+  toast('开始模拟 · 为便于观察，播放时长固定为 8 秒');
+  function tick(now) {
+    if(!playing)return;
+    runTime+=now-lastFrame;lastFrame=now;progress=Math.min(1,runTime/8000);showRunProgress();
+    if(progress===1){playing=false;updateRunControls();showRunProgress();
+      publishSequence(sequenceSnapshot(project));
+      runLog.unshift({name:project.name,date:new Date().toISOString(),total:currentSchedule.total,count:project.nodes.length});runLog=runLog.slice(0,30);
+      try{localStorage.setItem('atom-studio-runs',JSON.stringify(runLog));toast('模拟完成，运行记录已更新');}catch{toast('模拟完成，但运行记录未能保存',true);}
+      applyWorkspaceProject();return;
+    }
+    frame=requestAnimationFrame(tick);
+  }
+  frame=requestAnimationFrame(tick);
+}
+function stopRun(notify=true) { playing=false;progress=0;runTime=0;cancelAnimationFrame(frame);updateRunControls();showRunProgress();applyWorkspaceProject();if(notify)toast('模拟已停止'); }
+
+function openModal(title,body,footer='') {
+  const modal=$('#modal');modal.innerHTML=`<div class="modal-head"><h2>${title}</h2>${ib('close','close-modal','关闭弹窗')}</div><div class="modal-body">${body}</div>${footer?`<div class="modal-foot">${footer}</div>`:''}`;
+  if(!modal.open)modal.showModal();
+}
+function templates() {
+  openModal('序列库',`<p>从模板开始搭建。载入后可通过撤销返回当前实验。</p><button class="template" data-template="mot">${icon('atom')}<span>⁸⁷Rb · MOT 装载与冷却<small>装载 → 压缩 → PGC → TOF → 成像 · 5 个阶段</small></span>${icon('chevron','arrow')}</button><button class="template" data-template="pulse">${icon('laser')}<span>脉冲与探测<small>激光脉冲 → 等待 → 成像 · 3 个阶段</small></span>${icon('chevron','arrow')}</button><button class="template" data-template="empty">${icon('plus')}<span>空白实验<small>从零编排你的实验序列</small></span>${icon('chevron','arrow')}</button>`);
+}
+function loadTemplate(type) {
+  mutate(()=>{
+    project=demoProject();
+    if(type==='empty'){project.name='未命名实验';project.nodes=[];project.edges=[];}
+    if(type==='pulse'){project.name='脉冲与探测';project.nodes=[makeNode('pulse','n1',40,100),makeNode('wait','n2',286,100),makeNode('imaging','n3',532,100)];project.edges=[{from:'n1',to:'n2'},{from:'n2',to:'n3'}];}
+    selected=project.nodes[0]?.id;
+  },'已载入模板');$('#modal').close();fitCanvas();
+}
+function devices() {
+  openModal('虚拟通道映射',`<p>为虚拟实验设置输出通道标识。这些标识只参与前端序列展示与校验，所有状态均在浏览器内模拟。</p>${CHANNELS.map(c=>`<div class="mapping-row"><label for="map-${c.id}"><i class="dot" style="color:${c.color}"></i>${c.name}<span class="subtle">${c.unit}</span></label><input id="map-${c.id}" data-mapping="${c.id}" value="${esc(project.mapping[c.id])}" maxlength="32"></div>`).join('')}<p class="small-help" style="margin-top:20px;margin-bottom:0">同一输出不能复用同一通道标识；导出的 JSON 会保留此配置。</p>`,`<button class="btn ghost" data-action="close-modal">取消</button><button class="btn primary" data-action="save-mapping">保存映射</button>`);
+}
+function showRuns() {
+  openModal('运行记录',`<p>仅记录本浏览器内完成的模拟运行；这些记录不代表真实实验采集。</p>${runLog.length?runLog.map((r,i)=>`<div class="run-item">${icon('check')}<div>${esc(r.name)}<small>${new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',dateStyle:'short',timeStyle:'medium'}).format(new Date(r.date))} · ${r.count} 个阶段</small></div><span class="mono">${formatTime(r.total)}</span></div>`).join(''):'<div class="empty-state">还没有运行记录<br>完成一次模拟后，记录会显示在这里。</div>'}`);
+}
+function help() {
+  openModal('搭建你的实验流程',`<p>用阶段模块描述一次实验。连线决定执行依赖，画布位置只影响布局。所有数值均为可编辑示例。</p><div class="help-list"><div><strong>01 · 添加与移动</strong><span>点击或拖入左侧模块。拖动模块自由排布；空白处拖动平移画布。</span></div><div><strong>02 · 连接阶段</strong><span>从右侧输出点拖到输入点，也可依次点击。点击连线可断开。</span></div><div><strong>03 · 调整参数</strong><span>选择模块后编辑右侧参数；时序图会立即更新。拖动阶段末端可调时长。</span></div><div><strong>04 · 保存与验证</strong><span>修改自动保存在本浏览器。导出 JSON 备份，或模拟运行验证流程。</span></div></div><p style="margin-top:20px"><kbd>Ctrl Z</kbd> 撤销 · <kbd>Ctrl Shift Z</kbd> 重做 · <kbd>Delete</kbd> 删除模块 · <kbd>F</kbd> 适应画布 · 方向键移动模块 · <kbd>Esc</kbd> 取消连线</p><p class="small-help">等宽时序便于查看短阶段，真实时间按持续时间比例绘制。光强为线性变化；失谐、梯度和 TTL 在阶段内恒定。成像预览为合成示意，模拟运行不计算原子动力学。</p><p class="small-help" style="margin-bottom:0">通道与时序概念参考 <a href="https://docs.labscriptsuite.org/projects/labscript/en/latest/introduction/" target="_blank" rel="noreferrer">labscript 官方文档</a>。当前版本不生成 labscript 指令。</p>`);
+}
+function settings() {
+  openModal('工作台设置',`<label class="toggle-row"><span>模块拖动对齐网格（8 px）</span><input id="snap-setting" class="switch" type="checkbox" ${snap?'checked':''}></label><p style="margin-top:20px">实验自动保存到当前浏览器。导出文件可在其他浏览器导入；更换设备不会自动同步。</p><button class="btn" data-action="export">${icon('download')}导出当前实验</button>`);
+}
+function menu() {
+  openModal('工作台菜单',`<div class="help-list">${[['chart','debug','连续调试模式'],['laser','pdh','PDH 锁频'],['layers','templates','序列库'],['chart','runs','运行记录'],['device','devices','通道映射'],['settings','settings','工作台设置'],['help','help','使用帮助'],['layers','order','调整执行顺序']].map(([i,a,t])=>`<button class="btn" data-action="${a}">${icon(i)}${t}</button>`).join('')}</div>`);
+}
+function editProject() {
+  openModal('实验设置',`<label class="field"><span class="field-label">实验名称</span><input id="edit-name" value="${esc(project.name)}" maxlength="80"></label><label class="field"><span class="field-label">原子种类</span><input id="edit-species" value="${esc(project.species)}" maxlength="24" list="species-list"><datalist id="species-list"><option value="⁸⁷Rb"><option value="⁸⁵Rb"><option value="¹³³Cs"><option value="¹⁷⁴Yb"><option value="¹⁷¹Yb"><option value="⁸⁸Sr"><option value="⁸⁷Sr"><option value="⁶Li"></datalist></label><p class="small-help">原子种类用于标记实验。更改种类不会自动修改示例参数或生成物理模型。</p>`,`<button class="btn ghost" data-action="close-modal">取消</button><button class="btn primary" data-action="save-project">保存设置</button>`);
+}
+function showOrder() {
+  openModal('执行顺序',`<p>使用上下箭头调整阶段顺序。调整后会将全部模块连接成单一顺序序列。</p>${currentSchedule.ordered.map((n,i)=>`<div class="sequence-row ${n.id===selected?'selected':''}"><span class="mono subtle">${String(i+1).padStart(2,'0')}</span><span>${esc(n.name)}</span><div class="row"><button class="icon-btn" data-move="${n.id}" data-dir="-1" ${i===0?'disabled':''} aria-label="上移 ${esc(n.name)}">${icon('up')}</button><button class="icon-btn" data-move="${n.id}" data-dir="1" ${i===project.nodes.length-1?'disabled':''} aria-label="下移 ${esc(n.name)}">${icon('down')}</button></div></div>`).join('')||'<div class="empty-state">请先添加实验模块</div>'}`);
+}
+function reorder(id,dir) {
+  const order=[...currentSchedule.ordered];const index=order.findIndex(n=>n.id===id),to=index+dir;
+  if(to<0||to>=order.length)return;
+  [order[index],order[to]]=[order[to],order[index]];
+  mutate(()=>{project.edges=order.slice(1).map((n,i)=>({from:order[i].id,to:n.id}));selected=id;});showOrder();
+}
+function arrange() {
+  mutate(()=>{currentSchedule.ordered.forEach((n,i)=>{n.x=40+(i%3)*246;n.y=70+Math.floor(i/3)*212;});},'已整理画布');fitCanvas();
+}
+function exportProject() {
+  const blob=new Blob([JSON.stringify(project,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download=`${project.name.replace(/[<>:"/\\|?*]/g,'_')}.atom.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);toast('实验序列已导出为 JSON');
+}
+
+const actions={
+ rfPreview:()=>callRf(true), rfExecute:()=>callRf(false),
+ rfLocal:()=>window.open('http://127.0.0.1:4173/sequence.html#'+new URLSearchParams({project:JSON.stringify(project)}),'_blank','noopener'),
+ debug:()=>$('[data-debug-link]').click(),
+ pdh:()=>$('.topnav a[href*="pdh" i]').click(),
+ workbench:showFlow,flow:showFlow,timeline:()=>sequenceDock.maximize('timeline'),
+ templates,runs:showRuns,devices,help,settings,menu,project:editProject,order:showOrder,arrange,
+ undo:()=>undo(),redo:()=>undo(true),export:exportProject,import:()=>$('#import-file').click(),run,stop:()=>stopRun(),
+ 'zoom-in':()=>changeZoom(.1),'zoom-out':()=>changeZoom(-.1),fit:fitCanvas,
+ 'time-scale':()=>{realTime=!realTime;renderTimeline();toast(realTime?'已按真实时间比例显示':'已按阶段等宽显示，横轴为非线性时间');},
+ inspector:()=>sequenceDock.reveal('inspector'),library:()=>sequenceDock.reveal('library'),
+ duplicate:duplicateNode,delete:deleteSelected,'close-modal':()=>$('#modal').close(),
+ 'save-project':()=>{const name=$('#edit-name').value.trim(),species=$('#edit-species').value.trim();if(!name||!species){toast('请填写实验名称和原子种类',true);return;}mutate(()=>{project.name=name;project.species=species;});$('#modal').close();},
+ 'save-mapping':()=>{const mapping=Object.fromEntries($$('[data-mapping]').map(i=>[i.dataset.mapping,i.value.trim()]));if(Object.values(mapping).some(v=>!v)||new Set(Object.values(mapping).map(v=>v.toUpperCase())).size!==5){toast('请填写不重复的通道标识',true);return;}mutate(()=>{project.mapping=mapping;},'通道映射已保存');$('#modal').close();}
+};
+function showFlow() {
+  sequenceDock.restore();
+  sequenceDock.reveal('flow');
+  fitCanvas();
+}
+
+document.addEventListener('click',e=>{
+  const port=e.target.closest('[data-port]');
+  if(port&&e.detail===0){if(port.dataset.port==='out'){connecting=port.dataset.node;renderNodes();toast('已选择输出端口，请选择下一阶段输入端口');}else if(connecting)applyConnection(connecting,port.dataset.node);return;}
+  const action=e.target.closest('[data-action]');if(action){actions[action.dataset.action]?.();return;}
+  const type=e.target.closest('[data-type]');if(type){addNode(type.dataset.type);return;}
+  const filterEl=e.target.closest('[data-filter]');if(filterEl){filter=filterEl.dataset.filter;renderLibrary();return;}
+  const tab=e.target.closest('[data-tab]');if(tab){inspectorTab=tab.dataset.tab;renderInspector();return;}
+  const template=e.target.closest('[data-template]');if(template){loadTemplate(template.dataset.template);return;}
+  const move=e.target.closest('[data-move]');if(move){reorder(move.dataset.move,Number(move.dataset.dir));return;}
+  const edit=e.target.closest('[data-node-action]');if(edit){selectNode(edit.dataset.nodeAction,true);return;}
+  const phase=e.target.closest('[data-phase]');if(phase){selectNode(phase.dataset.phase,true);return;}
+  const edge=e.target.closest('[data-from]');if(edge){mutate(()=>{project.edges=project.edges.filter(x=>!(x.from===edge.dataset.from&&x.to===edge.dataset.to));},'连线已断开；可使用撤销恢复');return;}
+});
+$('#search').addEventListener('input',e=>{query=e.target.value;renderLibrary();});
+document.addEventListener('change',e=>{
+  if(e.target.matches('[data-field],[data-param]'))editField(e.target);
+  if(e.target.id==='snap-setting')snap=e.target.checked;
+});
+// Commit typed inspector edits before moving to another mode as well.
+document.addEventListener('focusout',e=>{
+  if(e.target.isConnected&&e.target.matches('[data-field],[data-param]'))editField(e.target);
+});
+let rangeBefore=null;
+document.addEventListener('input',e=>{
+  if(!e.target.dataset.range)return;
+  if(!rangeBefore) {rangeBefore=clone(project);stopRun(false);}
+  const n=current();if(!n)return;
+  n.params[e.target.dataset.range]=Number(e.target.value);
+  $(`[data-param="${e.target.dataset.range}"]`).value=e.target.value;
+  renderNodes();renderTimeline();
+});
+document.addEventListener('change',e=>{
+  if(e.target.dataset.range&&rangeBefore){history.push(rangeBefore);future=[];rangeBefore=null;renderAll();persist();}
+});
+
+document.addEventListener('dragstart',e=>{
+  const item=e.target.closest('[data-type]');if(item){e.dataTransfer.setData('application/atom-module',item.dataset.type);e.dataTransfer.effectAllowed='copy';}
+});
+$('#canvas').addEventListener('dragover',e=>{if([...e.dataTransfer.types].includes('application/atom-module')){e.preventDefault();e.dataTransfer.dropEffect='copy';$('#canvas').classList.add('drag-over');}});
+$('#canvas').addEventListener('dragleave',e=>{if(!$('#canvas').contains(e.relatedTarget))$('#canvas').classList.remove('drag-over');});
+$('#canvas').addEventListener('drop',e=>{
+  e.preventDefault();$('#canvas').classList.remove('drag-over');const type=e.dataTransfer.getData('application/atom-module');if(!Object.hasOwn(TYPES,type))return;
+  const r=$('#canvas').getBoundingClientRect();addNode(type,{x:Math.max(0,Math.round(((e.clientX-r.left-pan.x)/zoom-102)/8)*8),y:Math.max(0,Math.round(((e.clientY-r.top-pan.y)/zoom-35)/8)*8)});
+});
+
+$('#canvas').addEventListener('pointerdown',e=>{
+  if(e.button!==0)return;
+  const port=e.target.closest('[data-port]');
+  if(port) {
+    e.preventDefault();e.stopPropagation();
+    if(port.dataset.port==='out') {connecting=port.dataset.node;drag={kind:'connection',startX:e.clientX,startY:e.clientY,from:connecting};renderNodes();}
+    else if(connecting)applyConnection(connecting,port.dataset.node);
+    else toast('先选择上一阶段的输出端口');
+    return;
+  }
+  if(e.target.closest('button,.zoom-control,.minimap,.edge-hit'))return;
+  const node=e.target.closest('.node');
+  if(node){
+    const n=project.nodes.find(n=>n.id===node.dataset.id);selectNode(n.id,false);
+    drag={kind:'node',id:n.id,startX:e.clientX,startY:e.clientY,x:n.x,y:n.y,before:clone(project),moved:false};
+    $('#canvas').focus({preventScroll:true});
+  }else{drag={kind:'pan',startX:e.clientX,startY:e.clientY,x:pan.x,y:pan.y};$('#canvas').classList.add('is-panning');}
+});
+document.addEventListener('pointermove',e=>{
+  if(!drag)return;
+  const dx=e.clientX-drag.startX,dy=e.clientY-drag.startY;
+  if(drag.kind==='node'){
+    if(Math.abs(dx)+Math.abs(dy)<4&&!drag.moved)return;
+    if(!drag.moved)stopRun(false);drag.moved=true;
+    const n=project.nodes.find(n=>n.id===drag.id),grid=snap?8:1;
+    n.x=Math.max(0,Math.min(9500,Math.round((drag.x+dx/zoom)/grid)*grid));n.y=Math.max(0,Math.min(9500,Math.round((drag.y+dy/zoom)/grid)*grid));
+    const el=$(`[data-id="${n.id}"]`);el.style.left=`${n.x}px`;el.style.top=`${n.y}px`;el.classList.add('dragging');renderConnections();renderMinimap();
+  }else if(drag.kind==='pan'){pan.x=drag.x+dx;pan.y=drag.y+dy;updateTransform();}
+  else if(drag.kind==='connection'){
+    const n=project.nodes.find(n=>n.id===drag.from),r=$('#canvas').getBoundingClientRect(),x=(e.clientX-r.left-pan.x)/zoom,y=(e.clientY-r.top-pan.y)/zoom;
+    renderConnections(`M${n.x+204},${n.y+73} C${n.x+250},${n.y+73} ${x-50},${y} ${x},${y}`);
+  }else if(drag.kind==='duration'){
+    const n=project.nodes.find(n=>n.id===drag.id);
+    n.duration=Math.max(.001,Math.min(1000000,Number((drag.duration+dx*drag.msPerPx).toFixed(3))));
+    drag.moved=true;currentSchedule=schedule(project);renderTimeline();renderNodes();renderInspector();renderStatus();
+  }
+});
+document.addEventListener('pointerup',e=>{
+  if(!drag)return;
+  if(drag.kind==='node'){
+    if(drag.moved){history.push(drag.before);future=[];persist();renderNodes();renderStatus();}
+    else selectNode(drag.id,window.innerWidth<=1080);
+  }else if(drag.kind==='connection'){
+    const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-port="in"]');
+    if(target)applyConnection(drag.from,target.dataset.node);
+    else if(Math.abs(e.clientX-drag.startX)+Math.abs(e.clientY-drag.startY)>8){connecting=null;renderNodes();toast('将连线拖到模块左侧的输入端口');}
+  }else if(drag.kind==='duration'&&drag.moved){history.push(drag.before);future=[];persist();renderAll();}
+  drag=null;$('#canvas').classList.remove('is-panning');
+});
+document.addEventListener('pointercancel',()=>{if(drag?.before){project=drag.before;renderAll();}drag=null;connecting=null;$('#canvas').classList.remove('is-panning');});
+$('#canvas').addEventListener('wheel',e=>{e.preventDefault();changeZoom(e.deltaY>0?-.05:.05);},{passive:false});
+$('#timeline-svg').addEventListener('pointerdown',e=>{
+  const hit=e.target.closest('[data-resize]');if(!hit||e.button!==0)return;e.preventDefault();
+  stopRun(false);const id=hit.dataset.resize,n=project.nodes.find(n=>n.id===id),b=timelineBounds.find(x=>x.id===id);
+  drag={kind:'duration',id,startX:e.clientX,startY:e.clientY,duration:n.duration,msPerPx:n.duration/Math.max(10,b.end-b.x),before:clone(project),moved:false};selected=id;
+});
+document.addEventListener('keydown',e=>{
+  const typing=e.target.matches('input,textarea,select,[contenteditable]');
+  if(e.key==='Escape'){connecting=null;drag=null;renderNodes();return;}
+  if(typing||$('#modal').open)return;
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();undo(e.shiftKey);return;}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();exportProject();return;}
+  if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();deleteSelected();}
+  if(e.key.toLowerCase()==='f'){e.preventDefault();fitCanvas();}
+  if(e.key==='/'){e.preventDefault();sequenceDock.reveal('library');$('#search').focus();}
+  if(e.key==='Enter'&&e.target.matches('.node'))selectNode(e.target.dataset.id,true);
+  if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-phase]')){e.preventDefault();selectNode(e.target.dataset.phase,true);}
+  if(e.key.startsWith('Arrow')&&selected&&(e.target===$('#canvas')||e.target.matches('.node'))){e.preventDefault();const n=current(),step=e.shiftKey?40:8;mutate(()=>{n.x=Math.max(0,n.x+(e.key==='ArrowRight'?step:e.key==='ArrowLeft'?-step:0));n.y=Math.max(0,n.y+(e.key==='ArrowDown'?step:e.key==='ArrowUp'?-step:0));});$('#canvas').focus({preventScroll:true});}
+});
+$('#import-file').addEventListener('change',async e=>{
+  const file=e.target.files[0];if(!file)return;
+  try{if(file.size>2_000_000)throw new Error('文件超过 2 MB，请选择实验序列 JSON');const next=validateProject(JSON.parse(await file.text()));mutate(()=>{project=next;selected=project.nodes[0]?.id;},'实验序列已导入');fitCanvas();}
+  catch(err){toast(err instanceof SyntaxError?'JSON 语法不正确，原实验已保留':err.message,true);}e.target.value='';
+});
+$('#modal').addEventListener('click',e=>{if(e.target===$('#modal')){const r=$('#modal').getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)$('#modal').close();}});
+let resizeFrame;
+new ResizeObserver(()=>{
+  cancelAnimationFrame(resizeFrame);
+  resizeFrame=requestAnimationFrame(()=>{if(!drag)fitCanvas();});
+}).observe($('#canvas'));
+new ResizeObserver(renderTimeline).observe($('#timeline-chart'));
+window.addEventListener('pagehide',()=>{if(saveTimer&&!saveFailed&&!loadError){try{localStorage.setItem(KEY,JSON.stringify(project));}catch{}}});
+
+renderAll();requestAnimationFrame(fitCanvas);if(loadError)toast(loadError,true);
+
+</script>
+</head>
+<body>
+  <div id="app"></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <dialog id="modal"></dialog>
+  <input id="import-file" type="file" accept=".json,.atom" hidden>
+</body>
+</html>

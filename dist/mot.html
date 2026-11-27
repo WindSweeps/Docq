@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#111a1d">
+  <title>镱原子 3D MOT · Atom Studio</title>
+  <link rel="icon" href="./favicon.svg">
+  <link rel="stylesheet" href="./mot.css">
+  <link rel="stylesheet" href="./dock.css">
+  <script type="module" src="./mot.js"></script>
+</head>
+<body class="mot-page">
+  <header class="mot-header">
+    <a class="mot-brand" href="./index.html" aria-label="返回实验总览"><img src="./favicon.svg" alt="" width="26" height="26">Atom Studio</a>
+    <h1>镱原子 3D MOT</h1>
+    <a class="mot-workspace-link" href="./workspace.html?feature=mot">联合工作区</a>
+    <div id="mot-layout"></div>
+  </header>
+  <main id="mot-workspace" aria-label="三维磁光阱模拟工作区">
+    <div id="mot-blue" class="mot-surface"></div>
+    <div id="mot-sequence" class="mot-surface"></div>
+    <section id="mot-results" aria-label="最近完成的模拟结果">
+      <p class="mot-pending">完成一批原子轨迹计算后，这里会保留该批次的捕获、成像和参数记录。</p>
+    </section>
+  </main>
+  <div id="mot-engines"></div>
+</body>
+</html>
