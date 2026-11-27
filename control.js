@@ -102,6 +102,8 @@ function refresh(reason,channelId) {
   }
 }
 function queue() {
+  if (timing.hasInteraction()) {status('请先结束脉冲拖拽');return;}
+  if (!timing.commitInspector()) return;
   if (!state.isDirty) return;
   try {
     const staged=state.queue(Date.now());

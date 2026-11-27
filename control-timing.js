@@ -1,16 +1,36 @@
-import {channels,groups,clamp,stamp,createStageLens,durationLabel,snapTime,rampValue,editNode,rampLaws} from './control-model.js';
+import {channels,groups,clamp,stamp,createStageLens,durationLabel,snapTime,rampValue,editNode,rampLaws,sequenceDuration} from './control-model.js';
 
 const svgNS = 'http://www.w3.org/2000/svg';
 const cssColor = name => getComputedStyle(document.documentElement).getPropertyValue('--'+name).trim();
 const displayTime = time => time.toFixed(3) + ' μs';
 
+function decimalValue(input, {label,min,max,tick}, previous) {
+  const text=input.value.trim();
+  const value=Number(text);
+  if (!/^-?(?:\d+(?:\.\d+)?|\.\d+)$/.test(text) || !Number.isFinite(value)) {
+    throw new Error(label+'须填写十进制数字');
+  }
+  if (value<min || value>max) throw new Error(label+'须在 '+min+' 到 '+max+' 之间');
+  if (tick && value!==previous) {
+    const fraction=(text.split('.')[1]??'').replace(/0+$/,'');
+    const nanos=Math.round(value*1000);
+    if (fraction.length>3 || nanos%Math.round(tick*1000)!==0) {
+      throw new Error(label+'须对齐 '+durationLabel(tick,0)+' 时钟步长');
+    }
+  }
+  return value;
+}
+
 export function mountTiming({state,changed,status,reduceMotion}) {
   const id = name => document.getElementById(name);
+  const view=id('timing-frame'), overlay=id('wave-overlay');
   const timeline=id('timeline'), tracks=id('tracks'), rows=id('rows'), stages=id('stages'), waves=id('waves');
   const handles=id('handles'), tethers=id('tethers'), inspector=id('inspector'), offset=id('offset');
   const original = state.draftWorkingCopy.stages;
   let viewStages=original.map(stage=>({...stage})), zoom=1, lens, labelWidth, drawFrame=0, interaction, hover, selected;
-  let nativeScroll=0, scrollBias=0, pointerX;
+  let nativeScroll=0, scrollBias=0, pointerX, lensWidth, editor;
+  const scrollX = () => timeline.scrollLeft+scrollBias;
+  const projectX = x => x-timeline.getBoundingClientRect().left-labelWidth+scrollX();
   const rowByChannel=new Map();
   const primaryPalette = {'Yb-171':'#38bdf8','Sr-88':'#63baff','Rb-87':'#d3809d'};
   const channelColor = channel => channel.color==='singlet-blue' ? primaryPalette[state.draftWorkingCopy.species] : cssColor('ch-'+channel.color);
@@ -133,18 +153,26 @@ export function mountTiming({state,changed,status,reduceMotion}) {
   }
   function recalc() {
     const width=rightWidth();
+    lensWidth=width;
     lens=createStageLens(viewStages,width,zoom);
     tracks.style.setProperty('--time-width',lens.width+'px');
     ruler(lens);
     render();
   }
   function zoomAt(cursor,factor,local) {
-    const absolute=cursor+timeline.scrollLeft+scrollBias;
+    const absolute=cursor+scrollX();
     const stage=lens.atX(absolute);
     if (stage.collapsed) return;
     const anchor=lens.toTime(absolute);
-    if (local) viewStages=viewStages.map(item=>item.id===stage.id?{...item,visualWeight:clamp(item.visualWeight*factor,.14,20)}:item);
-    else zoom=clamp(zoom*factor,1,32);
+    if (local) {
+      const weight=clamp(stage.visualWeight*factor,.14,20);
+      if (weight===stage.visualWeight) return;
+      viewStages=viewStages.map(item=>item.id===stage.id?{...item,visualWeight:weight}:item);
+    } else {
+      const next=clamp(zoom*factor,1,32);
+      if (next===zoom) return;
+      zoom=next;
+    }
     recalc();
     const desired=lens.toX(anchor)-cursor;
     timeline.scrollLeft=desired;
@@ -248,24 +276,21 @@ export function mountTiming({state,changed,status,reduceMotion}) {
           button.onpointerdown=event=>grab(event,node.id,edge);
           button.onmouseenter=()=>{hover=node.id;render();};
           button.onmouseleave=()=>{hover=null;render();};
-          button.onclick=()=>{if (!interaction) select(node.id);};
+          button.onclick=event=>{if (event.detail===0 && !interaction) select(node.id);};
           button.onkeydown=event=>keyMove(event,node.id,edge);
           handles.append(button);
         }
         const label=chLabel(node)+' '+({start:'起点',end:'终点',curve:'曲率'})[edge];
         button.setAttribute('aria-label',label);button.title=label+' · '+(edge==='curve'?durationLabel(node.tauUs??node.durationUs):displayTime(edge==='end'?node.resolvedStartUs+node.durationUs:node.resolvedStartUs));
         button.style.setProperty('--channel-color',channelColor(channels[node.channelId]));
-        button.style.transform='translate3d('+(x-scrollBias-(edge==='curve'?6:4))+'px,'+(centerY-(edge==='curve'?6:12))+'px,0)';
+        button.style.transform='translate3d('+(x-x0-(edge==='curve'?6:4))+'px,'+(centerY-y0-(edge==='curve'?6:12))+'px,0)';
       }
     }
     for (const button of handles.children) button.classList.toggle('active',interaction?.button===button);
     for (const button of [...handles.children]) if (!desired.has(button.dataset.key) && interaction?.button!==button) button.remove();
-    handles.style.width=lens.width+'px';handles.style.height=tracks.scrollHeight+'px';
-    handles.style.clipPath='inset('+y0+'px '+Math.max(0,lens.width-timeline.scrollLeft-width)+'px '+Math.max(0,tracks.scrollHeight-y0-height)+'px '+timeline.scrollLeft+'px)';
   }
   function drawTethers(layout,x0,y0,width,height) {
-    tethers.style.transform='translate('+timeline.scrollLeft+'px,'+y0+'px)';
-    tethers.setAttribute('width',width);tethers.setAttribute('height',height);tethers.style.overflow='hidden';
+    tethers.setAttribute('width',width);tethers.setAttribute('height',height);
     const nodes=state.draftWorkingCopy.nodes, active=interaction?.id??hover??selected;
     const connected=new Set(active?[active]:[]);
     for (let i=0;i<Object.keys(nodes).length;i++) {
@@ -291,9 +316,9 @@ export function mountTiming({state,changed,status,reduceMotion}) {
   function paint() {
     drawFrame=0;
     if (!lens) return;
-    const x0=timeline.scrollLeft+scrollBias, y0=timeline.scrollTop+56, width=rightWidth(), height=Math.max(0,timeline.clientHeight-56);
+    const x0=scrollX(), y0=timeline.scrollTop+56, width=lensWidth, height=Math.max(0,timeline.clientHeight-56);
+    overlay.style.width=width+'px';overlay.style.height=height+'px';
     if (!height) return;
-    waves.style.transform='translate('+timeline.scrollLeft+'px,'+y0+'px)';
     const ctx=clearAndSize(waves,width,height), layout=rowLayout();
     ctx.translate(-x0,-y0);
     const rowColors=['#0f141d','#121824'];
@@ -343,35 +368,103 @@ export function mountTiming({state,changed,status,reduceMotion}) {
       state.draftWorkingCopy=editNode(sequence,nodeId,node);changed('draft');select(nodeId);
     } catch (error) {status(error.message);}
   }
-  function select(nodeId) {
-    selected=nodeId;
-    const node=state.draftWorkingCopy.nodes[nodeId], channel=channels[node.channelId];
-    inspector.hidden=false;
-    inspector.innerHTML='<b></b><label>起点 μs<input type="number" name="start" required></label><label>持续 μs<input type="number" name="duration" required></label>'+
-      (channel.kind==='TTL'?'':'<label>起值 '+channel.unit+'<input type="number" name="from" step="any" required></label><label>终值 '+channel.unit+'<input type="number" name="to" step="any" required></label><label>曲线<select name="law"></select></label><label>采样 μs<input type="number" name="sample" step="any" required></label>')+
-      '<button type="submit">更新草稿</button><button type="button" name="close">关闭</button>';
-    inspector.querySelector('b').textContent=chLabel(node);
-    const fields=inspector.elements;
-    fields.start.value=node.resolvedStartUs;fields.duration.value=node.durationUs;
-    fields.start.step='any';fields.duration.step='any';
-    if (fields.law) {
-      for (const law of rampLaws) fields.law.add(new Option(({STEP:'Step',LINEAR:'Linear',EXPONENTIAL:'Exponential',MIN_JERK:'Minimum-Jerk'})[law],law));
-      fields.law.value=node.law;fields.from.value=node.vStart;fields.to.value=node.vEnd;fields.sample.value=node.dacSampleStepUs??channel.tick;
+  const fieldFormat=new Intl.NumberFormat('en-US',{useGrouping:false,maximumSignificantDigits:17});
+  const unsavedEditor = () => editor?.fields.some(field=>field.input.value!==field.baseline);
+  function closeInspector() {
+    inspector.hidden=true;editor=null;selected=null;render();
+  }
+  function syncEditor() {
+    if (!editor || unsavedEditor()) return;
+    const node=state.draftWorkingCopy.nodes[editor.nodeId];
+    for (const field of editor.fields) {
+      const value=node[field.key]??field.defaultValue;
+      const formatted=field.key==='law'?value:fieldFormat.format(value);
+      if (formatted!==field.baseline) field.input.value=formatted;
+      field.baseline=formatted;
     }
-    fields.close.onclick=()=>{inspector.hidden=true;selected=null;render();};
-    inspector.onsubmit=event=>{
-      event.preventDefault();
-      try {
-        const start=snapTime(fields.start.valueAsNumber,channel.tick);
-        const updates=shiftStart(node,start-node.resolvedStartUs);
-        updates.durationUs=fields.duration.valueAsNumber;
-        if (fields.law) Object.assign(updates,{law:fields.law.value,vStart:fields.from.valueAsNumber,vEnd:fields.to.valueAsNumber,dacSampleStepUs:fields.sample.valueAsNumber,tauUs:node.tauUs??updates.durationUs/3.2});
-        state.draftWorkingCopy=editNode(state.draftWorkingCopy,nodeId,updates);
-        changed('draft');select(nodeId);
-      } catch (error) {status(error.message);}
-    };
+  }
+  function select(nodeId) {
+    if (editor?.nodeId===nodeId) return;
+    if (unsavedEditor()) {status('请先更新或关闭当前脉冲参数');return;}
+    selected=nodeId;
+    const sequence=state.draftWorkingCopy;
+    const node=sequence.nodes[nodeId], channel=channels[node.channelId], total=sequenceDuration(sequence);
+    const specs=[
+      {key:'resolvedStartUs',name:'start',label:'起点',unit:'μs',min:0,max:total-channel.tick,tick:channel.tick},
+      {key:'durationUs',name:'duration',label:'持续时间',unit:'μs',min:channel.tick,max:total,tick:channel.tick}
+    ];
+    if (channel.kind!=='TTL') specs.push(
+      {key:'vStart',name:'from',label:'起值',unit:channel.unit,min:channel.min,max:channel.max},
+      {key:'vEnd',name:'to',label:'终值',unit:channel.unit,min:channel.min,max:channel.max},
+      {key:'law',name:'law',label:'曲线'},
+      {key:'dacSampleStepUs',name:'sample',label:'采样间隔',unit:'μs',min:channel.tick,max:total,tick:channel.tick,defaultValue:channel.tick}
+    );
+    const heading=document.createElement('b');
+    heading.textContent=chLabel(node);heading.title=chLabel(node);
+    const fields=specs.map(spec=>{
+      const label=document.createElement('label');
+      const input=document.createElement(spec.key==='law'?'select':'input');
+      input.name=spec.name;
+      if (input instanceof HTMLSelectElement) {
+        for (const law of rampLaws) input.add(new Option(({STEP:'Step',LINEAR:'Linear',EXPONENTIAL:'Exponential',MIN_JERK:'Minimum-Jerk'})[law],law));
+      } else {
+        input.type='text';input.inputMode='decimal';input.autocomplete='off';input.spellcheck=false;
+        input.required=true;input.className='num-tabular';
+        input.title=spec.min+' 到 '+spec.max+' '+spec.unit+(spec.tick?'，步长 '+durationLabel(spec.tick,0):'');
+        input.setAttribute('aria-describedby','status');
+      }
+      label.append(spec.label+(spec.unit?' '+spec.unit:''),input);
+      input.oninput=()=>{
+        if (input.hasAttribute('aria-invalid')) {input.removeAttribute('aria-invalid');status('');}
+      };
+      return {...spec,labelElement:label,input,baseline:''};
+    });
+    const submit=document.createElement('button'),close=document.createElement('button');
+    submit.type='submit';submit.textContent='更新草稿';
+    close.type='button';close.textContent='关闭';close.onclick=closeInspector;
+    inspector.replaceChildren(heading,...fields.map(field=>field.labelElement),submit,close);
+    editor={nodeId,fields};
+    for (const field of fields) field.baseline=field.input.value;
+    syncEditor();
+    inspector.hidden=false;
     render();
   }
+  function commitInspector() {
+    if (!unsavedEditor()) return true;
+    const {nodeId,fields}=editor, sequence=state.draftWorkingCopy;
+    const node=sequence.nodes[nodeId], values={};
+    const invalid=(field,message)=>{
+      field.input.setAttribute('aria-invalid','true');
+      field.input.focus({preventScroll:true});status(message);return false;
+    };
+    for (const field of fields) {
+      const {key,input,baseline}=field;
+      const previous=node[key]??field.defaultValue;
+      try {
+        input.removeAttribute('aria-invalid');
+        if (input.value===baseline) values[key]=previous;
+        else if (key==='law') {
+          if (!rampLaws.includes(input.value)) throw new Error('请选择有效的曲线类型');
+          values[key]=input.value;
+        } else values[key]=decimalValue(input,field,previous);
+      } catch (error) {
+        return invalid(field,error.message);
+      }
+    }
+    try {
+      const {resolvedStartUs,...updates}=values;
+      if (stamp(resolvedStartUs+updates.durationUs)>sequenceDuration(sequence)) {
+        return invalid(fields[updates.durationUs!==node.durationUs?1:0],'脉冲终点超出序列范围');
+      }
+      if (updates.law==='EXPONENTIAL') updates.tauUs=node.tauUs??updates.durationUs/3.2;
+      state.draftWorkingCopy=editNode(sequence,nodeId,{...updates,...shiftStart(node,resolvedStartUs-node.resolvedStartUs)});
+      for (const field of fields) field.baseline=field.input.value;
+      syncEditor();status('草稿已更新');changed('draft');return true;
+    } catch (error) {
+      status(error.message);return false;
+    }
+  }
+  inspector.onsubmit=event=>{event.preventDefault();commitInspector();};
   const shiftStart=(node,delta)=>node.anchor?{anchor:{...node.anchor,offsetUs:stamp(node.anchor.offsetUs+delta)}}:{offsetUs:stamp(node.offsetUs+delta)};
   function dragField(node,edge,target) {
     if (edge==='start') return shiftStart(node,target-node.resolvedStartUs);
@@ -380,29 +473,32 @@ export function mountTiming({state,changed,status,reduceMotion}) {
   function keyMove(event,nodeId,edge) {
     if (!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key)) return;
     event.preventDefault();
+    if (unsavedEditor()) {status('请先更新或关闭当前脉冲参数');return;}
     const node=state.draftWorkingCopy.nodes[nodeId], step=channels[node.channelId].tick*(event.shiftKey?100:1), sign=['ArrowRight','ArrowUp'].includes(event.key)?1:-1;
     try {
       const updates=edge==='curve'?{law:'EXPONENTIAL',tauUs:Math.max(step,(node.tauUs??node.durationUs/3.2)*(1+sign*.1))}:dragField(node,edge,stamp(node.resolvedStartUs+(edge==='end'?node.durationUs:0)+step*sign));
-      state.draftWorkingCopy=editNode(state.draftWorkingCopy,nodeId,updates);changed('draft');select(nodeId);
+      state.draftWorkingCopy=editNode(state.draftWorkingCopy,nodeId,updates);syncEditor();changed('draft');
     } catch (error) {status(error.message);}
   }
   function grab(event,nodeId,edge) {
-    if (event.button!==0) return;
+    if (event.button!==0 || interaction) return;
     const button=event.currentTarget, original=state.draftWorkingCopy, node=original.nodes[nodeId], channel=channels[node.channelId];
+    if (unsavedEditor()) {status('请先更新或关闭当前脉冲参数');return;}
+    event.preventDefault();
+    button.focus({preventScroll:true});
     const bind=event.shiftKey&&edge==='start';
     interaction={id:nodeId,button,original,bind};
     button.setPointerCapture(event.pointerId);
-    const startX=event.clientX,startY=event.clientY;
+    const startX=event.clientX,startY=event.clientY,startTime=lens.toTime(projectX(startX));
     let moved=false;
     const move=e=>{
-      const base=tracks.getBoundingClientRect(), x=e.clientX-base.left-labelWidth+scrollBias,y=e.clientY-base.top;
+      const x=projectX(e.clientX),y=e.clientY-tracks.getBoundingClientRect().top;
       if (!moved && Math.hypot(e.clientX-startX,e.clientY-startY)<1) return;
       moved=true;
       if (bind) {interaction.position={x,y};render();return;}
       const stage=lens.atX(x);
       if (stage.collapsed) return;
-      const time0=lens.toTime(startX-base.left-labelWidth+scrollBias);
-      const time=snapTime(node.resolvedStartUs+(edge==='end'?node.durationUs:0)+lens.toTime(x)-time0,channel.tick);
+      const time=snapTime(node.resolvedStartUs+(edge==='end'?node.durationUs:0)+lens.toTime(x)-startTime,channel.tick);
       try {
         const update=edge==='curve'?{law:'EXPONENTIAL',tauUs:clamp((node.tauUs??node.durationUs/3.2)*Math.exp((startY-e.clientY)/24),channel.tick,node.durationUs*12)}:dragField(node,edge,time);
         if (edge!=='curve' && channel.kind!=='TTL' && Math.abs(startY-e.clientY)>2) {
@@ -412,8 +508,11 @@ export function mountTiming({state,changed,status,reduceMotion}) {
         state.draftWorkingCopy=editNode(original,nodeId,update);
         const delta=stamp(time-(node.resolvedStartUs+(edge==='end'?node.durationUs:0)));
         offset.textContent=edge==='curve'?'τ '+durationLabel(update.tauUs):((delta>=0?'+':'')+durationLabel(delta,3)+' | t = '+displayTime(time));
-        offset.style.transform='translate3d('+Math.max(labelWidth,x-scrollBias+labelWidth-36)+'px,'+Math.max(timeline.scrollTop+57,y-30)+'px,0)';
-        offset.hidden=false;changed('preview');
+        offset.hidden=false;
+        const left=clamp(x-scrollX()-36,0,Math.max(0,lensWidth-offset.offsetWidth));
+        const top=Math.max(0,y-timeline.scrollTop-56-30);
+        offset.style.transform='translate3d('+left+'px,'+top+'px,0)';
+        changed('preview');
       } catch (error) {status(error.message);}
     };
     const finish=e=>{
@@ -437,7 +536,8 @@ export function mountTiming({state,changed,status,reduceMotion}) {
         state.ghostTimer=setTimeout(()=>{state.ghost=null;render();},reduceMotion()?0:420);
       }
       interaction=null;offset.hidden=true;
-      if (e.type!=='pointercancel' && (!moved || selected===nodeId)) select(nodeId);
+      if (e.type!=='pointercancel' && !moved) select(nodeId);
+      if (moved) syncEditor();
       if (original!==state.draftWorkingCopy) changed('draft');else render();
     };
     button.addEventListener('pointermove',move);
@@ -482,19 +582,23 @@ export function mountTiming({state,changed,status,reduceMotion}) {
     }
     render();
   },{passive:true});
-  timeline.addEventListener('wheel',event=>{
-    if (event.shiftKey || Math.abs(event.deltaX)>Math.abs(event.deltaY) || event.target.closest('.channel-label,.ruler-label,.group')) return;
+  view.addEventListener('wheel',event=>{
+    if (event.shiftKey || Math.abs(event.deltaX)>Math.abs(event.deltaY) || event.target.closest('.channel-label,.ruler-label,.group')) {
+      if (overlay.contains(event.target)) {event.preventDefault();timeline.scrollLeft+=event.deltaX||event.deltaY;}
+      return;
+    }
     // Chromium wheel events may round clientX to a CSS pixel while pointer events retain subpixels.
     const clientX=Math.abs(pointerX-event.clientX)<1?pointerX:event.clientX;
     const cursor=clientX-timeline.getBoundingClientRect().left-labelWidth;
     if (cursor<0) return;
     event.preventDefault();
+    if (interaction) return;
     zoomAt(cursor,Math.exp(-clamp(event.deltaY,-140,140)*.002),event.altKey);
   },{passive:false});
-  timeline.addEventListener('pointermove',event=>{
+  view.addEventListener('pointermove',event=>{
     pointerX=event.clientX;
-    const x=pointerX-timeline.getBoundingClientRect().left-labelWidth+timeline.scrollLeft+scrollBias;
-    if (x<timeline.scrollLeft+scrollBias || interaction) return;
+    const x=projectX(pointerX);
+    if (x<scrollX() || interaction) return;
     const time=lens.toTime(x), stage=lens.atX(x);
     id('cursor').textContent=stage.collapsed?stage.label+' · 已折叠':'t = '+displayTime(time);
     const node=state.draftWorkingCopy.nodes[hover];
@@ -504,16 +608,19 @@ export function mountTiming({state,changed,status,reduceMotion}) {
       id('cursor').textContent+=' · '+slope.toFixed(3)+' '+channels[node.channelId].unit+'/ms';
     }
   });
-  timeline.addEventListener('pointerleave',()=>{pointerX=undefined;});
+  view.addEventListener('pointerleave',()=>{pointerX=undefined;});
   id('zoom-out').onclick=()=>zoomAt(rightWidth()*.5,1/1.4,false);
   id('zoom-in').onclick=()=>zoomAt(rightWidth()*.5,1.4,false);
-  new ResizeObserver(recalc).observe(timeline);
+  new ResizeObserver(()=>{
+    if (rightWidth()!==lensWidth) recalc();
+    else render();
+  }).observe(timeline);
   new ResizeObserver(render).observe(rows);
   recalc();
-  return {render,outputs,updatePalette,closeInspector:()=>{inspector.hidden=true;selected=null;render();},resetDraft:()=>{
+  return {render,outputs,updatePalette,closeInspector,commitInspector,hasInteraction:()=>Boolean(interaction),resetDraft:()=>{
     if (interaction) {
       interaction.button.dispatchEvent(new PointerEvent('pointercancel'));
     }
-    inspector.hidden=true;selected=null;hover=null;render();
+    hover=null;closeInspector();
   }};
 }

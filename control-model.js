@@ -105,8 +105,14 @@ export function resolveSequence(sequence) {
     if (!node) throw new Error('找不到因果锚点 ' + id);
     const channel = channels[node.channelId];
     if (!channel) throw new Error('未知物理通道');
+    const stage = stageById.get(node.stageId);
+    if (!stage || !Number.isFinite(node.offsetUs) || !Number.isFinite(node.durationUs) ||
+        node.durationUs<channel.tick || (node.anchor &&
+        (!Number.isFinite(node.anchor.offsetUs) || !['START','END'].includes(node.anchor.referenceEdge)))) {
+      throw new Error(id + ' 的时序参数类型或时钟步长无效');
+    }
     visiting.add(id);
-    let start = stageById.get(node.stageId).tStartUs + node.offsetUs;
+    let start = stage.tStartUs + node.offsetUs;
     if (node.anchor) {
       const parent = resolve(node.anchor.parentNodeId);
       const edge = parent.resolvedStartUs + (node.anchor.referenceEdge === 'END' ? parent.durationUs : 0);
@@ -115,7 +121,7 @@ export function resolveSequence(sequence) {
     const resolvedStartUs = snapTime(start,channel.tick);
     const durationUs = snapTime(node.durationUs,channel.tick);
     const validValues = [node.vStart,node.vEnd].every(value => Number.isFinite(value) && value >= channel.min && value <= channel.max && (channel.kind !== 'TTL' || Number.isInteger(value)));
-    if (!Number.isFinite(resolvedStartUs) || !Number.isFinite(durationUs) || durationUs < channel.tick || resolvedStartUs < 0 || stamp(resolvedStartUs + durationUs) > total)
+    if (!Number.isFinite(resolvedStartUs) || !Number.isFinite(durationUs) || start < 0 || resolvedStartUs < 0 || stamp(resolvedStartUs + durationUs) > total)
       throw new Error(id + ' 的边沿超出序列范围或板卡时钟精度');
     if (!validValues || !rampLaws.includes(node.law) || (channel.kind === 'TTL' && node.law !== 'STEP') ||
       (node.law === 'EXPONENTIAL' && !(node.tauUs > 0 && Number.isFinite(node.tauUs))) ||
