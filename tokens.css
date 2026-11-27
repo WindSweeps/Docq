@@ -1,0 +1,36 @@
+:root {
+  --bg-void: #07090D;
+  --bg-canvas: #0B0E14;
+  --bg-track-odd: #0F141D;
+  --bg-track-even: #121824;
+  --bg-panel: #171F2E;
+  --bg-elevated: #1E293B;
+  --border-hairline: rgba(148, 163, 184, 0.14);
+  --border-focus: rgba(56, 189, 248, 0.65);
+  --text-primary: #F1F5F9;
+  --text-secondary: #94A3B8;
+  --text-muted: #64748B;
+  --font-ui: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", "IBM Plex Mono", monospace;
+  --ch-singlet-blue: #38BDF8;
+  --ch-narrow-green: #34D399;
+  --ch-odt-amber: #F59E0B;
+  --ch-mag-teal: #2DD4BF;
+  --ch-rf-violet: #A78BFA;
+  --ch-probe-pink: #F472B6;
+  --state-live-hw: #10B981;
+  --state-staged: #38BDF8;
+  --state-draft: #FBBF24;
+  --state-fault-open: #EF4444;
+  --state-fault-ack: #D97706;
+  --dur-instant: 0ms;
+  --dur-short: 100ms;
+  --dur-main: 240ms;
+  --dur-long: 420ms;
+  --ease-hud: cubic-bezier(0.20, 0.74, 0.22, 1.00);
+}
+.num-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: -0.02em;
+}
