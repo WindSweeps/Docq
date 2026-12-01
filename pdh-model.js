@@ -2,27 +2,59 @@
 // PDH beat follows Eric Black, LIGO-T980045, with an explicit mixer sign convention.
 export const PDH_DEFAULTS = Object.freeze({ linewidth:200, modulation:10, loFrequency:10, clockPpm:.01, beta:0.3, phase:0, offset:150, kp:0.7, ki:18, delay:4, noise:2, polarity:1, closed:true });
 export const PDH_LIMITS = Object.freeze({ linewidth:[20,1000], modulation:[0.02,40], loFrequency:[0.02,40], clockPpm:[-10,10], beta:[0,1.2], phase:[-180,180], offset:[-60000,60000], kp:[0,6], ki:[0,120], delay:[0,100], noise:[0,30] });
+// 445 MHz is the SynthNV setting. The frequency-plan diagram uses 420 MHz.
+// The document gives DDS voltage but no calibrated EOM modulation indices.
+export const YB556_DEFAULTS = Object.freeze({...PDH_DEFAULTS,method:'yb556',
+  shiftFrequency:445,shiftBeta:.9,modulation:10,loFrequency:10,clockPpm:0,phase:71,slowEnabled:false,scanHalfSpanKHz:1000});
+export const YB556_LIMITS = Object.freeze({shiftFrequency:[350,550],shiftBeta:[0,1.2],scanHalfSpanKHz:[10,800000]});
+const YB556_OFFSET_LIMITS = Object.freeze([-800000,800000]);
+export const pdhOffsetLimits = config => config.method==='yb556' ? YB556_OFFSET_LIMITS : PDH_LIMITS.offset;
 export const PDH_DT=0.002;
 export const ACTUATOR_LIMIT=2000;
 export const clamp=(x,min,max)=>Math.max(min,Math.min(max,x));
 
+/** Frequencies at the selected negative first-order lock point.
+ * detuning is (carrier - shift tone - cavity), in kHz, on the IR arm.
+ * atomLightTHz includes the green experiment arm's +1 double-pass 100 MHz AOM.
+ */
+export function yb556Frequencies(config, detuningKHz) {
+  const cavityTHz = 269.6928, atomicTHz = 539.3866;
+  const sidebandTHz = cavityTHz + detuningKHz / 1e9;
+  const carrierTHz = sidebandTHz + config.shiftFrequency / 1e6;
+  const greenTHz = 2 * carrierTHz;
+  const atomLightTHz = greenTHz + 200 / 1e6;
+  const atomDetuningMHz = 2 * (config.shiftFrequency + detuningKHz / 1000) - 800;
+  return {cavityTHz,sidebandTHz,carrierTHz,greenTHz,atomLightTHz,atomicTHz,atomDetuningMHz};
+}
+
 export function validatePDH(input) {
   if(!input||typeof input!=='object')throw new Error('配置必须为 PDH 参数对象');
+  if(input.method!==undefined && input.method!=='yb556')throw new Error('不支持的锁频方法');
   // Earlier saves used one oscillator for both paths.
   input={loFrequency:input.modulation,clockPpm:0,...input};
-  const result={};
-  for(const [key,[min,max]] of Object.entries(PDH_LIMITS)) {
+  const yb=input.method==='yb556';
+  if(yb && input.scanHalfSpanKHz===undefined)input={...input,scanHalfSpanKHz:YB556_DEFAULTS.scanHalfSpanKHz};
+  const result=yb?{method:'yb556'}:{};
+  const limits=yb?{...PDH_LIMITS,...YB556_LIMITS,offset:YB556_OFFSET_LIMITS}:PDH_LIMITS;
+  for(const [key,[min,max]] of Object.entries(limits)) {
     if(typeof input[key]!=='number'||!Number.isFinite(input[key])||input[key]<min||input[key]>max)throw new Error(`${key} 超出范围 ${min}–${max}`);
     result[key]=input[key];
   }
   if(input.polarity!==1&&input.polarity!==-1)throw new Error('反馈极性应为 +1 或 −1');
   if(typeof input.closed!=='boolean')throw new Error('闭环反馈设置无效');
+  if(yb) {
+    result.slowEnabled=input.slowEnabled===undefined?true:input.slowEnabled;
+    if(typeof result.slowEnabled!=='boolean')throw new Error('慢环使能设置无效');
+  }
   return {...result,polarity:input.polarity,closed:input.closed};
 }
 
 // RF1 defines the frequency reference for the simulation. A positive relative
 // clock error increases RF2's actual frequency. Frequencies in the UI are MHz.
 export function beatFrequencyHz(config) {
+  // In the 556 nm setup the demodulator PLL tracks Input 2. The separate
+  // high-frequency synthesizer offsets the optical sideband, not the mixer LO.
+  if(config.method==='yb556')return 0;
   const lo = config.loFrequency ?? config.modulation;
   const beat = (lo - config.modulation) * 1e6 + lo * (config.clockPpm ?? 0);
   return Math.abs(beat) < 1e-8 ? 0 : beat;
@@ -41,10 +73,16 @@ export function cavityResponse(detuning,linewidth) {
   return {re:x*x/den,im:-x/den,reflection:x*x/den,transmission:1/den};
 }
 export function preparePDH(config) {
-  return {gamma:config.linewidth/2,linewidth:config.linewidth,fm:config.modulation*1000,phase:config.phase*Math.PI/180,
+  const yb=config.method==='yb556';
+  const shiftModes=yb?Array.from({length:9},(_,i)=>({
+    // detuning on this page is relative to the m=-1 sideband lock point.
+    offset:(i-4+1)*config.shiftFrequency*1000,power:besselJ(i-4,config.shiftBeta)**2
+  })):null;
+  return {gamma:config.linewidth/2,linewidth:config.linewidth,fm:config.modulation*1000,
+    phase:(config.phase-(yb?71:0))*Math.PI/180,shiftModes,carrierOffset:yb?config.shiftFrequency*1000:0,
     orders:Array.from({length:9},(_,i)=>({n:i-4,j:besselJ(i-4,config.beta)}))};
 }
-export function opticalSignal(detuning,prepared,phase=prepared.phase) {
+function modulationGroup(detuning,prepared) {
   let reflection=0,transmission=0,beatRe=0,beatIm=0,previous=null;
   for(const {n,j} of prepared.orders) {
     const r=cavityResponse(detuning+n*prepared.fm,prepared.linewidth),re=j*r.re,im=j*r.im;
@@ -52,8 +90,25 @@ export function opticalSignal(detuning,prepared,phase=prepared.phase) {
     if(previous){beatRe+=previous.re*re+previous.im*im;beatIm+=previous.im*re-previous.re*im;}
     previous={re,im};
   }
-  const i=-2*beatIm,q=2*beatRe;
-  return {error:i*Math.cos(phase)+q*Math.sin(phase),i,q,reflection,transmission,carrierTransmission:cavityResponse(detuning,prepared.linewidth).transmission};
+  return {i:-2*beatIm,q:2*beatRe,reflection,transmission};
+}
+export function opticalSignal(detuning,prepared,phase=prepared.phase) {
+  let signal;
+  if (prepared.shiftModes) {
+    // Exp[i beta_s sin(omega_s t) + i beta_p sin(omega_p t)] separates
+    // into sideband families m. At the 10 MHz PDH reference, beats between
+    // adjacent n within each family survive demodulation. All other beats
+    // are far outside the low-pass band for these well-separated RF tones.
+    signal={i:0,q:0,reflection:0,transmission:0};
+    for (const {offset,power} of prepared.shiftModes) {
+      if (power===0) continue;
+      const group=modulationGroup(detuning+offset,prepared);
+      signal.i+=power*group.i;signal.q+=power*group.q;
+      signal.reflection+=power*group.reflection;signal.transmission+=power*group.transmission;
+    }
+  } else signal=modulationGroup(detuning,prepared);
+  const carrier=cavityResponse(detuning+prepared.carrierOffset,prepared.linewidth);
+  return {...signal,error:signal.i*Math.cos(phase)+signal.q*Math.sin(phase),carrierTransmission:carrier.transmission};
 }
 export function discriminatorSlope(prepared,phase=prepared.phase) {
   const h=prepared.linewidth*1e-4;
@@ -62,9 +117,15 @@ export function discriminatorSlope(prepared,phase=prepared.phase) {
 export function samplePDH(prepared,span) {
   const points=new Set(Array.from({length:501},(_,i)=>-span+2*span*i/500));
   // Resolve narrow carrier/sideband resonances even in the broad spectral view.
-  for(let n=-4;n<=4;n++)for(let k=-70;k<=70;k++) {
-    const x=n*prepared.fm+k/10*prepared.gamma;
-    if(x>=-span&&x<=span)points.add(x);
+  for(const group of prepared.shiftModes??[{offset:0,power:1}]) {
+    for(const {n,j} of prepared.orders) {
+      const center=-group.offset-n*prepared.fm;
+      if(center+7*prepared.gamma < -span || center-7*prepared.gamma > span || j*j*group.power < 1e-12)continue;
+      for(let k=-70;k<=70;k++) {
+        const x=center+k/10*prepared.gamma;
+        if(x>=-span&&x<=span)points.add(x);
+      }
+    }
   }
   return [...points].sort((a,b)=>a-b).map(x=>({x,...opticalSignal(x,prepared)}));
 }
@@ -76,7 +137,18 @@ function randomNormal(s) {
 }
 export function createPDHState(config,seed=271828) {
   const prepared=preparePDH(config);
-  return {t:0,detuning:config.offset,actuator:0,command:0,integral:0,filterEndpoint:0,filteredError:0,phaseSlipRad:0,noise:0,stepOffset:0,seed,delayLine:[],hold:0,locked:false,saturated:false,signal:opticalSignal(config.offset,prepared)};
+  const state={t:0,detuning:config.offset,actuator:0,command:0,integral:0,filterEndpoint:0,filteredError:0,phaseSlipRad:0,noise:0,stepOffset:0,seed,delayLine:[],hold:0,locked:false,saturated:false,signal:opticalSignal(config.offset,prepared)};
+  if (config.method==='yb556') Object.assign(state,{
+    coarseShiftMHz:config.shiftFrequency,shiftMHz:config.shiftFrequency,fastActuator:0,slowActuator:0
+  });
+  return state;
+}
+export function syncYb556Shift(state,config,prepared) {
+  if (config.method!=='yb556' || config.shiftFrequency===state.shiftMHz) return;
+  state.detuning+=(state.shiftMHz-config.shiftFrequency)*1000;
+  state.shiftMHz=config.shiftFrequency;
+  state.signal=opticalSignal(state.detuning,prepared);
+  state.hold=0; state.locked=false;
 }
 
 const FILTER_HZ = 80;
@@ -88,7 +160,8 @@ function demodulateStep(state, prepared, detuning, beatHz) {
   const signal = opticalSignal(detuning,prepared,start);
   if (beatHz === 0) {
     // The original DC detector used the endpoint of this exact low-pass step.
-    state.filterEndpoint += (signal.error - state.filterEndpoint) * (1 - FILTER_DECAY);
+    const decay=prepared.shiftModes ? Math.exp(-2*Math.PI*100000*PDH_DT) : FILTER_DECAY;
+    state.filterEndpoint += (signal.error - state.filterEndpoint) * (1 - decay);
     state.filteredError = state.filterEndpoint;
     return;
   }
@@ -115,13 +188,22 @@ export function stepPDH(state,config,prepared,options={}) {
   state.t+=dt;
   const memory=Math.exp(-dt/.035);
   state.noise=memory*state.noise+config.noise*Math.sqrt(1-memory*memory)*randomNormal(state);
-  const free=config.offset+state.stepOffset+state.noise;
+  const yb=config.method==='yb556';
+  if(yb)syncYb556Shift(state,config,prepared);
+  const coarse=yb?(state.coarseShiftMHz-config.shiftFrequency)*1000:0;
+  const free=config.offset+coarse+state.stepOffset+state.noise;
   const beatHz=beatFrequencyHz(config);
   if(options.scanning) {
     state.actuator=0;state.command=0;state.integral=0;state.delayLine=[];
-    const span=options.scanSpan||config.linewidth*5;
-    const fraction=(state.t/6)%1;
-    state.detuning=span*(fraction<.5?-1+4*fraction:3-4*fraction)+state.noise;
+    if (yb) {
+      const span=config.scanHalfSpanKHz??YB556_DEFAULTS.scanHalfSpanKHz;
+      state.fastActuator=0;state.slowActuator=0;
+      state.detuning=free+span*(2*((state.t*10)%1)-1);
+    } else {
+      const span=options.scanSpan||config.linewidth*5;
+      const fraction=(state.t/6)%1;
+      state.detuning=span*(fraction<.5?-1+4*fraction:3-4*fraction)+state.noise;
+    }
     demodulateStep(state,prepared,state.detuning,beatHz);
   }else{
     demodulateStep(state,prepared,free+state.actuator,beatHz);
@@ -129,7 +211,7 @@ export function stepPDH(state,config,prepared,options={}) {
     if(state.delayLine.length>52)state.delayLine.shift();
     const delayed=state.delayLine[Math.max(0,state.delayLine.length-1-Math.round(config.delay/1000/dt))];
     // Fixed reference detector calibration, not re-normalized with beta or phase.
-    const reference=4*besselJ(0,.3)*besselJ(1,.3);
+    const reference=4*besselJ(0,.3)*besselJ(1,.3)*(yb ? besselJ(1,YB556_DEFAULTS.shiftBeta)**2 : 1);
     const estimatedError=delayed*prepared.gamma/reference;
     if(config.closed) {
       const candidate=clamp(state.integral+config.ki*estimatedError*dt,-ACTUATOR_LIMIT,ACTUATOR_LIMIT);
@@ -137,7 +219,16 @@ export function stepPDH(state,config,prepared,options={}) {
       if(Math.abs(proposed)<=ACTUATOR_LIMIT||Math.sign(proposed)*(-config.polarity*estimatedError)<=0)state.integral=candidate;
       state.command=clamp(-config.polarity*(config.kp*estimatedError+state.integral),-ACTUATOR_LIMIT,ACTUATOR_LIMIT);
     }else{state.command=0;state.integral=0;}
-    state.actuator+=(state.command-state.actuator)*(1-Math.exp(-dt/.02));
+    if (yb) {
+      // Equivalent IR-frequency corrections. A slow integrator on the fast
+      // output transfers sustained correction from Out2 AOM to Out1 PZT.
+      // Device volts-to-Hz gains and plant dynamics are illustrative.
+      state.fastActuator+=(state.command-state.fastActuator)*(1-Math.exp(-dt/.006));
+      if(config.closed && config.slowEnabled!==false)
+        state.slowActuator=clamp(state.slowActuator+state.fastActuator*dt/.6,-ACTUATOR_LIMIT,ACTUATOR_LIMIT);
+      else if(!config.closed && config.slowEnabled!==false) state.slowActuator*=Math.exp(-dt/.6);
+      state.actuator=state.fastActuator+state.slowActuator;
+    } else state.actuator+=(state.command-state.actuator)*(1-Math.exp(-dt/.02));
     state.detuning=free+state.actuator;
   }
   const phase = prepared.phase + state.phaseSlipRad;
@@ -153,7 +244,7 @@ export function pdhStatus(state,config,prepared,playing,scanning) {
   if(!playing)return {key:'paused',name:state.t?'已暂停':'待运行',tone:'muted'};
   if(scanning)return {key:'scan',name:'扫频中',tone:'blue'};
   if(!config.closed)return {key:'open',name:'开环运行',tone:'amber'};
-  if(config.beta===0)return {key:'weak',name:'鉴频信号弱',tone:'amber'};
+  if(config.beta===0 || (config.method==='yb556' && config.shiftBeta===0))return {key:'weak',name:'鉴频信号弱',tone:'amber'};
   if(beatFrequencyHz(config)!==0)return {key:'beat',name:'差频拍频',tone:'amber'};
   const slope=discriminatorSlope(prepared,prepared.phase+state.phaseSlipRad)*prepared.gamma;
   if(Math.abs(slope)<.03)return {key:'weak',name:'鉴频信号弱',tone:'amber'};
