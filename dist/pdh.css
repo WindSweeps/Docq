@@ -74,6 +74,20 @@
 .yb-bench .bench-node-name .icon { flex-shrink:0; }
 .yb-source-note { margin:10px 0 0; color:var(--muted); line-height:1.65; }
 .yb-source-note strong { color:var(--mint); }
+.pid-probe svg { display:block; width:100%; margin:10px 0 14px; background:#10191d; border-radius:4px; }
+.pid-grid { fill:none; stroke:#314149; stroke-width:.8; }
+.pid-axis { fill:var(--muted); font:8px var(--mono); }
+.pid-line { fill:none; stroke-width:1.6; }
+.pid-line.gain { stroke:#94d8b1; }
+.pid-line.phase { stroke:#c9a6df; }
+#pid-cursor line { stroke:#8f9ca1; stroke-dasharray:2 3; }
+#pid-cursor .gain { fill:#94d8b1; }
+#pid-cursor .phase { fill:#c9a6df; }
+.pid-probe input[type=range] { width:100%; margin:12px 0; }
+.pid-probe-readings,.pid-crossovers { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+.pid-probe-readings { font:var(--small) var(--mono); color:#94d8b1; margin:4px 0 10px; }
+#pid-response-phase { color:#c9a6df; }
+.pid-crossovers .btn { padding:3px 6px; min-height:26px; }
 .rf-lead-label { fill:#a7cdee; font-size:12px; paint-order:stroke; stroke:#111a1f; stroke-width:3px; }
 .rf-lead-label.lo { fill:#e5bd80; }
 .bench-wire.lo { stroke:#e5bd80; stroke-dasharray:5 4; }

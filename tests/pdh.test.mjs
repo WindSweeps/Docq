@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {PDH_DEFAULTS,YB556_DEFAULTS,PDH_DT,besselJ,cavityResponse,preparePDH,opticalSignal,discriminatorSlope,sidebandPowers,createPDHState,stepPDH,pdhStatus,validatePDH,samplePDH,beatFrequencyHz,yb556Frequencies,syncYb556Shift} from '../dist/pdh-model.js';
+import {yb935PidResponse} from '../dist/pdh-model.js';
+import {PDH_DEFAULTS,YB399_DEFAULTS,YB556_DEFAULTS,YB935_DEFAULTS,PDH_DT,besselJ,cavityResponse,preparePDH,opticalSignal,discriminatorSlope,sidebandPowers,createPDHState,stepPDH,pdhStatus,validatePDH,samplePDH,beatFrequencyHz,lockFrequencies,coarseOffsetAfterShift,syncLockShift,yb556Frequencies,syncYb556Shift} from '../dist/pdh-model.js';
 const base=()=>({...PDH_DEFAULTS,clockPpm:0,noise:0});
 function evolve(config,seconds,state=createPDHState(config),options={}){const p=preparePDH(config);for(let n=0;n<Math.round(seconds/PDH_DT);n++)stepPDH(state,config,p,options);return state;}
 test('matched cavity conserves power and uses the declared FWHM',()=>{
@@ -184,3 +185,65 @@ test('556 PZT scan shrinks around the free detuning independently of the plot sp
   stepPDH(s,c,p);
   assert.equal(s.detuning,c.offset);
 });
+
+test('399 equipment and frequency-table scenarios double the upper-sideband-locked carrier before the +280 MHz AOM; 935 sends the undoubled carrier through +400 MHz',()=>{
+  const equipment=lockFrequencies(YB399_DEFAULTS,0);
+  assert.ok(Math.abs(equipment.carrierTHz-375.76330710)<1e-12);
+  assert.ok(Math.abs(equipment.atomLightTHz-751.52689420)<1e-12);
+  assert.ok(Math.abs(equipment.atomDetuningMHz-284.2)<1e-9);
+  const table=lockFrequencies({...YB399_DEFAULTS,shiftFrequency:1150},0);
+  assert.ok(Math.abs(table.carrierTHz-375.76317)<1e-12);
+  assert.equal(table.atomDetuningMHz,10); // the IR and doubled document columns are independently rounded
+  const ion=lockFrequencies(YB935_DEFAULTS,0);
+  assert.ok(Math.abs(ion.carrierTHz-320.57164)<1e-12);
+  assert.ok(Math.abs(ion.atomLightTHz-320.57204)<1e-12);
+  assert.equal(ion.atomDetuningMHz,0);
+  assert.equal(lockFrequencies(YB935_DEFAULTS,250).atomDetuningMHz,.25);
+  assert.ok(Math.abs(lockFrequencies(YB399_DEFAULTS,250).atomDetuningMHz-284.7)<1e-9);
+});
+
+test('935 continuous PID response crosses zero phase between its measured I and D crossover frequencies',()=>{
+  const mid=yb935PidResponse(Math.sqrt(4201*97610));
+  assert.ok(Math.abs(mid.phaseDeg)<1e-12);
+  assert.ok(Math.abs(mid.gainDb+10.7)<1e-12);
+  const low=yb935PidResponse(4201), high=yb935PidResponse(97610);
+  assert.ok(low.phaseDeg < -43 && low.phaseDeg > -45);
+  assert.ok(high.phaseDeg > 43 && high.phaseDeg < 45);
+  assert.ok(low.gainDb > -8 && low.gainDb < -7.8);
+  assert.equal(low.gainDb,high.gainDb);
+  assert.throws(()=>yb935PidResponse(0),RangeError);
+});
+
+for(const preset of [YB399_DEFAULTS,YB935_DEFAULTS]) {
+  test(`${preset.method} captures on its upper sideband, relocks after a disturbance and preserves the optical carrier on RF retune`,()=>{
+    assert.deepEqual(validatePDH(preset),preset);
+    const c={...preset}, p=preparePDH(c);
+    assert.equal(p.filterHz,preset.method==='yb399'?100000:103500);
+    const span=c.shiftFrequency*1300, carrierPeak=c.shiftFrequency*1000;
+    const spectrum=samplePDH(p,span);
+    for(const center of [0,-10000,10000,carrierPeak])assert.ok(spectrum.some(point=>Math.abs(point.x-center)<1e-5));
+    assert.ok(opticalSignal(carrierPeak,p).transmission>3*opticalSignal(0,p).transmission);
+    const s=evolve(c,2);
+    assert.ok(s.locked && Math.abs(s.actuator+c.offset)<10);
+    s.stepOffset+=200;
+    stepPDH(s,c,p);
+    assert.equal(s.locked,false);assert.ok(s.detuning>150);
+    evolve(c,2,s);
+    assert.ok(s.locked && Math.abs(s.actuator+c.offset+200)<10);
+    const previous=lockFrequencies(c,s.detuning);
+    const newConfig={...c,shiftFrequency:c.shiftFrequency+25};
+    syncLockShift(s,newConfig,preparePDH(newConfig));
+    assert.ok(s.detuning>24000 && !s.locked);
+    assert.ok(Math.abs(lockFrequencies(newConfig,s.detuning).carrierTHz-previous.carrierTHz)<1e-12);
+    newConfig.offset=coarseOffsetAfterShift(c,s,newConfig.shiftFrequency);
+    s.coarseShiftMHz=newConfig.shiftFrequency;
+    evolve(newConfig,.1,s);
+    assert.ok(s.detuning>24000 && !s.locked);
+    c.noise=0;
+    const scan=evolve(c,.098,createPDHState(c),{scanning:true,scanSpan:span});
+    assert.ok(Math.abs(scan.detuning-c.offset-960)<1e-8);
+    c.scanHalfSpanKHz=10;
+    evolve(c,.004,scan,{scanning:true,scanSpan:span});
+    assert.ok(Math.abs(scan.detuning-c.offset+9.6)<1e-8);
+  });
+}
