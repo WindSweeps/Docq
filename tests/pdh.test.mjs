@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {PDH_DEFAULTS,PDH_DT,besselJ,cavityResponse,preparePDH,opticalSignal,discriminatorSlope,sidebandPowers,createPDHState,stepPDH,pdhStatus,validatePDH,samplePDH,beatFrequencyHz} from '../dist/pdh-model.js';
+import {PDH_DEFAULTS,YB556_DEFAULTS,PDH_DT,besselJ,cavityResponse,preparePDH,opticalSignal,discriminatorSlope,sidebandPowers,createPDHState,stepPDH,pdhStatus,validatePDH,samplePDH,beatFrequencyHz,yb556Frequencies,syncYb556Shift} from '../dist/pdh-model.js';
 const base=()=>({...PDH_DEFAULTS,clockPpm:0,noise:0});
 function evolve(config,seconds,state=createPDHState(config),options={}){const p=preparePDH(config);for(let n=0;n<Math.round(seconds/PDH_DT);n++)stepPDH(state,config,p,options);return state;}
 test('matched cavity conserves power and uses the declared FWHM',()=>{
@@ -103,4 +103,84 @@ test('a drifting independent LO cannot produce a steady lock at zero detuning',(
   assert.equal(s.locked,true);
   const inverted={...aligned,phase:180};evolve(inverted,.3,s);
   assert.equal(s.locked,false);
+});
+
+test('556 lock uses the lower 1112 sideband, doubles the carrier, then adds the experiment AOM shift',()=>{
+  const c={...YB556_DEFAULTS,shiftFrequency:420};
+  const plan=yb556Frequencies(c,0);
+  assert.ok(Math.abs(plan.sidebandTHz-269.6928)<1e-12);
+  assert.ok(Math.abs(plan.carrierTHz-269.69322)<1e-12);
+  assert.ok(Math.abs(plan.greenTHz-539.38644)<1e-12);
+  assert.ok(Math.abs(plan.atomLightTHz-539.38664)<1e-12);
+  assert.equal(plan.atomDetuningMHz,40);
+  const equipment=yb556Frequencies(YB556_DEFAULTS,0);
+  assert.equal(equipment.atomDetuningMHz,90);
+  assert.equal(yb556Frequencies(c,250).atomDetuningMHz,40.5);
+  assert.deepEqual(validatePDH(YB556_DEFAULTS),YB556_DEFAULTS);
+  const {slowEnabled,...withoutSlowSwitch}=YB556_DEFAULTS;
+  assert.equal(validatePDH(withoutSlowSwitch).slowEnabled,true);
+  const {scanHalfSpanKHz,...withoutScanAmplitude}=YB556_DEFAULTS;
+  assert.equal(validatePDH(withoutScanAmplitude).scanHalfSpanKHz,1000);
+  assert.throws(()=>validatePDH({...c,scanHalfSpanKHz:0}));
+  assert.throws(()=>validatePDH({...c,slowEnabled:null}));
+  assert.throws(()=>validatePDH({...c,shiftFrequency:NaN}));
+  assert.throws(()=>validatePDH({...c,shiftBeta:-.2}));
+});
+
+test('556 wide scan resolves the carrier, selected offset sideband and its PDH satellites',()=>{
+  const c={...YB556_DEFAULTS,linewidth:20,noise:0},p=preparePDH(c);
+  const s=opticalSignal(0,p);
+  const mainPower=(besselJ(-1,c.shiftBeta)*besselJ(0,c.beta))**2;
+  assert.ok(Math.abs(s.transmission-mainPower)<1e-5);
+  assert.ok(Math.abs(s.reflection+s.transmission-1)<1e-6);
+  const curve=samplePDH(p,1.3*c.shiftFrequency*1000);
+  for(const center of [0,-10000,10000,-445000])assert.ok(curve.filter(point=>Math.abs(point.x-center)<=20).length>=40);
+  assert.ok(opticalSignal(-445000,p).transmission>3*s.transmission);
+  assert.ok(discriminatorSlope(p)>0);
+  assert.ok(discriminatorSlope(preparePDH({...c,phase:71-180}))<0);
+  const noShift={...c,shiftBeta:0};
+  const state=evolve(noShift,.5);
+  assert.equal(state.locked,false);
+  assert.equal(pdhStatus(state,noShift,preparePDH(noShift),true,false).key,'weak');
+});
+
+test('556 fast AOM captures and slow PZT unloads it; changing the RF offset alone leaves the free optical carrier continuous',()=>{
+  const c={...YB556_DEFAULTS,shiftFrequency:420,noise:0,slowEnabled:false};
+  const s=evolve(c,.1);
+  assert.ok(Math.abs(s.fastActuator)>60);
+  assert.equal(s.slowActuator,0);
+  evolve(c,1.5,s);
+  assert.ok(s.locked && Math.abs(s.fastActuator+150)<.5);
+  c.slowEnabled=true;
+  evolve(c,4,s);
+  assert.ok(s.locked && Math.abs(s.detuning)<.5);
+  assert.ok(Math.abs(s.fastActuator)<.5 && Math.abs(s.slowActuator+150)<.5);
+  c.slowEnabled=false;
+  const heldBias=s.slowActuator;
+  evolve(c,.1,s);
+  assert.equal(s.slowActuator,heldBias);
+  const before=yb556Frequencies(c,s.detuning);
+  const newConfig={...c,shiftFrequency:445}, prepared=preparePDH(newConfig);
+  syncYb556Shift(s,newConfig,prepared);
+  assert.ok(Math.abs(yb556Frequencies(newConfig,s.detuning).carrierTHz-before.carrierTHz)<1e-12);
+  assert.ok(Math.abs(s.detuning+25000)<.5 && !s.locked);
+  evolve(newConfig,.3,s);
+  assert.ok(s.detuning< -20000 && !s.locked);
+});
+
+test('556 PZT scan shrinks around the free detuning independently of the plot span, bypassing both loops',()=>{
+  const c={...YB556_DEFAULTS,noise:0}, p=preparePDH(c), s=createPDHState(c);
+  const opt={scanning:true,scanSpan:575000};
+  for(let n=0;n<49;n++)stepPDH(s,c,p,opt);
+  assert.ok(Math.abs(s.detuning-c.offset-960)<1e-8);
+  c.scanHalfSpanKHz=10;
+  for(let n=0;n<2;n++)stepPDH(s,c,p,opt);
+  assert.ok(Math.abs(s.detuning-c.offset+9.6)<1e-8);
+  opt.scanSpan=1000;
+  stepPDH(s,c,p,opt);
+  assert.ok(Math.abs(s.detuning-c.offset+9.2)<1e-8);
+  assert.equal(s.fastActuator,0);assert.equal(s.slowActuator,0);assert.equal(s.locked,false);
+  c.closed=false;
+  stepPDH(s,c,p);
+  assert.equal(s.detuning,c.offset);
 });

@@ -1,7 +1,7 @@
 import { mountDock } from './dock.js';
 import {inStudioWorkspace} from './dock-child.js';
 import {featurePublisher,stillPlot} from './hub-store.js';
-import { PDH_DEFAULTS, PDH_LIMITS, PDH_DT, ACTUATOR_LIMIT, clamp, validatePDH, preparePDH, opticalSignal, discriminatorSlope, samplePDH, sidebandPowers, createPDHState, stepPDH, pdhStatus, beatFrequencyHz } from './pdh-model.js';
+import { PDH_DEFAULTS, YB556_DEFAULTS, YB556_LIMITS, PDH_LIMITS, PDH_DT, clamp, validatePDH, preparePDH, opticalSignal, discriminatorSlope, samplePDH, sidebandPowers, createPDHState, stepPDH, pdhStatus, beatFrequencyHz, yb556Frequencies, pdhOffsetLimits, syncYb556Shift } from './pdh-model.js';
 
 const $=(s,scope=document)=>scope.querySelector(s),$$=(s,scope=document)=>[...scope.querySelectorAll(s)];
 const escapeText=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -36,7 +36,14 @@ const signed=(x,d=1)=>`${x>0?'+':''}${fmt(x,d)}`;
 const STORAGE='atom-studio-pdh-v1';
 let config={...PDH_DEFAULTS},storageWarning=false;
 try {const saved=localStorage.getItem(STORAGE);if(saved)config=validatePDH(JSON.parse(saved));}catch{storageWarning=true;}
+const isYbMode=()=>config.method==='yb556';
+const pdhFieldLimits=key=>key==='offset'?pdhOffsetLimits(config):((isYbMode()&&YB556_LIMITS[key])||PDH_LIMITS[key]);
+if(new URLSearchParams(location.search).get('method')==='yb556'&&!isYbMode())config={...YB556_DEFAULTS,shiftFrequency:420};
 let prepared=preparePDH(config),state=createPDHState(config),playing=false,scanning=false,spectralView='near',preset=Object.keys(PDH_DEFAULTS).every(k=>config[k]===PDH_DEFAULTS[k])?'dual':'custom';
+if(isYbMode()&&Object.entries(YB556_DEFAULTS).every(([k,v])=>k==='shiftFrequency'||config[k]===v)){
+  if(config.shiftFrequency===420)preset='yb556';
+  if(config.shiftFrequency===445)preset='yb556-device';
+}
 let frame=null,lastFrame=0,lastDraw=0,remainder=0,steps=0,trace=[],markers=[],curve=[],span=config.linewidth*5,plotGeometry=null,toastTimer=null,saveTimer=null;
 let positions={},customLayout=false,benchDrag=null,activeModule='drive';
 let latestStatus=pdhStatus(state,config,prepared,playing,scanning);
@@ -54,22 +61,29 @@ $('#pdh-app').innerHTML=`
   <main id="pdh-dock" aria-label="PDH 工作区">
     <aside id="pdh-parameter-panel" class="pdh-controls" aria-label="PDH 参数面板">${button('controls','sliders','打开参数面板','btn pdh-mobile-controls')}<div id="controls-body"></div></aside>
       <section class="pdh-metrics" aria-label="实时模拟读数">
-        <div class="pdh-metric"><div class="metric-caption"><i class="dot" style="color:#a0e7c7"></i>当前频率失谐</div><div class="metric-reading"><output id="metric-detuning">+150.0</output><small>kHz</small></div><div class="metric-note">Δν = νlaser − νcavity</div></div>
+        <div class="pdh-metric"><div class="metric-caption"><i class="dot" style="color:#a0e7c7"></i><span id="detuning-name">当前频率失谐</span></div><div class="metric-reading"><output id="metric-detuning">+150.0</output><small>kHz</small></div><div class="metric-note" id="detuning-note">Δν = νlaser − νcavity</div></div>
         <div class="pdh-metric"><div class="metric-caption"><i class="dot" style="color:#b6a3e0"></i>解调误差信号</div><div class="metric-reading"><output id="metric-error">0.000</output><small>a.u.</small></div><div class="metric-note">Mixer → LPF</div></div>
-        <div class="pdh-metric"><div class="metric-caption"><i class="dot" style="color:#8bb9e8"></i>腔透射功率</div><div class="metric-reading"><output id="metric-transmission">0.0</output><small>%</small></div><div class="metric-note">含边带 / 入射总功率</div></div>
-        <div class="pdh-metric"><div class="metric-caption"><i class="dot" style="color:#e5bd80"></i>频率反馈修正</div><div class="metric-reading"><output id="metric-control">0.0</output><small>kHz</small></div><div class="metric-note">虚拟执行器 ±2 MHz</div></div>
+        <div class="pdh-metric"><div class="metric-caption"><i class="dot" style="color:#8bb9e8"></i><span id="optical-power-label">腔透射功率</span></div><div class="metric-reading"><output id="metric-transmission">0.0</output><small>%</small></div><div class="metric-note">含边带 / 入射总功率</div></div>
+        <div class="pdh-metric"><div class="metric-caption"><i class="dot" style="color:#e5bd80"></i>频率反馈修正</div><div class="metric-reading"><output id="metric-control">0.0</output><small>kHz</small></div><div class="metric-note" id="control-note">虚拟执行器 ±2 MHz</div></div>
       </section>
       <section class="pdh-card" id="pdh-bench-panel">
         <div class="pdh-card-head"><div class="pdh-legend"><span class="legend-item"><i class="legend-line" style="--trace:#e5a38f"></i>光信号</span><span class="legend-item"><i class="legend-line dashed" style="--trace:#88b7ec"></i>驱动 / 探测</span><span class="legend-item"><i class="legend-line dashed" style="--trace:#e9bd71"></i>本振</span><span class="legend-item"><i class="legend-line dashed" style="--trace:#8dd9b3"></i>反馈</span></div><button class="icon-btn" data-action="layout" aria-label="复位模块布局" title="复位模块布局">${icon('grid')}</button></div>
         <div class="bench-scroll"><div class="pdh-bench" id="pdh-bench" aria-label="可拖动的虚拟 PDH 光路"><svg class="bench-wires" id="bench-wires" aria-hidden="true"></svg><div class="bench-top-note">拖动模块调整布局 · 点击模块定位参数</div><div id="bench-nodes"></div></div></div>
         <div class="rf-readouts">
-          <div><strong>RF1 → EOM</strong><output id="rf-sidebands"></output></div>
-          <div><strong>RF2 → 混频器 LO</strong><output id="rf-beat"></output></div>
+          <div><strong id="rf-path-label">RF1 → EOM</strong><output id="rf-sidebands"></output></div>
+          <div><strong id="lo-path-label">RF2 → 混频器 LO</strong><output id="rf-beat"></output></div>
         </div>
+        <section class="yb-frequency-chain" id="yb-frequency-chain" aria-label="556 nm 频率账本" hidden>
+          <div><span>1112 nm 基频载波</span><output id="yb-seed"></output></div>
+          <div><span>556 nm 倍频输出</span><output id="yb-shg"></output></div>
+          <div><span>实验光 · AOM 双程后</span><output id="yb-atoms"></output></div>
+          <div><span>相对取整原子线 · 名义差</span><output id="yb-atomic-delta"></output></div>
+          <p>腔频与原子线取自文档舍入值，绝对失谐精度受限。重新粗调并锁定时，420 → 445 MHz 对应实验光增加 50 MHz。</p>
+        </section>
         <div class="bench-footer"><span id="bench-selection">RF1 驱动源 · 点击模块可设置 EOM 的射频驱动频率</span><button class="btn ghost" data-action="step">${icon('pulse')}注入扰动 +200 kHz</button></div>
       </section>
-        <article class="pdh-card"><div class="pdh-card-head"><div class="plot-controls" aria-label="频率显示范围"><button data-view="near" class="active" aria-pressed="true">共振附近</button><button data-view="wide" aria-pressed="false">载波与边带</button></div></div><div class="plot-legend"><span class="legend-item"><i class="legend-line" style="--trace:#a0e7c7"></i>瞬时误差（低通前）/ a.u.</span><span class="legend-item"><i class="legend-line" style="--trace:#8bb9e8"></i>透射 / %</span></div><div class="plot-wrap"><canvas id="frequency-plot" role="img" aria-label="PDH 误差与腔透射随频率失谐变化，点击可设置自由失谐"></canvas><div class="plot-tooltip" id="frequency-tooltip"></div></div><div class="plot-foot"><span>点击曲线设置自由失谐</span><output id="slope-value">斜率 —</output></div></article>
-        <article class="pdh-card"><div class="pdh-card-head"><span class="subtle mono" id="clock-label">t = 0.00 s</span></div><div class="plot-legend"><span class="legend-item"><i class="legend-line" style="--trace:#a0e7c7"></i>残余失谐</span><span class="legend-item"><i class="legend-line" style="--trace:#e5bd80"></i>反馈修正</span><span class="subtle">kHz</span></div><div class="plot-wrap"><canvas id="time-plot" role="img" aria-label="最近 8 秒的模拟残余失谐与反馈修正"></canvas></div><div class="plot-foot"><span>最近 8 s · 示意时间</span><output id="rms-value">失谐 RMS —</output></div></article>
+        <article class="pdh-card"><div class="pdh-card-head"><div class="plot-controls" aria-label="频率显示范围"><button data-view="near" class="active" aria-pressed="true">共振附近</button><button data-view="wide" aria-pressed="false">载波与边带</button></div></div><div class="plot-legend"><span class="legend-item"><i class="legend-line" style="--trace:#a0e7c7"></i>瞬时误差（低通前）/ a.u.</span><span class="legend-item"><i class="legend-line" style="--trace:#8bb9e8"></i><span id="optical-power-legend">透射 / %</span></span></div><div class="plot-wrap"><canvas id="frequency-plot" role="img" aria-label="PDH 误差与腔透射随频率失谐变化，点击可设置自由失谐"></canvas><div class="plot-tooltip" id="frequency-tooltip"></div></div><div class="plot-foot"><span>点击曲线设置自由失谐</span><output id="slope-value">斜率 —</output></div></article>
+        <article class="pdh-card"><div class="pdh-card-head"><span class="subtle mono" id="clock-label">t = 0.00 s</span></div><div class="plot-legend"><span class="legend-item"><i class="legend-line" style="--trace:#a0e7c7"></i>残余失谐</span><span class="legend-item"><i class="legend-line" style="--trace:#e5bd80"></i><span id="correction-legend">反馈修正</span></span><span class="legend-item" id="slow-legend" hidden><i class="legend-line" style="--trace:#b6a3e0"></i>慢 PZT</span><span class="subtle">kHz</span></div><div class="plot-wrap"><canvas id="time-plot" role="img" aria-label="最近 8 秒的模拟残余失谐与反馈修正"></canvas></div><div class="plot-foot"><span>最近 8 s · 示意时间</span><output id="rms-value">失谐 RMS —</output></div></article>
       <div class="pdh-diagnostics" id="diagnostics" role="status" aria-live="polite"></div>
   </main>
   <footer class="pdh-footer"><span class="row"><i class="dot" style="color:#9ac7ac"></i>纯前端 · 全部信号来自虚拟模型</span><span class="optional" id="save-label">参数保存在本浏览器</span><a href="./sequence.html">← 返回实验编排</a></footer>`;
@@ -111,22 +125,41 @@ const fieldInfo={
   delay:{name:'反馈延迟',unit:'ms',step:1},
   noise:{name:'频率噪声 RMS',unit:'kHz',step:.5}
 };
+const ybFieldInfo={
+  shiftFrequency:{name:'SynthNV 移频音',unit:'MHz',step:.01},
+  shiftBeta:{name:'移频调制深度 β',unit:'rad',step:.01},
+  scanHalfSpanKHz:{name:'10 Hz 锯齿扫描半幅',unit:'kHz',step:1},
+  modulation:{name:'DDS CH6 调制音',unit:'MHz',step:.000001},
+  beta:{name:'PDH 调制深度 β',unit:'rad',step:.01},
+  phase:{name:'Moku 解调相位',unit:'°',step:1},
+  offset:{name:'负一级边带自由失谐',unit:'kHz',step:1},
+  kp:{name:'快环比例增益 Kp',unit:'',step:.05},
+  ki:{name:'快环积分增益 Ki',unit:'s⁻¹',step:1}
+};
+function ybRadioControls(){
+  return `<p class="yb-source-note">载入预设时将 1112 nm 载波粗调至所选腔模附近。直接改变 SynthNV 频率会移动负一级边带。</p>
+    <section class="control-group"><h2 class="control-group-title">双音 EOM · SynthNV 移频</h2>${control('shiftFrequency')}${control('shiftBeta')}<p class="pdh-control-note">频率图 420 MHz · 设备截图 445 MHz、4.122 dBm。</p></section>
+    <section class="control-group"><h2 class="control-group-title">双音 EOM · DDS CH6 调制</h2>${control('modulation')}${control('beta')}<p class="pdh-control-note">记录 10 MHz、0.04 V、初相 0°。两路射频各经功放后合束，β 为模型中的光相位摆幅。</p></section>
+    <section class="control-group"><h2 class="control-group-title">Moku · 外部参考解调</h2>${control('phase')}<p class="pdh-control-note">Input 1 接反射 PD，Input 2 经 PLL 和移相送入 LO。模型取参考与调制同频，以截图 71° 标定正向鉴频相位。低通 100 kHz。</p></section>`;
+}
 function control(key) {
-  const f=fieldInfo[key],[min,max]=PDH_LIMITS[key],sliderMin=key==='offset'?-span:min,sliderMax=key==='offset'?span:max;
+  const f=isYbMode()?(ybFieldInfo[key]||fieldInfo[key]):fieldInfo[key],[min,max]=pdhFieldLimits(key),sliderMin=key==='offset'?Math.max(-span,min):min,sliderMax=key==='offset'?Math.min(span,max):max;
   return `<div class="pdh-field" data-field-wrap="${key}"><div class="pdh-field-top"><label class="pdh-field-name" for="field-${key}" title="${f.tip||f.name}">${f.name}<span class="pdh-field-unit">${f.unit?' / '+f.unit:''}</span></label><input class="pdh-value-input" id="field-${key}" data-key="${key}" type="number" min="${min}" max="${max}" step="${f.step}" value="${config[key]}" aria-label="${f.name}"></div><input type="range" data-key="${key}" min="${sliderMin}" max="${sliderMax}" step="${f.step}" value="${clamp(config[key],sliderMin,sliderMax)}" aria-label="滑动调节${f.name}"><div class="pdh-field-foot"><span>${fmt(sliderMin)}</span><span>${fmt(sliderMax)}</span></div></div>`;
 }
 function renderControls() {
-  $('#controls-body').innerHTML=`<label class="field"><span class="field-label">实验场景</span><select id="preset" aria-label="实验场景"><option value="dual">双独立时钟</option><option value="standard">等频锁定（相对钟差为零）</option><option value="reverse">解调相位反转</option><option value="delay">高增益与延迟</option><option value="nomod">关闭相位调制</option><option value="custom">自定义参数</option></select></label>
-    <section class="control-group"><h2 class="control-group-title">RF1 · EOM 驱动</h2>${control('modulation')}${control('beta')}<p class="pdh-control-note">β 是光相位摆动的峰值。RF1 频率决定边带间距，驱动电压幅度决定 β。</p></section>
-    <section class="control-group"><h2 class="control-group-title">RF2 · 混频本振</h2>${['loFrequency','clockPpm','phase'].map(control).join('')}<p class="pdh-control-note">两台源各用自己的时钟。相对钟差折算到 RF2 输出，差频使解调相位持续转动。</p></section>
-    <section class="control-group"><h2 class="control-group-title">激光与参考腔</h2>${control('offset')}${control('linewidth')}</section>
-    <section class="control-group"><h2 class="control-group-title">闭环反馈</h2><div class="pdh-feedback-switch"><label>启用 PI 反馈<input id="loop-toggle" class="switch" type="checkbox" ${config.closed?'checked':''} ${scanning?'disabled':''} aria-label="启用 PI 反馈"></label><small>${scanning?'扫频期间暂时旁路反馈':'80 Hz 检测低通 · 20 ms 执行器'}</small></div>${['kp','ki','delay'].map(control).join('')}<label class="field"><span class="field-label">反馈极性</span><select id="polarity" aria-label="反馈极性"><option value="1">负向校正（默认）</option><option value="-1">反转校正方向</option></select></label></section>
+  const slowSwitch=isYbMode()?`<div class="pdh-feedback-switch"><label>投入慢环 PZT<input id="slow-toggle" class="switch" type="checkbox" ${config.slowEnabled?'checked':''} ${!config.closed||scanning?'disabled':''} aria-label="投入慢环 PZT"></label><small>先使快 AOM 捕获，再投入慢 PZT 卸载。暂停慢环会保持已有偏置。</small></div>`:'';
+  const rf=isYbMode()?ybRadioControls():`<section class="control-group"><h2 class="control-group-title">RF1 · EOM 驱动</h2>${control('modulation')}${control('beta')}<p class="pdh-control-note">β 是光相位摆动的峰值。RF1 频率决定边带间距，驱动电压幅度决定 β。</p></section>
+    <section class="control-group"><h2 class="control-group-title">RF2 · 混频本振</h2>${['loFrequency','clockPpm','phase'].map(control).join('')}<p class="pdh-control-note">两台源各用自己的时钟。相对钟差折算到 RF2 输出，差频使解调相位持续转动。</p></section>`;
+  $('#controls-body').innerHTML=`<label class="field"><span class="field-label">实验场景</span><select id="preset" aria-label="实验场景"><optgroup label="Yb · 556 nm"><option value="yb556">556 nm 侧带锁定 · 频率图 420 MHz</option><option value="yb556-device">556 nm 侧带锁定 · 设备 445 MHz</option></optgroup><optgroup label="通用 PDH"><option value="dual">双独立时钟</option><option value="standard">等频锁定（相对钟差为零）</option><option value="reverse">解调相位反转</option><option value="delay">高增益与延迟</option><option value="nomod">关闭相位调制</option></optgroup><option value="custom" disabled>${isYbMode()?'556 nm · 自定义参数':'自定义参数'}</option></select></label>
+    ${rf}
+    <section class="control-group"><h2 class="control-group-title">激光与参考腔</h2>${control('offset')}${control('linewidth')}${isYbMode()?control('scanHalfSpanKHz')+'<button class="btn ghost" data-action="narrow-scan">扫描半幅减半</button><p class="pdh-control-note">围绕自由失谐扫描 ±半幅。缩小半幅可观察反射谷底，切换频谱视图保留扫描范围。</p>':''}</section>
+    <section class="control-group"><h2 class="control-group-title">${isYbMode()?'快环 AOM / 慢环 PZT':'闭环反馈'}</h2><div class="pdh-feedback-switch"><label>${isYbMode()?'启用快环 AOM':'启用 PI 反馈'}<input id="loop-toggle" class="switch" type="checkbox" ${config.closed?'checked':''} ${scanning?'disabled':''} aria-label="${isYbMode()?'启用快环 AOM':'启用 PI 反馈'}"></label><small>${scanning?'扫频期间暂时旁路反馈':isYbMode()?'误差驱动快 AOM，慢 PZT 积分快环输出':'80 Hz 检测低通 · 20 ms 执行器'}</small></div>${slowSwitch}${['kp','ki','delay'].map(control).join('')}<label class="field"><span class="field-label">反馈极性</span><select id="polarity" aria-label="反馈极性"><option value="1">负向校正（默认）</option><option value="-1">反转校正方向</option></select></label></section>
     <section class="control-group"><h2 class="control-group-title">外部扰动</h2>${control('noise')}<p class="pdh-control-note">噪声为相关时间 35 ms 的虚拟频率噪声。可注入阶跃，观察反馈恢复。</p></section>
     <div class="pdh-controls-bottom">${button('export-config','download','导出配置','btn ghost')}${button('import-config','sliders','导入配置','btn ghost')}</div><p class="pdh-control-note">模型与时间尺度用于交互演示。<button data-action="model" style="color:var(--mint);padding:0">查看模型说明 ↗</button></p>`;
   $('#preset').value=preset;$('#polarity').value=String(config.polarity);
 }
 
-const modules={
+const standardModules={
   laser:{name:'激光器',icon:'laser',color:'#e5a38f',field:'offset',description:'设置自由运行频率，接收 PI 反馈修正'},
   eom:{name:'EOM',icon:'wave',color:'#c2a9e7',field:'beta',description:'相位调制生成载波与频率边带'},
   splitter:{name:'光环行器',icon:'turn',color:'#e5a38f',field:null,description:'将腔反射光导向虚拟光电探测器'},
@@ -137,6 +170,41 @@ const modules={
   mixer:{name:'混频解调',icon:'mixer',color:'#b7a2e6',field:'phase',description:'选择解调相位，低通提取误差信号'},
   detector:{name:'光电探测器',icon:'detector',color:'#8bb9e8',field:'noise',description:'测量反射光强中的射频拍频项'}
 };
+const ybModules={
+  laser:{...standardModules.laser,name:'1112 nm 激光',description:'基频载波分为参考腔锁频支路和倍频实验光支路'},
+  eom:{...standardModules.eom,name:'双音 EOM',description:'同一相位调制器叠加移频音与 PDH 调制音'},
+  cavity:{...standardModules.cavity,name:'参考腔',description:'选择负一级移频边带与腔模共振，PD 接收反射光'},
+  detector:{...standardModules.detector,name:'反射 PD',field:null,description:'腔反射光强拍频进入 Moku Input 1'},
+  shg:{name:'倍频 SHG',icon:'wave',color:'#8dd9b3',field:null,description:'在实验光支路中将 1112 nm 载波倍频至 556 nm'},
+  green:{name:'实验 AOM',icon:'turn',color:'#8dd9b3',field:null,description:'556 nm 输出通过两次正向移频后送往原子'},
+  drive:{...standardModules.drive,name:'DDS CH6',description:'10 MHz 调制音经独立功放进入射频合束器；记录振幅 0.04 V、初相 0°'},
+  shift:{...standardModules.drive,name:'SynthNV',field:'shiftFrequency',description:'移频音经另一功放进入合束器；频率图为 420 MHz，设备截图为 445 MHz、4.122 dBm'},
+  combiner:{name:'RF 合束',icon:'link',color:'#8bb9e8',field:null,description:'两路经各自功放放大后相加，共同送入 EOM'},
+  lo:{...standardModules.lo,name:'Input 2 · PLL',field:'phase',description:'Moku 在 Input 2 跟踪外部参考；移相后送入混频器 LO'},
+  mixer:{...standardModules.mixer,name:'混频 / 低通',description:'Input 1 的反射 PD 信号和移相参考混频，100 kHz 低通输出误差'},
+  servo:{...standardModules.servo,name:'快环 · AOM',description:'快速 PI 驱动 AOM 校正频率。快环输出同时作为慢环的输入'},
+  slow:{...standardModules.servo,name:'慢环 · PZT',field:null,description:'慢环根据快环的持续输出调节激光 PZT，逐渐卸载快 AOM'}
+};
+let modules=standardModules;
+function syncBenchMode(){
+  modules=isYbMode()?ybModules:standardModules;
+  $('#pdh-bench').classList.toggle('yb-bench',isYbMode());
+  $('#yb-frequency-chain').hidden=!isYbMode();
+  $('#detuning-name').textContent=isYbMode()?'负一级边带失谐':'当前频率失谐';
+  $('#detuning-note').textContent=isYbMode()?'Δν = ν₁₁₁₂ − f移频 − ν腔':'Δν = νlaser − νcavity';
+  $('#control-note').textContent=isYbMode()?'快 AOM + 慢 PZT':'虚拟执行器 ±2 MHz';
+  $('#optical-power-label').textContent=isYbMode()?'反射 PD 功率':'腔透射功率';
+  $('#optical-power-legend').textContent=isYbMode()?'反射 PD / %':'透射 / %';
+  $('#frequency-plot').setAttribute('aria-label',`PDH 误差与${isYbMode()?'反射 PD 归一化功率':'腔透射功率'}随频率失谐变化，点击可设置自由失谐`);
+  $('#correction-legend').textContent=isYbMode()?'快 AOM':'反馈修正';
+  $('#slow-legend').hidden=!isYbMode();
+  $('#rf-path-label').textContent=isYbMode()?'DDS + SynthNV → EOM':'RF1 → EOM';
+  $('#lo-path-label').textContent=isYbMode()?'Input 2 → PLL → 混频':'RF2 → 混频器 LO';
+  $('.pdh-title-row h1').textContent=isYbMode()?'556 nm 侧带锁频':'PDH 锁频实验室';
+  $('[data-view=near]').textContent=isYbMode()?'负一级共振附近':'共振附近';
+  positions={};customLayout=false;activeModule=isYbMode()?'shift':'drive';
+  arrangeBench();renderBench();selectModule(activeModule,false);
+}
 function demodPhase() {
   return prepared.phase + state.phaseSlipRad;
 }
@@ -145,6 +213,23 @@ function phaseDegrees() {
   return ((degrees + 180) % 360 + 360) % 360 - 180;
 }
 function moduleValue(key) {
+  if(isYbMode()){
+    switch(key){
+      case 'shift': return fmt(config.shiftFrequency,3)+' MHz';
+      case 'drive': return fmt(config.modulation,6)+' MHz';
+      case 'combiner': return '两路功放 → Σ';
+      case 'laser': return '1112 nm · 基频';
+      case 'eom': return 'β '+fmt(config.shiftBeta)+' / '+fmt(config.beta);
+      case 'shg': return 'ν₅₅₆ = 2ν₁₁₁₂';
+      case 'green': return '+2 × 100 MHz';
+      case 'cavity': return '269.6928 THz';
+      case 'detector': return 'Moku · Input 1';
+      case 'lo': return '移相 '+fmt(config.phase,1)+'°';
+      case 'mixer': return 'LPF 100 kHz';
+      case 'servo': return (config.closed&&!scanning?'投入 ':'旁路 ')+signed(state.fastActuator,1)+' kHz';
+      case 'slow': return (config.closed&&config.slowEnabled&&!scanning?'积分 ':'保持 ')+signed(state.slowActuator,1)+' kHz';
+    }
+  }
   switch (key) {
     case 'drive': return fmt(config.modulation, 6) + ' MHz';
     case 'lo': return fmt(config.loFrequency, 6) + ' MHz';
@@ -159,13 +244,17 @@ function moduleValue(key) {
 }
 function arrangeBench() {
   const bench=$('#pdh-bench');
-  const columnStep=((bench.clientWidth||620)-48-126)/3;
-  const rowStep=((bench.clientHeight||344)-128)/2;
-  const rows = [
+  const rows = isYbMode()?[
+    ['drive','combiner','shift',null,'lo'],
+    ['green','eom','cavity','detector','mixer'],
+    ['shg','laser','slow','servo']
+  ]:[
     ['laser', 'eom', 'splitter', 'cavity'],
     [null, 'drive', 'lo', 'detector'],
     ['servo', null, 'mixer']
   ];
+  const columnStep=((bench.clientWidth||(isYbMode()?740:620))-48-126)/(rows[0].length-1);
+  const rowStep=((bench.clientHeight||344)-(isYbMode()?108:128))/(rows.length-1);
   rows.forEach((row, i) => row.forEach((key, column) => {
     if (key) positions[key] = {x:24 + column * columnStep, y:38 + i * rowStep};
   }));
@@ -177,11 +266,23 @@ function renderBench() {
 }
 function drawWires() {
   const p=positions;if(!p.laser)return;
-  const left=k=>[p[k].x,p[k].y+36],right=k=>[p[k].x+126,p[k].y+36],top=k=>[p[k].x+63,p[k].y],bottom=k=>[p[k].x+63,p[k].y+72];
+  const nodeHeight=isYbMode()?58:72;
+  const left=k=>[p[k].x,p[k].y+nodeHeight/2],right=k=>[p[k].x+126,p[k].y+nodeHeight/2],top=k=>[p[k].x+63,p[k].y],bottom=k=>[p[k].x+63,p[k].y+nodeHeight];
   const curve=(a,b)=>`M${a} C${(a[0]+b[0])/2},${a[1]} ${(a[0]+b[0])/2},${b[1]} ${b}`;
   const vertical=(a,b)=>`M${a} C${a[0]},${(a[1]+b[1])/2} ${b[0]},${(a[1]+b[1])/2} ${b}`;
   const link=(d,kind,marker)=>`<path class="bench-wire ${kind}" d="${d}" marker-end="url(#pdh-arrow-${marker})"/>`;
   let wires=`<defs>${[['optical','#e5a38f'],['rf','#88b7ec'],['lo','#e5bd80'],['feedback','#8dd9b3']].map(([id,color])=>`<marker id="pdh-arrow-${id}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M1 1 7 4 1 7" fill="none" stroke="${color}" stroke-width="1.2"/></marker>`).join('')}</defs>`;
+  if(isYbMode()){
+    const feedback=(!config.closed||scanning)?'feedback disabled':'feedback';
+    const join=(a,b,kind,up=false)=>link((up?vertical:curve)(a,b),kind,kind.split(' ')[0]);
+    wires+=join(left('laser'),right('shg'),'optical')+join(top('shg'),bottom('green'),'optical',true);
+    wires+=join(top('laser'),bottom('eom'),'optical',true)+join(right('eom'),left('cavity'),'optical')+join(right('cavity'),left('detector'),'optical');
+    wires+=join(right('drive'),left('combiner'),'rf')+join(left('shift'),right('combiner'),'rf')+join(bottom('combiner'),top('eom'),'rf',true);
+    wires+=join(right('detector'),left('mixer'),'rf')+join(bottom('lo'),top('mixer'),'lo',true);
+    const slowFeedback=config.slowEnabled?feedback:'feedback disabled';
+    wires+=join(bottom('mixer'),top('servo'),feedback,true)+join(left('servo'),right('slow'),slowFeedback)+join(left('slow'),right('laser'),slowFeedback);
+    $('#bench-wires').innerHTML=wires;return;
+  }
   wires+=link(curve(right('laser'),left('eom')),'optical','optical');
   wires+=link(curve(right('eom'),left('splitter')),'optical','optical');
   const a=right('splitter'),b=left('cavity');
@@ -206,6 +307,9 @@ function drawWires() {
 function selectModule(key,focus=true) {
   activeModule=key;$$('.bench-node').forEach(n=>n.classList.toggle('active',n.dataset.module===key));
   $('#bench-selection').textContent=`${modules[key].name} · ${modules[key].description}`;
+  if(focus&&key==='slow'&&isYbMode()){
+    showParameters();const input=$('#slow-toggle');input.focus({preventScroll:true});input.scrollIntoView({block:'nearest'});return;
+  }
   if(focus&&modules[key].field){
     const field=modules[key].field;
     showParameters();
@@ -219,38 +323,73 @@ function toast(message,error=false) {clearTimeout(toastTimer);$('#toast').textCo
 function saveConfig() {queuePDHSnapshot();clearTimeout(saveTimer);saveTimer=setTimeout(()=>{try{localStorage.setItem(STORAGE,JSON.stringify(config));$('#save-label').textContent='参数已保存到本地';}catch{$('#save-label').textContent='本地保存不可用';toast('请导出配置保存参数',true);}},250);}
 function refreshCurve() {
   prepared=preparePDH(config);
-  span=spectralView==='near'?config.linewidth*5:Math.max(config.modulation*1300,config.linewidth*5);
+  span=spectralView==='near'?config.linewidth*5:Math.max((isYbMode()?config.shiftFrequency:config.modulation)*1300,config.linewidth*5);
   curve=samplePDH(prepared,span);
-  const firstOrder = prepared.orders.find(order => order.n === 1);
-  const fraction = firstOrder.j ** 2;
+  const fraction = sidebandPowers(config.beta).find(order=>order.order===1).power;
+  if(isYbMode()){
+    const shiftPower=sidebandPowers(config.shiftBeta).find(order=>order.order===-1).power;
+    $('#rf-sidebands').textContent=`锁定 ν₁₁₁₂ − ${fmt(config.shiftFrequency,3)} MHz · 两侧 ±${fmt(config.modulation,6)} MHz 分量各占 ${fmt(100*shiftPower*fraction,4)}%`;
+    return;
+  }
   $('#rf-sidebands').textContent = config.beta === 0
     ? 'β = 0，仅有光学载波'
     : `一阶边带 ν₀ ± ${fmt(config.modulation,6)} MHz · 每条占总光功率 ${fmt(fraction*100,4)}%`;
 }
 function resetState() {state=createPDHState(config);trace=[];markers=[];steps=0;remainder=0;appendTrace();}
 function appendTrace() {
-  trace.push({t:state.t,detuning:state.detuning,error:state.signal.error,control:state.actuator,transmission:state.signal.transmission,closed:config.closed&&!scanning,locked:state.locked,filteredError:state.filteredError,beatHz:beatFrequencyHz(config),phaseDeg:phaseDegrees()});
+  const sample={t:state.t,detuning:state.detuning,error:state.signal.error,control:state.actuator,transmission:state.signal.transmission,closed:config.closed&&!scanning,locked:state.locked,filteredError:state.filteredError,beatHz:beatFrequencyHz(config),phaseDeg:phaseDegrees()};
+  if(isYbMode())Object.assign(sample,{reflection:state.signal.reflection,fast:state.fastActuator,slow:state.slowActuator,slowEnabled:config.closed&&config.slowEnabled&&!scanning,phaseSetting:config.phase},yb556Frequencies(config,state.detuning));
+  trace.push(sample);
   if(trace.length>3000)trace.splice(0,trace.length-3000);
 }
 function changeConfig(key,value) {
+  const ybShift=isYbMode()&&key==='shiftFrequency';
+  let nextOffset=config.offset;
+  if(ybShift) {
+    nextOffset+=(state.coarseShiftMHz-value)*1000;
+    const [lo,hi]=pdhOffsetLimits(config);
+    if(nextOffset<lo||nextOffset>hi){
+      $$('[data-key=shiftFrequency]').forEach(el=>{el.value=config.shiftFrequency;});
+      toast('调整后的边带失谐超出模拟范围，请先调整自由失谐',true);return;
+    }
+  }
+  const previous=config[key];
   config[key]=value;preset='custom';$('#preset').value='custom';
   $$(`[data-key="${key}"]`).forEach(el=>{if(el!==document.activeElement)el.value=value;el.removeAttribute('aria-invalid');});
   refreshCurve();
-  if(state.t===0)state=createPDHState(config);else state.signal=opticalSignal(state.detuning,prepared,demodPhase());
+  if(ybShift){
+    syncYb556Shift(state,config,prepared);
+    // Re-express the same free laser frequency in the new sideband reference frame.
+    config.offset=Number(nextOffset.toFixed(6));state.coarseShiftMHz=value;
+    $('#field-offset').value=config.offset;
+  }else if(isYbMode()){
+    if(key==='offset'){state.detuning+=value-previous;state.hold=0;state.locked=false;}
+    state.signal=opticalSignal(state.detuning,prepared,demodPhase());
+  }else if(state.t===0)state=createPDHState(config);
+  else state.signal=opticalSignal(state.detuning,prepared,demodPhase());
   syncOffsetRange();
   saveConfig();drawWires();renderReadouts();drawPlots();
 }
 function syncOffsetRange() {
-  const input=$('input[type=range][data-key=offset]');if(!input)return;input.min=-span;input.max=span;input.value=clamp(config.offset,-span,span);
-  const foot=input.nextElementSibling;foot.firstElementChild.textContent=fmt(-span);foot.lastElementChild.textContent=fmt(span);
+  const input=$('input[type=range][data-key=offset]');if(!input)return;
+  const [min,max]=pdhFieldLimits('offset'),low=Math.max(-span,min),high=Math.min(span,max);
+  input.min=low;input.max=high;input.value=clamp(config.offset,low,high);
+  const foot=input.nextElementSibling;foot.firstElementChild.textContent=fmt(low);foot.lastElementChild.textContent=fmt(high);
 }
 
 function renderReadouts() {
   latestStatus=pdhStatus(state,config,prepared,playing,scanning);
   $('#lock-status').dataset.tone=latestStatus.tone;$('#lock-status').innerHTML=`<i class="dot"></i>${latestStatus.name}`;
   $('#metric-detuning').textContent=signed(state.detuning,1);$('#metric-error').textContent=signed(state.filteredError,3);
-  $('#rf-beat').textContent=`差频 f₂ − f₁ = ${signed(beatFrequencyHz(config),5)} Hz · 解调相位 ${signed(phaseDegrees(),1)}°`;
-  $('#metric-transmission').textContent=fmt(state.signal.transmission*100,1);$('#metric-control').textContent=signed(state.actuator,1);
+  if(isYbMode()){
+    const frequencies=yb556Frequencies(config,state.detuning);
+    $('#rf-beat').textContent=`外部参考 ${fmt(config.modulation,6)} MHz · 移相 ${fmt(config.phase,1)}° · 低通 100 kHz`;
+    $('#yb-seed').textContent=frequencies.carrierTHz.toFixed(8)+' THz';
+    $('#yb-shg').textContent=frequencies.greenTHz.toFixed(8)+' THz';
+    $('#yb-atoms').textContent=frequencies.atomLightTHz.toFixed(8)+' THz';
+    $('#yb-atomic-delta').textContent=signed(frequencies.atomDetuningMHz,3)+' MHz';
+  }else $('#rf-beat').textContent=`差频 f₂ − f₁ = ${signed(beatFrequencyHz(config),5)} Hz · 解调相位 ${signed(phaseDegrees(),1)}°`;
+  $('#metric-transmission').textContent=fmt((isYbMode()?state.signal.reflection:state.signal.transmission)*100,1);$('#metric-control').textContent=signed(state.actuator,1);
   $('#clock-label').textContent=`t = ${state.t.toFixed(2)} s`;
   const slope=discriminatorSlope(prepared,demodPhase())*1000;
   $('#slope-value').textContent=`D₀ ${signed(slope,2)} a.u./MHz`;
@@ -261,16 +400,17 @@ function renderReadouts() {
   if(play.getAttribute('aria-label')!==playLabel){play.innerHTML=`${icon(playing?'pause':'play')}<span>${playLabel}</span>`;play.setAttribute('aria-label',playLabel);play.title=playLabel;}
   const scan=$('[data-action=scan]'),scanLabel=scanning?'停止扫频':'扫频预览';
   if(scan.getAttribute('aria-label')!==scanLabel){scan.innerHTML=`${icon('wave')}<span>${scanLabel}</span>`;scan.classList.toggle('active',scanning);scan.setAttribute('aria-label',scanLabel);scan.title=scanLabel;}
+  const yb=isYbMode();
   const diagnostic={
     beat:['两台射频源有差频','独立时钟使解调相位随时间变化，误差斜率也会转动。调整 RF2 的设定频率或相对钟差可比较变化速度。','warn'],
-    paused:[state.t?'模拟已暂停':'双射频源已就绪',beatFrequencyHz(config)!==0?'开始模拟后可观察相对相位漂移，以及鉴频斜率随之变化。':'开始模拟后观察反馈如何校正失谐。点击“扫频预览”可先寻找中心共振。',''],
-    scan:['正在扫描腔响应','反馈已暂时旁路。切换“载波与边带”查看侧带零点；点击曲线可以选定新的自由失谐。',''],
+    paused:[state.t?'模拟已暂停':yb?'负一级侧带工作点已就绪':'双射频源已就绪',yb?'从参考腔共振附近开始模拟，观察快 AOM 捕获、慢 PZT 卸载和倍频实验光的频率。':beatFrequencyHz(config)!==0?'开始模拟后可观察相对相位漂移，以及鉴频斜率随之变化。':'开始模拟后观察反馈如何校正失谐。点击“扫频预览”可先寻找中心共振。',''],
+    scan:['正在扫描腔响应',yb?`10 Hz 锯齿扫描 · 中心 ${signed(config.offset,1)} kHz · 半幅 ±${fmt(config.scanHalfSpanKHz)} kHz。缩小半幅后可观察反射谷及误差过零点。`:'反馈已暂时旁路。切换“载波与边带”查看侧带零点；点击曲线可以选定新的自由失谐。',''],
     open:['当前为开环运行','启用左侧 PI 反馈，观察残余失谐和反馈修正的变化。','warn'],
-    weak:['鉴频信号不足','调制深度过小或解调相位接近正交，都会减小零点斜率。可恢复 β = 0.30、φ = 0° 再观察。','warn'],
+    weak:['鉴频信号不足',yb?'检查移频边带和 10 MHz 调制边带的功率，以及 Moku 解调相位。':'调制深度过小或解调相位接近正交，都会减小零点斜率。可恢复 β = 0.30、φ = 0° 再观察。','warn'],
     positive:['反馈方向与鉴频斜率不匹配','相位反转会改变误差信号方向。调整解调相位或反转反馈极性，观察闭环是否恢复。','error'],
     saturated:['虚拟执行器已到达修正限幅','当前修正范围为 ±2 MHz。减小自由失谐或扰动，再观察是否能够捕获中心共振。','error'],
-    locked:['已捕获中心共振','残余失谐连续 200 ms 小于腔线宽的 5%。注入 +200 kHz 阶跃，观察反馈的恢复过程。',''],
-    capture:['正在捕获中心共振','反馈以误差信号为依据调整频率。若持续振荡，可尝试降低增益或减小反馈延迟。','warn']
+    locked:[yb?'已锁定负一级移频边带':'已捕获中心共振','残余失谐连续 200 ms 小于腔线宽的 5%。注入 +200 kHz 阶跃，观察反馈的恢复过程。',''],
+    capture:[yb?'正在捕获负一级移频边带':'正在捕获中心共振','反馈以误差信号为依据调整频率。若持续振荡，可尝试降低增益或减小反馈延迟。','warn']
   }[latestStatus.key];
   const diag=$('#diagnostics'),text=diagnostic[0]+'|'+diagnostic[1];
   if(diag.dataset.message!==text){diag.dataset.message=text;diag.className=`pdh-diagnostics ${diagnostic[2]}`;diag.innerHTML=`${icon(latestStatus.key==='locked'?'check':'info')}<div><strong>${diagnostic[0]}</strong>${diagnostic[1]}</div>`;}
@@ -309,31 +449,40 @@ function drawFrequency() {
   const phase = demodPhase();
   const cos = Math.cos(phase), sin = Math.sin(phase);
   const errorPoints = curve.map(p => ({x:p.x, y:p.i*cos+p.q*sin}));
-  const ymax=Math.max(.05,...curve.map(p=>Math.hypot(p.i,p.q)))*1.2;
+  const ymax=Math.max(isYbMode()?.0001:.05,...curve.map(p=>Math.hypot(p.i,p.q)))*1.2;
   const isMHz=span>=2000;
-  const g=drawGrid(ctx,w,h,-span,span,-ymax,ymax,x=>fmt(x/(isMHz?1000:1),2),y=>fmt(y,2),true),{X,Y,m,ph}=g;
+  const g=drawGrid(ctx,w,h,-span,span,-ymax,ymax,x=>fmt(x/(isMHz?1000:1),2),y=>fmt(y,ymax<.01?4:2),true),{X,Y,m,ph}=g;
   plotGeometry={...g,w,h,span};
   ctx.fillStyle='#a0e7c708';ctx.fillRect(X(-config.linewidth/2),m.top,X(config.linewidth/2)-X(-config.linewidth/2),ph);
   ctx.strokeStyle='#738d7e';ctx.setLineDash([3,4]);ctx.beginPath();ctx.moveTo(X(0),m.top);ctx.lineTo(X(0),h-m.bottom);ctx.moveTo(m.left,Y(0));ctx.lineTo(w-m.right,Y(0));ctx.stroke();ctx.setLineDash([]);
   ctx.save();ctx.beginPath();ctx.rect(m.left,m.top,g.pw,ph);ctx.clip();
-  line(ctx,curve.map(p=>({x:p.x,y:p.transmission})),X,v=>m.top+(1-v)*ph,'#8bb9e8');
+  const intensity=isYbMode()?'reflection':'transmission';
+  line(ctx,curve.map(p=>({x:p.x,y:p[intensity]})),X,v=>m.top+(1-v)*ph,'#8bb9e8');
   line(ctx,errorPoints,X,Y,'#a0e7c7');
   if(Math.abs(state.detuning)<=span){const x=X(state.detuning),y=Y(state.signal.error);ctx.setLineDash([3,4]);ctx.strokeStyle='#e5bd8077';ctx.beginPath();ctx.moveTo(x,m.top);ctx.lineTo(x,h-m.bottom);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#d7fbe5';ctx.beginPath();ctx.arc(x,y,3.5,0,2*Math.PI);ctx.fill();}
+  if(isYbMode()&&Math.abs(state.detuning)<=span){ctx.fillStyle='#8bb9e8';ctx.beginPath();ctx.arc(X(state.detuning),m.top+(1-state.signal.reflection)*ph,3,0,2*Math.PI);ctx.fill();}
   ctx.restore();
+  if(isYbMode()&&spectralView==='wide'){
+    ctx.fillStyle='#afc1bb';ctx.textAlign='center';
+    for(const [x,label] of [[-config.shiftFrequency*1000,'载波'],[0,'−1 锁点'],[config.shiftFrequency*1000,'−2 阶']]){
+      ctx.fillText(label,X(x),m.top-10);
+    }
+  }
   ctx.fillStyle='#7598b6';ctx.textAlign='left';ctx.fillText('100',w-m.right+7,m.top);ctx.fillText('0',w-m.right+7,m.top+ph);
-  ctx.textAlign='center';ctx.fillStyle='#8ca0aa';ctx.fillText(`频率失谐 Δν / ${isMHz?'MHz':'kHz'}`,m.left+g.pw/2,h-6);
+  ctx.textAlign='center';ctx.fillStyle='#8ca0aa';ctx.fillText(`${isYbMode()?'负一级边带相对腔模':'频率失谐'} Δν / ${isMHz?'MHz':'kHz'}`,m.left+g.pw/2,h-6);
 }
 function drawTime() {
   if(!$('#time-plot').clientWidth)return;
   const {ctx,w,h}=canvasContext('#time-plot');
-  const end=Math.max(8,state.t),start=Math.max(0,end-8),points=trace.filter(p=>p.t>=start),values=points.flatMap(p=>[Math.abs(p.detuning),Math.abs(p.control)]);
+  const end=Math.max(8,state.t),start=Math.max(0,end-8),points=trace.filter(p=>p.t>=start),values=points.flatMap(p=>isYbMode()?[Math.abs(p.detuning),Math.abs(p.fast),Math.abs(p.slow)]:[Math.abs(p.detuning),Math.abs(p.control)]);
   const extent=Math.max(50,...values)*1.2;
   const g=drawGrid(ctx,w,h,start,end,-extent,extent,x=>fmt(x,1),y=>fmt(y,0)),{X,Y,m,pw,ph}=g;
   ctx.fillStyle='#a0e7c708';ctx.fillRect(m.left,Y(config.linewidth*.05),pw,Y(-config.linewidth*.05)-Y(config.linewidth*.05));
   ctx.save();ctx.beginPath();ctx.rect(m.left,m.top,pw,ph);ctx.clip();
   ctx.setLineDash([3,4]);ctx.strokeStyle='#6a8475';ctx.beginPath();ctx.moveTo(m.left,Y(0));ctx.lineTo(w-m.right,Y(0));ctx.stroke();ctx.setLineDash([]);
   line(ctx,points.map(p=>({x:p.t,y:p.detuning})),X,Y,'#a0e7c7');
-  line(ctx,points.map(p=>({x:p.t,y:p.control})),X,Y,'#e5bd80');
+  line(ctx,points.map(p=>({x:p.t,y:isYbMode()?p.fast:p.control})),X,Y,'#e5bd80');
+  if(isYbMode())line(ctx,points.map(p=>({x:p.t,y:p.slow})),X,Y,'#b6a3e0');
   for(const event of markers.filter(e=>e.t>=start)){ctx.strokeStyle='#e5a38f66';ctx.setLineDash([3,4]);ctx.beginPath();ctx.moveTo(X(event.t),m.top);ctx.lineTo(X(event.t),m.top+ph);ctx.stroke();ctx.setLineDash([]);}
   ctx.restore();ctx.textAlign='center';ctx.fillStyle='#8ca0aa';ctx.fillText('模拟时间 / s',m.left+pw/2,h-6);
   if(!state.t){ctx.fillStyle='#a2b2b9';ctx.fillText('开始模拟后显示锁定过程',m.left+pw/2,m.top+ph*.35);}
@@ -353,17 +502,19 @@ function startSimulation() {
 }
 function pauseSimulation(){playing=false;cancelAnimationFrame(frame);renderReadouts();drawPlots();}
 function toggleScan(){
-  if(scanning){scanning=false;config.offset=clamp(state.detuning,...PDH_LIMITS.offset);preset='custom';pauseSimulation();resetState();saveConfig();}
+  if(scanning){scanning=false;if(!isYbMode()){config.offset=clamp(state.detuning,...pdhOffsetLimits(config));preset='custom';}pauseSimulation();resetState();saveConfig();}
   else{scanning=true;state.integral=0;state.actuator=0;markers.push({t:state.t,label:'scan'});startSimulation();}
   renderControls();drawWires();renderReadouts();drawPlots();
 }
 function loadPreset(name) {
-  pauseSimulation();scanning=false;preset=name;config={...PDH_DEFAULTS};
-  if(name!=='dual')config.clockPpm=0;
+  pauseSimulation();scanning=false;preset=name;
+  const yb=name==='yb556'||name==='yb556-device';
+  config=yb?{...YB556_DEFAULTS,shiftFrequency:name==='yb556'?420:445}:{...PDH_DEFAULTS};
+  if(!yb&&name!=='dual')config.clockPpm=0;
   if(name==='reverse')config.phase=180;
   if(name==='delay'){config.kp=3.5;config.ki=65;config.delay=50;}
   if(name==='nomod')config.beta=0;
-  refreshCurve();resetState();renderControls();drawWires();renderReadouts();drawPlots();saveConfig();toast('场景已载入，点击开始模拟');
+  refreshCurve();resetState();renderControls();syncBenchMode();renderReadouts();drawPlots();saveConfig();toast(yb?'已按所选移频粗调至负一级锁点附近':'场景已载入，点击开始模拟');
 }
 const compactPDH = matchMedia('(max-width:760px)');
 function showParameters(){
@@ -387,6 +538,20 @@ function modal(title,html){
   if(!pdhDialog.open)pdhDialog.showModal();
 }
 function showModel() {
+  if(isYbMode()){
+    modal('556 nm 激光的侧带锁定',`
+      <h3>1112 nm 锁频支路</h3>
+      <p>DDS CH6 和 SynthNV 经各自的射频功放合束，驱动同一 EOM。移频音产生高频边带，10 MHz 调制在各条高频边带周围产生 PDH 边带。腔反射 PD 接 Moku Input 1，Input 2 的外部参考经 PLL 和移相进入混频器。仪器图的相位为 71°，混频后低通为 100 kHz。</p>
+      <div class="model-formula">νₘ,ₙ = ν₁₁₁₂ + m f移频 + n fPDH<br>功率占比 = Jₘ(β移频)² Jₙ(βPDH)²<br>目标共振 m = −1, n = 0<br>Δν = ν₁₁₁₂ − f移频 − ν腔</div>
+      <p>两路调制深度 β 分别表示各驱动音引起的光相位摆幅，单位为 rad。计算实际 β 需要 EOM 半波电压和到达 EOM 的射频电压。页面将两者作为可调的示意参数。</p>
+      <h3>556 nm 实验光频率</h3>
+      <div class="model-formula">ν腔 ≈ 269.6928 THz<br>锁定时 ν₁₁₁₂ = ν腔 + f移频<br>ν₅₅₆ = 2 ν₁₁₁₂<br>ν实验 = ν₅₅₆ + 2 f实验AOM</div>
+      <p>频率示意图标记 420 MHz，SynthNV 设备记录为 445 MHz、4.122 dBm。DDS CH6 的记录为 10 MHz、0.04 V、初相 0°。按相同腔模重新粗调并锁定，两种移频设置对应的实验光相差 50 MHz。实验 AOM 名义频率为 100 MHz。腔频与原子线 539.3866 THz 均经过舍入，页面以这些数值计算名义失谐。</p>
+      <h3>两级反馈</h3>
+      <p>误差信号经快环驱动激光器的 AOM 调制端口。慢环积分快环输出，驱动激光 PZT，逐步卸载快环的持续校正量。记录正文写快环 Out 2、慢环 Out 1，仪器截图的输出编号相反。光路图以执行器功能标识两环。</p>
+      <p>扫频使用记录中的 10 Hz 锯齿波。先扫描并缩小半幅，在反射谷底附近关扫、投入快反馈。记录中的反射 PD 离共振约 4 V，调至共振后低于 3.4 V。模拟显示相对入射总功率的反射百分比，未使用实验探测器电压标定。</p>
+      <p>频率扫描半幅、放大倍数、腔线宽、PI 增益及执行器动力学用于模拟。文档未给出快 AOM 的光学插入位置，模型把快、慢校正均折算为基频修正。实验光的瞬态频率据此推算。</p>`);return;
+  }
   const rows = sidebandPowers(config.beta).map(({order, power}) => {
     const percent = 100 * power;
     const displayed = percent > 0 && percent < 0.001 ? percent.toExponential(2) : fmt(percent, 3);
@@ -416,20 +581,23 @@ function showModel() {
 function download(text,type,name){const url=URL.createObjectURL(new Blob([text],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);}
 function exportTrace() {
   if (trace.length < 2) { toast('先运行模拟，再导出时域曲线'); return; }
-  const header = ['time_s', 'detuning_kHz', 'error_au', 'correction_kHz',
+  const fields = ['time_s', 'detuning_kHz', 'error_au', 'correction_kHz',
     'transmission_fraction', 'feedback_enabled', 'locked', 'filtered_error_au',
-    'beat_hz', 'demod_phase_deg'].join(',');
+    'beat_hz', 'demod_phase_deg'];
+  if(isYbMode())fields.push('reflection_fraction','fast_aom_kHz','slow_pzt_kHz','slow_feedback_enabled','moku_phase_setting_deg','seed_THz','green_THz','experiment_THz','nominal_atom_detuning_MHz');
+  const header=fields.join(',');
   const rows = trace.map(p => [
     p.t.toFixed(5), p.detuning.toFixed(6), p.error.toFixed(8), p.control.toFixed(6),
     p.transmission.toFixed(8), Number(p.closed), Number(p.locked),
     p.filteredError.toFixed(8), p.beatHz.toFixed(8), p.phaseDeg.toFixed(6)
-  ].join(','));
+  ].concat(isYbMode()?[p.reflection.toFixed(8),p.fast.toFixed(6),p.slow.toFixed(6),Number(p.slowEnabled),p.phaseSetting,p.carrierTHz.toFixed(10),p.greenTHz.toFixed(10),p.atomLightTHz.toFixed(10),p.atomDetuningMHz.toFixed(6)]:[]).join(','));
   download([header, ...rows].join('\r\n'), 'text/csv;charset=utf-8', 'PDH-simulation.csv');
   toast('已导出最近最多 30 秒的模拟数据');
 }
 
 const actions={
   play:()=>playing?pauseSimulation():startSimulation(),scan:toggleScan,
+  'narrow-scan':()=>changeConfig('scanHalfSpanKHz',Math.max(YB556_LIMITS.scanHalfSpanKHz[0],Math.round(config.scanHalfSpanKHz/2))),
   reset:()=>{pauseSimulation();scanning=false;resetState();renderControls();drawWires();renderReadouts();drawPlots();toast('已复位模拟，保留当前参数');},
   step:()=>{if(scanning){toast('请先停止扫频再注入扰动');return;}state.stepOffset+=200;state.hold=0;state.locked=false;markers.push({t:state.t,label:'+200 kHz'});if(markers.length>50)markers.shift();if(!playing)startSimulation();toast('已注入持续频率阶跃 +200 kHz');},
   controls:showParameters,
@@ -445,19 +613,23 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('input',e=>{
   const key=e.target.dataset.key;if(!key)return;
-  const value=Number(e.target.value),[min,max]=PDH_LIMITS[key];
-  if(e.target.value===''||!Number.isFinite(value)||value<min||value>max){e.target.setAttribute('aria-invalid','true');return;}
-  changeConfig(key,value);
+  if(e.target.type==='range')changeConfig(key,e.target.valueAsNumber);
 });
 document.addEventListener('change',e=>{
-  if(e.target.dataset.key&&e.target.getAttribute('aria-invalid')==='true'){e.target.value=config[e.target.dataset.key];e.target.removeAttribute('aria-invalid');toast('数值超出范围，已恢复上一个有效值',true);}
+  if(e.target.dataset.key&&e.target.type==='number'){
+    const key=e.target.dataset.key,value=e.target.valueAsNumber,[min,max]=pdhFieldLimits(key);
+    if(!Number.isFinite(value)||value<min||value>max){
+      e.target.value=config[key];toast(`请输入 ${fmt(min,6)} 至 ${fmt(max,6)} 的数值`,true);
+    }else changeConfig(key,value);
+  }
   if(e.target.id==='preset'&&e.target.value!=='custom')loadPreset(e.target.value);
-  if(e.target.id==='loop-toggle'){changeConfig('closed',e.target.checked);state.hold=0;state.locked=false;}
+  if(e.target.id==='loop-toggle'){changeConfig('closed',e.target.checked);state.hold=0;state.locked=false;if(isYbMode())$('#slow-toggle').disabled=!config.closed||scanning;}
+  if(e.target.id==='slow-toggle')changeConfig('slowEnabled',e.target.checked);
   if(e.target.id==='polarity')changeConfig('polarity',Number(e.target.value));
 });
 $('#pdh-import').addEventListener('change',async e=>{
   const file=e.target.files[0];if(!file)return;
-  try{if(file.size>100000)throw new Error('配置文件不能大于 100 KB');const parsed=JSON.parse(await file.text());if(parsed.schema!=='atom-studio/pdh-v1')throw new Error('请选择 PDH 页面导出的配置文件');const next=validatePDH(parsed.parameters);pauseSimulation();scanning=false;config=next;preset='custom';refreshCurve();resetState();renderControls();drawWires();renderReadouts();drawPlots();saveConfig();toast('PDH 配置已导入');}
+  try{if(file.size>100000)throw new Error('配置文件不能大于 100 KB');const parsed=JSON.parse(await file.text());if(parsed.schema!=='atom-studio/pdh-v1')throw new Error('请选择 PDH 页面导出的配置文件');const next=validatePDH(parsed.parameters);pauseSimulation();scanning=false;config=next;preset='custom';refreshCurve();resetState();renderControls();syncBenchMode();renderReadouts();drawPlots();saveConfig();toast('PDH 配置已导入');}
   catch(err){toast(err instanceof SyntaxError?'JSON 格式有误，原配置已保留':err.message,true);}e.target.value='';
 });
 
@@ -484,12 +656,12 @@ $('#frequency-plot').addEventListener('pointermove',e=>{
   if(!plotGeometry)return;const r=e.target.getBoundingClientRect(),g=plotGeometry,px=e.clientX-r.left;
   if(px<g.m.left||px>g.w-g.m.right){$('#frequency-tooltip').style.display='none';return;}
   const detuning=(px-g.m.left)/g.pw*2*span-span,sig=opticalSignal(detuning,prepared,demodPhase()),tip=$('#frequency-tooltip');
-  tip.textContent=`Δ ${signed(detuning,1)} kHz · ε ${signed(sig.error,3)}`;tip.style.display='block';tip.style.left=`${clamp(px-100,4,r.width-230)}px`;tip.style.top='7px';
+  tip.textContent=`Δ ${signed(detuning,1)} kHz · ε ${signed(sig.error,3)} · ${isYbMode()?'反射':'透射'} ${fmt((isYbMode()?sig.reflection:sig.transmission)*100,2)}%`;tip.style.display='block';tip.style.left=`${Math.max(2,Math.min(px-100,r.width-tip.offsetWidth-2))}px`;tip.style.top='7px';
 });
 $('#frequency-plot').addEventListener('pointerleave',()=>$('#frequency-tooltip').style.display='none');
 $('#frequency-plot').addEventListener('click',e=>{
   if(!plotGeometry)return;const r=e.target.getBoundingClientRect(),g=plotGeometry,x=e.clientX-r.left;if(x<g.m.left||x>g.w-g.m.right)return;
-  const resume=playing;pauseSimulation();scanning=false;config.offset=Number(clamp((x-g.m.left)/g.pw*2*span-span,...PDH_LIMITS.offset).toFixed(2));preset='custom';resetState();renderControls();drawWires();renderReadouts();drawPlots();saveConfig();if(resume)startSimulation();toast(`已设置自由失谐 ${signed(config.offset)} kHz`);
+  const resume=playing;pauseSimulation();scanning=false;config.offset=Number(clamp((x-g.m.left)/g.pw*2*span-span,...pdhOffsetLimits(config)).toFixed(2));preset='custom';resetState();renderControls();drawWires();renderReadouts();drawPlots();saveConfig();if(resume)startSimulation();toast(`已设置自由失谐 ${signed(config.offset)} kHz`);
 });
 $('#pdh-modal').addEventListener('click',e=>{if(e.target===$('#pdh-modal')){const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.target.close();}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing)pauseSimulation();});
@@ -525,11 +697,21 @@ let snapshotTimer, snapshotDirty=false;
 function capturePDH(){
   if(!snapshotDirty)return;
   clearTimeout(snapshotTimer); snapshotDirty=false;
-  publishPDH({title:'PDH 锁频实验室',stats:[$('#lock-status').textContent,'失谐 '+signed(state.detuning)+' kHz'],rows:Object.entries(fieldInfo).map(([k,f])=>[f.name,config[k]+' '+f.unit]).concat([['闭环反馈',config.closed?'开启':'关闭'],['反馈极性',config.polarity]]),plots:[{name:'鉴频与腔透射',src:stillPlot('#frequency-plot')},{name:'锁定时域',src:stillPlot('#time-plot')}]});
+  const rows=$$('[data-field-wrap]').map(el=>{
+    const key=el.dataset.fieldWrap,field=(isYbMode()&&ybFieldInfo[key])||fieldInfo[key];
+    return [field.name,config[key]+' '+field.unit];
+  });
+  rows.push(['闭环反馈',config.closed?'开启':'关闭'],['反馈极性',config.polarity]);
+  if(isYbMode()){
+    for(const readout of $$('#yb-frequency-chain div'))rows.push([readout.firstElementChild.textContent,readout.lastElementChild.textContent]);
+    for(const key of ['servo','slow'])rows.push([ybModules[key].name,moduleValue(key)]);
+    rows.push(['反射 PD 归一化功率',$('#metric-transmission').textContent+'%']);
+  }
+  publishPDH({title:isYbMode()?'556 nm 侧带锁频':'PDH 锁频实验室',stats:[$('#lock-status').textContent,'失谐 '+signed(state.detuning)+' kHz'],rows,plots:[{name:isYbMode()?'鉴频与反射 PD':'鉴频与腔透射',src:stillPlot('#frequency-plot')},{name:'锁定时域',src:stillPlot('#time-plot')}]});
 }
 function queuePDHSnapshot(){snapshotDirty=true;clearTimeout(snapshotTimer);snapshotTimer=setTimeout(capturePDH,200);}
 document.addEventListener('click',e=>{if(e.target.closest('[data-action=play],[data-action=reset],[data-action=scan],[data-action=step],[data-view]'))queuePDHSnapshot();});
 window.addEventListener('pagehide',()=>{if(state.t>0)snapshotDirty=true;capturePDH();});
-refreshCurve();renderControls();arrangeBench();renderBench();appendTrace();renderReadouts();drawPlots();
+refreshCurve();renderControls();syncBenchMode();appendTrace();renderReadouts();drawPlots();
 if(storageWarning)toast('未能读取本地配置，已载入默认虚拟实验',true);
 
