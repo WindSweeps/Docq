@@ -1735,7 +1735,7 @@ function renderControls() {
     <section class="control-group"><h2 class="control-group-title">RF2 · 混频本振</h2>${['loFrequency','clockPpm','phase'].map(control).join('')}<p class="pdh-control-note">两台源各用自己的时钟。相对钟差折算到 RF2 输出，差频使解调相位持续转动。</p></section>`;
   $('#controls-body').innerHTML=`<label class="field"><span class="field-label">实验场景</span><select id="preset" aria-label="实验场景"><optgroup label="Yb · 556 nm"><option value="yb556">556 nm 侧带锁定 · 频率图 420 MHz</option><option value="yb556-device">556 nm 侧带锁定 · 设备 445 MHz</option></optgroup><optgroup label="通用 PDH"><option value="dual">双独立时钟</option><option value="standard">等频锁定（相对钟差为零）</option><option value="reverse">解调相位反转</option><option value="delay">高增益与延迟</option><option value="nomod">关闭相位调制</option></optgroup><option value="custom" disabled>${isYbMode()?'556 nm · 自定义参数':'自定义参数'}</option></select></label>
     ${rf}
-    <section class="control-group"><h2 class="control-group-title">激光与参考腔</h2>${control('offset')}${control('linewidth')}${isYbMode()?control('scanHalfSpanKHz')+'<p class="pdh-control-note">围绕自由失谐扫描 ±半幅。缩小半幅可观察反射谷底，切换频谱视图保留扫描范围。</p>':''}</section>
+    <section class="control-group"><h2 class="control-group-title">激光与参考腔</h2>${control('offset')}${control('linewidth')}${isYbMode()?control('scanHalfSpanKHz')+'<button class="btn ghost" data-action="narrow-scan">扫描半幅减半</button><p class="pdh-control-note">围绕自由失谐扫描 ±半幅。缩小半幅可观察反射谷底，切换频谱视图保留扫描范围。</p>':''}</section>
     <section class="control-group"><h2 class="control-group-title">${isYbMode()?'快环 AOM / 慢环 PZT':'闭环反馈'}</h2><div class="pdh-feedback-switch"><label>${isYbMode()?'启用快环 AOM':'启用 PI 反馈'}<input id="loop-toggle" class="switch" type="checkbox" ${config.closed?'checked':''} ${scanning?'disabled':''} aria-label="${isYbMode()?'启用快环 AOM':'启用 PI 反馈'}"></label><small>${scanning?'扫频期间暂时旁路反馈':isYbMode()?'误差驱动快 AOM，慢 PZT 积分快环输出':'80 Hz 检测低通 · 20 ms 执行器'}</small></div>${slowSwitch}${['kp','ki','delay'].map(control).join('')}<label class="field"><span class="field-label">反馈极性</span><select id="polarity" aria-label="反馈极性"><option value="1">负向校正（默认）</option><option value="-1">反转校正方向</option></select></label></section>
     <section class="control-group"><h2 class="control-group-title">外部扰动</h2>${control('noise')}<p class="pdh-control-note">噪声为相关时间 35 ms 的虚拟频率噪声。可注入阶跃，观察反馈恢复。</p></section>
     <div class="pdh-controls-bottom">${button('export-config','download','导出配置','btn ghost')}${button('import-config','sliders','导入配置','btn ghost')}</div><p class="pdh-control-note">模型与时间尺度用于交互演示。<button data-action="model" style="color:var(--mint);padding:0">查看模型说明 ↗</button></p>`;
@@ -2180,6 +2180,7 @@ function exportTrace() {
 
 const actions={
   play:()=>playing?pauseSimulation():startSimulation(),scan:toggleScan,
+  'narrow-scan':()=>changeConfig('scanHalfSpanKHz',Math.max(YB556_LIMITS.scanHalfSpanKHz[0],Math.round(config.scanHalfSpanKHz/2))),
   reset:()=>{pauseSimulation();scanning=false;resetState();renderControls();drawWires();renderReadouts();drawPlots();toast('已复位模拟，保留当前参数');},
   step:()=>{if(scanning){toast('请先停止扫频再注入扰动');return;}state.stepOffset+=200;state.hold=0;state.locked=false;markers.push({t:state.t,label:'+200 kHz'});if(markers.length>50)markers.shift();if(!playing)startSimulation();toast('已注入持续频率阶跃 +200 kHz');},
   controls:showParameters,
