@@ -6,10 +6,11 @@ const base = new URL(process.env.DOCQ_TEST_URL || 'http://127.0.0.1:4173/');
 const runtime = fileURLToPath(new URL('../artifacts/mot-beams-browser/', import.meta.url));
 await mkdir(runtime, {recursive: true});
 for (const key of ['TMPDIR', 'TEMP', 'TMP']) process.env[key] = runtime;
-const {chromium} = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
-const browser = await chromium.launch({
+const playwright = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const engine = process.env.DOCQ_TEST_ENGINE || 'chromium';
+const browser = await playwright[engine].launch(engine === 'chromium' ? {
   channel: process.env.DOCQ_BROWSER_CHANNEL || 'chrome', chromiumSandbox: true,
-});
+} : {});
 const browserFailures = [];
 
 async function openPage(url) {
