@@ -1,4 +1,5 @@
 export const features = {
+  coupling: {name:'光纤耦合强化学习', subtitle:'训练并应用电机调参模型', href:'./coupling.html', glyph:'↗'},
   control: {name:'Docq 控制台', subtitle:'多尺度时序、连续采集与异常回溯', href:'./control.html', glyph:'◈'},
   flir: {name:'FLIR 相机', subtitle:'本地相机与回放', href:'./flir.html', glyph:'▣'},
   sequence: {name:'时序编排', subtitle:'实验阶段与通道时序', href:'./sequence.html', glyph:'▤'},

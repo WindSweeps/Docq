@@ -14,6 +14,7 @@ const pages = [
   {id:'debug',entry:'debug.html',styles:['styles.css','debug.css'],scripts:['hub-store.js','core.js','debug-model.js','debug.js'],output:'Debug-Studio.html'},
   {id:'pdh',entry:'pdh.html',styles:['styles.css','pdh.css'],scripts:['hub-store.js','pdh-model.js','pdh.js'],output:'PDH-Lab.html'},
   {id:'mot',entry:'mot.html',styles:['mot.css'],scripts:['hub-store.js','mot.js'],output:'Yb-MOT-3D.html'},
+  {id:'coupling',entry:'coupling.html',styles:['coupling.css'],scripts:['hub-store.js','coupling-model.js','coupling.js'],output:'Coupling-Lab.html'},
   {id:'workspace',entry:'workspace.html',styles:['workspace.css'],scripts:['hub-store.js','workspace.js'],output:'Workspace.html'},
   {id:'control',entry:'control.html',styles:['tokens.css','control.css'],scripts:['hub-store.js','control-model.js','control-imaging.js','control-timing.js','control-diagnostics.js','control.js'],output:'Docq-Control.html'}
 ];

@@ -632,6 +632,8 @@ html.embedded-studio,html.embedded-studio body {background:transparent!important
   <input id="debug-import" type="file" accept=".json,application/json" hidden>
   <script type="module">// The same catalog identifies live DOM panels in the feature pages and in the workspace.
 const studioPanels = [
+  {id:'couplingControls', feature:'coupling', title:'训练与应用', selector:'#coupling-controls'},
+  {id:'couplingResult', feature:'coupling', title:'光纤耦合结果', selector:'#coupling-result'},
   {id:'flirControls',feature:'flir',title:'FLIR 相机操作',selector:'#flir-controls'},
   {id:'flirOutput',feature:'flir',title:'FLIR 图像与结果',selector:'#flir-output'},
   {id:'focus', feature:'hub', title:'当前专注', selector:'section:has(> #focus)'},
@@ -666,6 +668,7 @@ const studioPanels = [
 ];
 
 const studioViews = {
+  coupling:{title:'光纤耦合强化学习',layout:{axis:'row',sizes:[34,66],children:['couplingControls','couplingResult']}},
   flir:{title:'FLIR 相机',layout:{axis:'row',sizes:[32,68],children:['flirControls','flirOutput']}},
   mixed: {title:'联合观测', layout:{axis:'row', children:[
     {axis:'column', sizes:[7,3], children:[{tabs:['timeline','flow']},{tabs:['seqRun','inspector']}]},
@@ -761,7 +764,8 @@ function mountDockChild(feature) {
     const name = dest.pathname.split('/').pop().toLowerCase();
     const route = {'index.html':'hub','atom-studio.html':'hub','sequence.html':'sequence','sequence-studio.html':'sequence',
       'debug.html':'debug','debug-studio.html':'debug','pdh.html':'pdh','pdh-lab.html':'pdh',
-      'mot.html':'mot','yb-mot-3d.html':'mot','flir.html':'flir','flir-camera.html':'flir','workspace.html':'mixed'}[name];
+      'mot.html':'mot','yb-mot-3d.html':'mot','flir.html':'flir','flir-camera.html':'flir','workspace.html':'mixed',
+      'coupling.html':'coupling','coupling-lab.html':'coupling'}[name];
     if (!route || dest.origin !== new URL(document.baseURI).origin) return;
     event.preventDefault();
     send('navigate',{view:dest.searchParams.get('feature') || route});
@@ -1258,6 +1262,7 @@ function mountDock({root, key, panels, layout, resetHost}) {
 
 ;
 const features = {
+  coupling: {name:'光纤耦合强化学习', subtitle:'训练并应用电机调参模型', href:'./Coupling-Lab.html', glyph:'↗'},
   control: {name:'Docq 控制台', subtitle:'多尺度时序、连续采集与异常回溯', href:'./Docq-Control.html', glyph:'◈'},
   flir: {name:'FLIR 相机', subtitle:'本地相机与回放', href:'./FLIR-Camera.html', glyph:'▣'},
   sequence: {name:'时序编排', subtitle:'实验阶段与通道时序', href:'./Sequence-Studio.html', glyph:'▤'},

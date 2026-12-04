@@ -1,5 +1,7 @@
 // The same catalog identifies live DOM panels in the feature pages and in the workspace.
 export const studioPanels = [
+  {id:'couplingControls', feature:'coupling', title:'训练与应用', selector:'#coupling-controls'},
+  {id:'couplingResult', feature:'coupling', title:'光纤耦合结果', selector:'#coupling-result'},
   {id:'flirControls',feature:'flir',title:'FLIR 相机操作',selector:'#flir-controls'},
   {id:'flirOutput',feature:'flir',title:'FLIR 图像与结果',selector:'#flir-output'},
   {id:'focus', feature:'hub', title:'当前专注', selector:'section:has(> #focus)'},
@@ -34,6 +36,7 @@ export const studioPanels = [
 ];
 
 export const studioViews = {
+  coupling:{title:'光纤耦合强化学习',layout:{axis:'row',sizes:[34,66],children:['couplingControls','couplingResult']}},
   flir:{title:'FLIR 相机',layout:{axis:'row',sizes:[32,68],children:['flirControls','flirOutput']}},
   mixed: {title:'联合观测', layout:{axis:'row', children:[
     {axis:'column', sizes:[7,3], children:[{tabs:['timeline','flow']},{tabs:['seqRun','inspector']}]},

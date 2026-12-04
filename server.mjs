@@ -1,5 +1,6 @@
 import { windfreakRoute } from './windfreak-route.mjs';
 import { flirRoute } from './flir-route.mjs';
+import { couplingRoute } from './coupling-route.mjs';
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -11,6 +12,7 @@ const server = http.createServer(async (req, res) => {
     const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
     if (pathname === '/api/windfreak') { await windfreakRoute(req,res); return; }
     if (pathname === '/api/flir') { await flirRoute(req,res); return; }
+    if (pathname === '/api/coupling') { await couplingRoute(req,res); return; }
     const file = path.resolve(root, '.' + (pathname === '/' ? '/index.html' : pathname));
     if (!file.startsWith(root + path.sep)) { res.writeHead(403); res.end(); return; }
     const data = await readFile(file);

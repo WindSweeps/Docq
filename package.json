@@ -7,7 +7,8 @@
     "start": "node server.mjs",
     "test": "node --test tests/*.test.mjs",
     "test:control": "node tests/control-browser.mjs",
-    "test:mot-beams": "node tests/mot-beams-browser.mjs"
+    "test:mot-beams": "node tests/mot-beams-browser.mjs",
+    "test:coupling": "node tests/coupling-browser.mjs"
   },
   "devDependencies": {
     "@web/rollup-plugin-import-meta-assets": "^2.3.3",

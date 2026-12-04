@@ -1,0 +1,1493 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>强化学习 · 光纤耦合 · Docq</title>
+  <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+PHJlY3Qgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4IiByeD0iMTIiIGZpbGw9IiMxNzI4MjMiLz48ZyBmaWxsPSJub25lIiBzdHJva2U9IiM4YWUzYmYiIHN0cm9rZS13aWR0aD0iMi4yIj48ZWxsaXBzZSBjeD0iMjQiIGN5PSIyNCIgcng9IjE3IiByeT0iNyIgdHJhbnNmb3JtPSJyb3RhdGUoLTQ1IDI0IDI0KSIvPjxlbGxpcHNlIGN4PSIyNCIgY3k9IjI0IiByeD0iMTciIHJ5PSI3IiB0cmFuc2Zvcm09InJvdGF0ZSg0NSAyNCAyNCkiLz48L2c+PGNpcmNsZSBjeD0iMjQiIGN5PSIyNCIgcj0iMyIgZmlsbD0iIzhhZTNiZiIvPjwvc3ZnPgo=">
+  <style>:root {
+  color-scheme: dark;
+  font: 14px/1.5 "Segoe UI", "Microsoft YaHei", sans-serif;
+  background: #0d1518;
+  color: #e0e9e5;
+}
+.coupling-page, .coupling-page * { box-sizing: border-box; }
+.coupling-page { margin: 0; }
+.coupling-page [hidden] { display: none !important; }
+.coupling-header {
+  min-height: 54px;
+  padding: 9px 20px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: #111a1d;
+  border-bottom: 1px solid #2c393d;
+}
+.coupling-header a, #coupling-hardware a { color: #a3d8bb; }
+.coupling-header a { text-decoration: none; }
+.coupling-header h1 {
+  margin: 0;
+  padding-inline-start: 16px;
+  border-left: 1px solid #3b4b50;
+  font-size: 16px;
+}
+.coupling-brand { display: inline-flex; gap: 8px; align-items: center; font-size: 17px; font-weight: 650; }
+.coupling-brand img { width: 26px; height: 26px; }
+.coupling-workspace-link { margin-left: auto; }
+.coupling-workbench {
+  display: grid;
+  grid-template-columns: minmax(270px, 0.9fr) minmax(0, 2fr);
+  align-items: start;
+  gap: 16px;
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 20px;
+}
+.coupling-panel {
+  min-width: 0;
+  padding: 18px;
+  background: #132026;
+  border: 1px solid #334247;
+  border-radius: 8px;
+}
+.coupling-panel h2 { margin: 0 0 10px; font-size: 16px; }
+.coupling-panel form { display: grid; gap: 8px; margin-top: 18px; padding-top: 15px; border-top: 1px solid #334247; }
+.coupling-panel form h2 { margin: 0; }
+.coupling-panel label { display: block; color: #b8cac3; }
+.coupling-panel input, .coupling-panel select, .coupling-panel button {
+  padding: 7px 9px;
+  border: 1px solid #475b60;
+  border-radius: 4px;
+  background: #0f181c;
+  color: #e0e9e5;
+  font: inherit;
+}
+.coupling-panel input, .coupling-panel select { display: block; width: 100%; margin-top: 4px; }
+.coupling-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+.coupling-panel button { justify-self: start; cursor: pointer; }
+.coupling-panel .coupling-primary:not(:disabled) {
+  color: #10251d;
+  background: #9ce5bd;
+  border-color: #9ce5bd;
+  font-weight: 650;
+}
+.coupling-panel button:disabled { opacity: .55; cursor: default; }
+.coupling-panel button:not(:disabled):hover { filter: brightness(1.15); }
+.coupling-panel :focus-visible, .coupling-header a:focus-visible { outline: 2px solid #a4efc3; outline-offset: 2px; }
+.coupling-result-header { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+#coupling-stop { color: #ffbdb3; border-color: #9c635f; }
+#coupling-status { color: #b8cac3; margin: 5px 0 13px; }
+#coupling-status[data-state="error"] { color: #ffbdb3; }
+#coupling-progress { width: 100%; accent-color: #9ce5bd; }
+.coupling-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(115px, 1fr)); gap: 8px; }
+.coupling-metrics div {
+  min-width: 0;
+  padding: 10px;
+  background: #0f191c;
+  border-left: 2px solid #6eaf93;
+}
+.coupling-metrics dt, .coupling-panel figure, #coupling-outcome { color: #b8cac3; }
+.coupling-metrics dd { margin: 3px 0 0; color: #c6f0da; font-size: 19px; font-variant-numeric: tabular-nums; }
+.coupling-panel table { border-collapse: collapse; width: 100%; overflow-wrap: anywhere; }
+.coupling-panel th, .coupling-panel td {
+  padding: 7px 5px;
+  border-bottom: 1px solid #334247;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.coupling-panel figure { margin: 18px 0 0; }
+.coupling-panel canvas { display: block; width: 100%; height: auto; margin-top: 6px; background: #0e181d; border-radius: 4px; }
+.embedded-studio .coupling-panel { padding: 16px; background: transparent; border: 0; }
+@media (max-width: 660px) {
+  .coupling-workbench { grid-template-columns: minmax(0, 1fr); padding: 10px; }
+  .coupling-header { padding: 9px 10px; gap: 8px; }
+}
+</style>
+  <style>.dock-root,.dock-floats,.dock-menu,.dock-preview,.dock-ghost,.dock-layout-button {
+  --dock-border:#334247; --dock-head:#192429; --dock-surface:#111a1e;
+  --dock-text:#dce9e5; --dock-muted:#9aacae; --dock-accent:#9ae0c1;
+  box-sizing:border-box;
+}
+.dock-root {display:flex;flex-direction:column;min-width:0;min-height:0;position:relative}
+.dock-tools {display:flex;justify-content:flex-end;margin:0 0 8px}
+.dock-tree,.dock-split {display:flex;min-width:0;min-height:0;flex:1 1 0;overflow:hidden}
+.dock-tree {flex-direction:column}
+.dock-row {flex-direction:row}
+.dock-column {flex-direction:column}
+.dock-tree>.dock-group,.dock-split>.dock-group,.dock-split>.dock-split {flex:1 1 0}
+.dock-group {position:relative;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;border:1px solid var(--dock-border);border-radius:7px;background:var(--dock-surface);color:var(--dock-text)}
+.dock-bar {flex:0 0 34px;display:flex;align-items:stretch;height:34px;min-width:0;overflow:hidden;border-bottom:1px solid var(--dock-border);background:var(--dock-head);user-select:none}
+.dock-tabs {display:flex;min-width:0;overflow-x:auto;scrollbar-width:thin}
+.dock-bar button,.dock-layout-button,.dock-menu button {position:static;transform:none;margin:0;box-sizing:border-box;cursor:pointer;color:var(--dock-text);font:inherit;letter-spacing:normal}
+.dock-bar .dock-tab {height:100%;display:flex;align-items:center;gap:6px;flex:none;padding:0 10px;background:transparent;border:0;border-radius:0;color:var(--dock-muted);font-size:12px;line-height:1.2;white-space:nowrap;cursor:grab;touch-action:none}
+.dock-tab::before {content:"";width:7px;height:12px;background:radial-gradient(circle,#74888a 1px,transparent 1.4px) left top / 4px 4px;opacity:.75}
+.dock-tabs .dock-tab[aria-selected=true] {color:var(--dock-text);background:#21312f;box-shadow:inset 0 -2px 0 var(--dock-accent);font-weight:650}
+.dock-grip {flex:1 1 10px;min-width:8px;cursor:grab;touch-action:none}
+.dock-bar .dock-more {flex:0 0 34px;align-self:center;height:26px;padding:0;margin-right:3px;background:transparent;border:0;border-radius:4px;color:#acbdbc;font:700 19px/20px system-ui}
+.dock-bar .dock-more:hover,.dock-menu .dock-menu-action:hover {background:#293c3e;color:white}
+.dock-body {position:relative;flex:1 1 0;min-height:0;min-width:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#3b5154 transparent}
+.dock-body[hidden],.dock-parking,.dock-ghost[hidden],.dock-preview[hidden] {display:none!important}
+.dock-divider {position:relative;flex:0 0 7px;z-index:1;touch-action:none;user-select:none}
+.dock-row>.dock-divider {cursor:col-resize}
+.dock-column>.dock-divider {cursor:row-resize}
+.dock-divider::after {content:"";position:absolute;background:#435658;border-radius:10px;opacity:.7}
+.dock-row>.dock-divider::after {left:calc(50% - 1px);top:calc(50% - 10px);width:2px;height:20px}
+.dock-column>.dock-divider::after {top:calc(50% - 1px);left:calc(50% - 10px);height:2px;width:20px}
+.dock-divider:hover::after,.dock-divider:focus-visible::after {background:var(--dock-accent);opacity:1}
+.dock-layout-button {display:inline-flex;align-items:center;justify-content:center;gap:7px;flex:none;height:32px;padding:0 10px;border:1px solid var(--dock-border);border-radius:5px;background:#182326;color:var(--dock-text);font-size:12px;white-space:nowrap}
+.dock-layout-button::before {content:"";width:13px;height:11px;border:1px solid currentColor;border-radius:2px;background:linear-gradient(90deg,transparent 38%,currentColor 39% 46%,transparent 47%),linear-gradient(currentColor,currentColor) right 45% / 53% 1px no-repeat;color:var(--dock-accent)}
+.dock-layout-button:hover {border-color:#75938b}
+.dock-menu {position:fixed;z-index:2147483001;width:224px;max-width:calc(100vw - 12px);max-height:calc(100dvh - 12px);overflow:auto;padding:7px;border:1px solid #4a605f;border-radius:8px;background:#182326;color:var(--dock-text);box-shadow:0 10px 36px #0008;font:13px/1.4 "Segoe UI","Microsoft YaHei",sans-serif}
+.dock-menu-heading,.dock-menu-caption {display:block;padding:5px 7px;color:var(--dock-muted);font-size:12px}
+.dock-menu .dock-menu-action {display:block;width:100%;border:0;background:transparent;border-radius:4px;padding:7px;text-align:left;font-size:13px;line-height:1.4}
+.dock-menu button.dock-check::before {content:"";display:inline-block;width:12px;height:12px;box-sizing:border-box;margin-right:8px;vertical-align:-1px;border:1px solid #708885;border-radius:2px}
+.dock-menu button.dock-check[aria-checked=true]::before {background:#a4e6c8;border-color:#a4e6c8;box-shadow:inset 0 0 0 2px #182326}
+.dock-menu-rule {margin:5px 1px;border:0;border-top:1px solid var(--dock-border)}
+.dock-target-select {width:100%;max-width:100%;height:30px;padding:3px 6px;border:1px solid var(--dock-border);border-radius:4px;background:#10191c;color:var(--dock-text)}
+.dock-choices {display:grid;grid-template-columns:1fr 1fr;gap:3px;margin-top:4px}
+.dock-choices .dock-menu-action {background:#213033;text-align:center}
+.dock-choices .dock-menu-action:last-child {grid-column:1/-1}
+.dock-preview,.dock-ghost {position:fixed;z-index:2147483000;pointer-events:none}
+.dock-preview {display:grid;place-items:center;border:2px solid #9ae0c1;background:#66c7a22e;border-radius:6px}
+.dock-preview-label,.dock-ghost {color:#e1f6ed;background:#213930;border:1px solid #638d7c;padding:5px 9px;border-radius:4px;font:12px/1.4 "Segoe UI","Microsoft YaHei",sans-serif}
+.dock-ghost {z-index:2147483001;box-shadow:0 3px 12px #0006}
+.dock-dragging,.dock-dragging * {cursor:grabbing!important;user-select:none!important}
+.dock-float {position:fixed;box-shadow:0 12px 48px #0009;border-color:#658579}
+.dock-float.dock-in-drag {pointer-events:none;opacity:.45}
+.dock-float-size {position:absolute;bottom:0;right:0;width:16px;height:16px;cursor:nwse-resize;touch-action:none;background:repeating-linear-gradient(135deg,transparent 0 2px,#9eb4aa 3px 4px);clip-path:polygon(100% 0,100% 100%,0 100%)}
+.dock-float.dock-maximized {inset:6px!important;width:auto!important;height:auto!important;z-index:700!important}
+.dock-float.dock-maximized .dock-float-size {display:none}
+.dock-zooming .dock-divider,.dock-zooming .dock-group:not(.dock-maximized),.dock-zooming .dock-split:not(:has(.dock-maximized)) {display:none}
+.dock-empty {display:flex;flex:1;align-items:center;justify-content:center;gap:12px;min-height:120px;border:1px dashed var(--dock-border);color:var(--dock-muted)}
+.dock-bar button:focus-visible,.dock-menu :focus-visible,.dock-layout-button:focus-visible,.dock-divider:focus-visible {outline:2px solid var(--dock-accent);outline-offset:-2px}
+.dock-workspace-link {display:inline-flex;align-items:center;white-space:nowrap;margin-inline:6px;padding:5px;color:#a4d8c3;font-size:12px;text-decoration:none}
+
+/* The shell positions these live panels independently, including when their tabs are hidden. */
+html.embedded-studio,html.embedded-studio body {background:transparent!important;margin:0!important;height:100%;overflow:hidden!important}
+.embedded-studio .embedded-ancestor {display:contents!important;transform:none!important;contain:none!important}
+.embedded-studio :is(body,.embedded-ancestor)>:not(.embedded-ancestor,.embedded-panel,dialog,input[type=file],style,script) {display:none!important}
+.embedded-panel {position:fixed;box-sizing:border-box;min-width:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#405452 transparent;container-type:size;background:#111a1e;color:var(--text,#dce9e5)}
+.embedded-panel[hidden] {display:none!important}
+.embedded-panel> :is(.editor,.timeline,.library,.inspector,.image-monitor,.debug-sidebar,.pdh-controls) {position:relative!important;inset:auto!important;width:100%!important;min-width:0;max-width:none!important;height:100%!important;max-height:none!important;margin:0!important;transform:none!important;box-shadow:none!important;overflow:auto}
+.embedded-panel> :is(.inspector,.library,.editor) {display:flex!important}
+.embedded-panel> :is(.pdh-controls,.debug-sidebar) {display:block!important}
+.embedded-panel .pdh-mobile-controls,.embedded-panel .mobile-debug {display:none}
+.embedded-panel> :is(.projectbar,.pdh-header,.debug-header) {display:flex;flex-wrap:wrap;align-content:flex-start;align-items:center;gap:12px;width:100%;min-height:0;margin:0;padding:16px 18px;background:transparent;border:0}
+.embedded-panel :is(.project-actions,.debug-actions,.pdh-actions) {display:flex;flex-wrap:wrap;gap:7px;margin:0;align-items:center}
+.embedded-panel .project-actions .save-state {flex:none}
+.embedded-panel :is(.projectbar,.pdh-header,.debug-header) :is(.breadcrumb,.eyebrow) {display:none}
+.embedded-panel :is(.projectbar,.pdh-header,.debug-header) h1 {font-size:clamp(16px,4cqw,21px);line-height:1.2}
+.embedded-panel> :is(.projectbar,.pdh-header,.debug-header) {padding:10px 15px;gap:8px}
+.embedded-panel :is(.project-title,.debug-title,.pdh-title-row) {margin:0}
+.embedded-panel .statusbar {display:flex;flex-wrap:wrap;height:auto;min-height:25px;padding:6px 18px;margin:0}
+.embedded-panel .rail {position:static;display:flex;width:100%;height:auto;flex-flow:row wrap;padding:12px;gap:8px}
+.embedded-panel .rail-bottom {display:contents}
+.embedded-panel[data-panel=focus],.embedded-panel[data-panel=catalog],.embedded-panel[data-panel=pinned] {padding:16px}
+.embedded-panel .observation-panel {min-height:100%;height:auto}
+.embedded-panel .trend-wrap {min-height:150px}
+.embedded-panel .pdh-card {height:100%;min-height:235px}
+.embedded-panel>.image-section {height:100%;min-height:260px}
+.embedded-panel .debug-overview,.embedded-panel .pdh-metrics {grid-template-columns:repeat(auto-fit,minmax(min(132px,100%),1fr))}
+@container (max-width:480px) {
+  .embedded-panel .projectbar,.embedded-panel .pdh-header,.embedded-panel .debug-header {padding:11px;gap:9px}
+  .embedded-panel .pdh-title-row h1,.embedded-panel .project-title h1,.embedded-panel .debug-title h1 {font-size:18px}
+  .embedded-panel .breadcrumb,.embedded-panel .debug-header .eyebrow {display:none}
+  .embedded-panel .timeline-note {display:none}
+}
+@media(max-width:760px) {
+  .dock-root {height:auto!important;max-height:none!important}
+  .dock-tree,.dock-split {display:flex;flex-direction:column;flex:auto;overflow:visible;gap:8px}
+  .dock-split>.dock-group,.dock-tree>.dock-group,.dock-split>.dock-split {flex:0 0 auto!important}
+  .dock-tree .dock-divider {display:none}
+  .dock-tree .dock-body {flex:0 0 auto}
+  .dock-bar {flex-basis:38px;height:38px}
+  .dock-bar .dock-more {flex-basis:38px;height:32px}
+}
+</style>
+  <script type="module">// The same catalog identifies live DOM panels in the feature pages and in the workspace.
+const studioPanels = [
+  {id:'couplingControls', feature:'coupling', title:'训练与应用', selector:'#coupling-controls'},
+  {id:'couplingResult', feature:'coupling', title:'光纤耦合结果', selector:'#coupling-result'},
+  {id:'flirControls',feature:'flir',title:'FLIR 相机操作',selector:'#flir-controls'},
+  {id:'flirOutput',feature:'flir',title:'FLIR 图像与结果',selector:'#flir-output'},
+  {id:'focus', feature:'hub', title:'当前专注', selector:'section:has(> #focus)'},
+  {id:'catalog', feature:'hub', title:'功能目录', selector:'section:has(> #catalog)'},
+  {id:'pinned', feature:'hub', title:'我的收藏', selector:'section:has(> #pinned)'},
+  {id:'seqRun', feature:'sequence', title:'时序运行', selector:'.projectbar'},
+  {id:'timeline', feature:'sequence', title:'通道时序', selector:'.timeline'},
+  {id:'flow', feature:'sequence', title:'流程画布', selector:'.editor'},
+  {id:'tools', feature:'sequence', title:'画布工具', selector:'.canvas-toolbar', detachable:true},
+  {id:'library', feature:'sequence', title:'实验组件库', selector:'.library'},
+  {id:'inspector', feature:'sequence', title:'模块参数', selector:'#inspector'},
+  {id:'camera', feature:'sequence', title:'虚拟相机', selector:'.image-monitor'},
+  {id:'seqTools', feature:'sequence', title:'时序工具', selector:'.rail'},
+  {id:'shotRun', feature:'debug', title:'Shot 运行', selector:'.debug-header'},
+  {id:'shotSettings', feature:'debug', title:'调试参数', selector:'.debug-sidebar'},
+  {id:'trend', feature:'debug', title:'Shot 趋势', selector:'.observation-panel'},
+  {id:'signal', feature:'debug', title:'观测信号', selector:'.observation-heading', detachable:true},
+  {id:'image', feature:'debug', title:'Shot 图像', selector:'.image-section'},
+  {id:'feed', feature:'debug', title:'Shot 结果流', selector:'.shot-feed'},
+  {id:'overview', feature:'debug', title:'调试概况', selector:'.debug-overview'},
+  {id:'pdhRun', feature:'pdh', title:'PDH 运行', selector:'.pdh-header'},
+  {id:'frequency', feature:'pdh', title:'PDH 鉴频曲线', selector:'article:has(#frequency-plot)'},
+  {id:'time', feature:'pdh', title:'锁定时域', selector:'article:has(#time-plot)'},
+  {id:'parameters', feature:'pdh', title:'PDH 参数', selector:'#pdh-parameter-panel'},
+  {id:'optics', feature:'pdh', title:'光路与反馈链', selector:'#pdh-bench-panel'},
+  {id:'readings', feature:'pdh', title:'锁频读数', selector:'.pdh-metrics'},
+  {id:'diagnostics', feature:'pdh', title:'锁定诊断', selector:'#diagnostics'},
+  {id:'motBlue', feature:'mot', title:'399 nm 蓝 MOT', selector:'#mot-blue'},
+  {id:'motSequence', feature:'mot', title:'双色 MOT 实验时序', selector:'#mot-sequence'},
+  {id:'motBeams', feature:'mot', title:'逐束光场 · Angled slower + 绿 MOT', selector:'#mot-beams'},
+  {id:'motResults', feature:'mot', title:'MOT 运行快照', selector:'#mot-results'}
+];
+
+const studioViews = {
+  coupling:{title:'光纤耦合强化学习',layout:{axis:'row',sizes:[34,66],children:['couplingControls','couplingResult']}},
+  flir:{title:'FLIR 相机',layout:{axis:'row',sizes:[32,68],children:['flirControls','flirOutput']}},
+  mixed: {title:'联合观测', layout:{axis:'row', children:[
+    {axis:'column', sizes:[7,3], children:[{tabs:['timeline','flow']},{tabs:['seqRun','inspector']}]},
+    {axis:'column', sizes:[7,3], children:[{tabs:['frequency','time']},{tabs:['pdhRun','parameters']}]}
+  ]}},
+  sequence: {title:'时序编排', layout:{axis:'row', sizes:[19,56,25], children:[
+    {tabs:['library','seqTools']},
+    {axis:'column', sizes:[56,44], children:['flow','timeline']},
+    {axis:'column', sizes:[30,70], children:['seqRun',{tabs:['inspector','camera']}]}
+  ]}},
+  debug: {title:'连续调试', layout:{axis:'row', sizes:[25,75], children:[
+    {tabs:['shotSettings','overview']},
+    {axis:'column', sizes:[21,54,25], children:[
+      'shotRun',{axis:'row',sizes:[58,42],children:['trend','image']},'feed'
+    ]}
+  ]}},
+  pdh: {title:'PDH 锁频', layout:{axis:'row', sizes:[25,75], children:[
+    {tabs:['parameters','diagnostics']},
+    {axis:'column',sizes:[22,39,39],children:[
+      'pdhRun',{tabs:['optics','readings']},{axis:'row',children:['frequency','time']}
+    ]}
+  ]}},
+  mot: {title:'3D MOT 模拟', layout:{axis:'row',sizes:[78,22],children:[
+    {tabs:['motBlue','motSequence','motBeams']},'motResults'
+  ]}},
+  hub: {title:'实验总览', layout:{axis:'row',sizes:[52,27,21],children:['focus','catalog','pinned']}}
+};
+
+;
+
+function inStudioWorkspace() {
+  return parent !== window && (window.name.startsWith('atom-workspace-') || new URLSearchParams(location.search).get('dock') === '1');
+}
+
+// One browsing context owns each experiment. Moving a viewport only changes its rectangle.
+function mountDockChild(feature) {
+  const slots = new Map();
+  const detachable = new Map();
+  const parentOrigin = location.protocol === 'file:' || location.protocol === 'about:' ? '*' : location.origin;
+  const send = (action, detail = {}) => parent.postMessage({studioDock:action, ...detail}, parentOrigin);
+  document.documentElement.classList.add('embedded-studio');
+  for (const panel of studioPanels.filter(item => item.feature === feature)) {
+    const content = document.querySelector(panel.selector);
+    if (!content) continue;
+    const slot = document.createElement('div');
+    slot.className = 'embedded-panel';
+    slot.dataset.panel = panel.id;
+    slot.hidden = true;
+    if (panel.detachable) {
+      const original = document.createComment(panel.title);
+      content.before(original);
+      detachable.set(panel.id,{content,original});
+      document.body.append(slot);
+    } else {
+      content.before(slot);
+      slot.append(content);
+    }
+    if (panel.id === 'seqRun') slot.append(document.querySelector('.statusbar'));
+    for (let node = slot.parentElement; node && node !== document.body; node = node.parentElement) {
+      node.classList.add('embedded-ancestor');
+    }
+    slots.set(panel.id,slot);
+  }
+  const localId = id => feature === 'debug' && id === 'settings' ? 'shotSettings' : id;
+  window.addEventListener('message', event => {
+    if (event.source !== parent || event.data?.studioDock !== 'geometry') return;
+    if (parentOrigin !== '*' && event.origin !== parentOrigin) return;
+    for (const [id, slot] of slots) {
+      const rect = event.data.rects[id];
+      const toolbar = detachable.get(id);
+      if (toolbar) {
+        if (rect && toolbar.content.parentElement !== slot) slot.append(toolbar.content);
+        if (!rect && toolbar.content.parentElement === slot) toolbar.original.after(toolbar.content);
+      }
+      if (!rect) { slot.hidden = true; continue; }
+      slot.hidden = false;
+      const [x,y,w,h,z] = rect;
+      Object.assign(slot.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px',zIndex:String(z)});
+    }
+  });
+  document.addEventListener('pointerdown',event => {
+    const slot = event.target.closest('.embedded-panel');
+    if (slot) send('focus',{id:slot.dataset.panel});
+  },true);
+  document.addEventListener('focusin',event => {
+    const slot = event.target.closest('.embedded-panel');
+    if (slot) send('focus',{id:slot.dataset.panel});
+  });
+  document.addEventListener('click',event => {
+    const anchor = event.target.closest('a[href]');
+    if (!anchor || event.ctrlKey || event.metaKey || event.shiftKey || anchor.download || anchor.target === '_blank') return;
+    const dest = new URL(anchor.href);
+    const name = dest.pathname.split('/').pop().toLowerCase();
+    const route = {'index.html':'hub','atom-studio.html':'hub','sequence.html':'sequence','sequence-studio.html':'sequence',
+      'debug.html':'debug','debug-studio.html':'debug','pdh.html':'pdh','pdh-lab.html':'pdh',
+      'mot.html':'mot','yb-mot-3d.html':'mot','flir.html':'flir','flir-camera.html':'flir','workspace.html':'mixed',
+      'coupling.html':'coupling','coupling-lab.html':'coupling'}[name];
+    if (!route || dest.origin !== new URL(document.baseURI).origin) return;
+    event.preventDefault();
+    send('navigate',{view:dest.searchParams.get('feature') || route});
+  });
+  const dialogObserver = new MutationObserver(() => send('modal',{open:Boolean(document.querySelector('dialog[open]'))}));
+  for (const dialog of document.querySelectorAll('dialog')) dialogObserver.observe(dialog,{attributes:true,attributeFilter:['open']});
+  const toast = document.querySelector('#toast');
+  if (toast) new MutationObserver(() => {
+    if (toast.classList.contains('visible')) send('notice',{message:toast.textContent});
+  }).observe(toast,{attributes:true,attributeFilter:['class'],childList:true});
+  send('ready');
+  return {
+    reveal:id => send('reveal',{id:localId(id)}),
+    maximize:id => send('maximize',{id:localId(id)}),
+    restore:() => send('restore')
+  };
+}
+
+;
+
+// A workspace stores panel IDs and geometry. Each panel keeps its original DOM and listeners.
+function mountDock({root, key, panels, layout, resetHost}) {
+  if (inStudioWorkspace()) return mountDockChild(key);
+  const catalog = new Map(panels.map(panel => [panel.id, panel]));
+  let storageKey = 'atom-studio.dock.v1.' + key;
+  const group = id => ({tabs: [id], active: id});
+  const limit = (value, min, max) => Math.max(min, Math.min(max, value));
+  const el = (tag, className, label) => {
+    const element = document.createElement(tag);
+    element.className = className;
+    if (label) element.textContent = label;
+    return element;
+  };
+  const button = (className, label, action) => {
+    const item = el('button', className, label);
+    item.type = 'button';
+    item.addEventListener('click', action);
+    return item;
+  };
+  function initial(node) {
+    if (typeof node === 'string') return group(node);
+    if (node.tabs) return {tabs:[...node.tabs],active:node.active || node.tabs[0]};
+    const sizes = node.children.map((_, i) => node.sizes?.[i] || 1);
+    return {axis: node.axis, children: node.children.map(initial), sizes};
+  }
+  function defaults() {
+    const tree = initial(layout);
+    return {tree,floats:[],hidden:panels.filter(p => !find(p.id,tree)).map(p => p.id)};
+  }
+  function load() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey));
+      if (!saved) return defaults();
+      const used = new Set();
+      function claim(id) {
+        if (!catalog.has(id) || used.has(id)) throw Error();
+        used.add(id);
+      }
+      function validate(node) {
+        if (Array.isArray(node.tabs)) {
+          if (!node.tabs.length || !node.tabs.includes(node.active)) throw Error();
+          node.tabs.forEach(claim);
+          return;
+        }
+        if (!['row','column'].includes(node.axis) || node.children.length < 2 ||
+            node.sizes.length !== node.children.length || !node.sizes.every(n => Number.isFinite(n) && n > 0)) throw Error();
+        node.children.forEach(validate);
+      }
+      if (saved.tree) validate(saved.tree);
+      saved.floats.forEach(f => {
+        claim(f.id);
+        if (![f.x,f.y,f.w,f.h].every(Number.isFinite) || f.w <= 0 || f.h <= 0) throw Error();
+      });
+      saved.hidden.forEach(claim);
+      for (const p of panels) if (!used.has(p.id)) saved.hidden.push(p.id);
+      return saved;
+    } catch { return defaults(); }
+  }
+  let model = load();
+  let zoom = null, popup = null, popupAnchor = null, pendingDrag = null;
+  const bodies = new Map();
+  root.classList.add('dock-root');
+  const treeHost = el('div', 'dock-tree');
+  const parking = el('div', 'dock-parking');
+  parking.hidden = true;
+  for (const {id, element, title} of panels) {
+    const body = el('div', 'dock-body');
+    body.setAttribute('role', 'tabpanel');
+    body.setAttribute('aria-label', title);
+    body.id = 'dock-body-' + key + '-' + id;
+    body.append(element);
+    bodies.set(id, body);
+  }
+  const layoutButton = button('dock-layout-button', '面板布局', () => layoutMenu());
+  layoutButton.setAttribute('aria-haspopup', 'dialog');
+  layoutButton.title = '显示面板或恢复初始布局';
+  const toolsBar = el('div', 'dock-tools');
+  (resetHost || toolsBar).append(layoutButton);
+  if (['sequence','debug','pdh'].includes(key)) {
+    const workspaceLink = el('a','dock-workspace-link','联合工作区');
+    workspaceLink.href = './Workspace.html?feature=' + key;
+    (resetHost || toolsBar).append(workspaceLink);
+  }
+  root.replaceChildren(...(resetHost ? [] : [toolsBar]), treeHost, parking);
+  const floatHost = el('div', 'dock-floats');
+  root.append(floatHost);
+  const ghost = el('div', 'dock-ghost');
+  const preview = el('div', 'dock-preview');
+  const hint = el('span', 'dock-preview-label');
+  preview.append(hint);
+  ghost.hidden = preview.hidden = true;
+  document.body.append(ghost, preview);
+  function save() {
+    try { localStorage.setItem(storageKey, JSON.stringify(model)); } catch {}
+  }
+  function find(id, node = model.tree) {
+    if (!node) return null;
+    if (node.tabs) return node.tabs.includes(id) ? node : null;
+    for (const child of node.children) { const match = find(id, child); if (match) return match; }
+    return null;
+  }
+  function firstId(node) {
+    if (!node) return null;
+    return node.tabs ? node.active : firstId(node.children[0]);
+  }
+  function removeFrom(node, id) {
+    if (!node) return null;
+    if (node.tabs) {
+      const idx = node.tabs.indexOf(id);
+      if (idx >= 0) {
+        node.tabs.splice(idx, 1);
+        if (node.active === id) node.active = node.tabs[Math.min(idx, node.tabs.length - 1)];
+      }
+      return node.tabs.length ? node : null;
+    }
+    for (let i = node.children.length - 1; i >= 0; i--) {
+      const next = removeFrom(node.children[i], id);
+      if (next) node.children[i] = next;
+      else { node.children.splice(i, 1); node.sizes.splice(i, 1); }
+    }
+    return node.children.length === 1 ? node.children[0] : node.children.length ? node : null;
+  }
+  function detach(id) {
+    model.tree = removeFrom(model.tree, id);
+    model.floats = model.floats.filter(f => f.id !== id);
+    model.hidden = model.hidden.filter(p => p !== id);
+    zoom = null;
+  }
+  function replaceNode(node, target, next) {
+    if (node === target) return next;
+    if (node.children) node.children = node.children.map(child => replaceNode(child, target, next));
+    return node;
+  }
+  const directions = {left:'左侧', right:'右侧', top:'上方', bottom:'下方', center:'合并为标签'};
+  function place(id, targetId, side) {
+    const origin = find(id);
+    if (origin && origin === find(targetId)) {
+      if (side === 'center' || origin.tabs.length < 2) { reveal(id); return; }
+      targetId = origin.tabs.find(other => other !== id);
+    }
+    detach(id);
+    const target = find(targetId) || find(firstId(model.tree));
+    if (!target) model.tree = group(id);
+    else if (side === 'center') { target.tabs.push(id); target.active = id; }
+    else {
+      const before = side === 'left' || side === 'top';
+      const fresh = group(id);
+      const split = {axis: side === 'left' || side === 'right' ? 'row' : 'column',
+        children: before ? [fresh,target] : [target,fresh], sizes: [1,1]};
+      model.tree = replaceNode(model.tree, target, split);
+    }
+    commit();
+  }
+  function floatBounds(f) {
+    const w = limit(f.w, Math.min(210,innerWidth-12), innerWidth-12);
+    const h = limit(f.h, Math.min(132,innerHeight-12), innerHeight-12);
+    return {w,h,x:limit(f.x,6,innerWidth-w-6),y:limit(f.y,6,innerHeight-h-6)};
+  }
+  function floatPanel(id, x, y) {
+    const current = model.floats.find(f => f.id === id);
+    const bounds = floatBounds({x,y,w:current?.w || Math.min(520,innerWidth*.7),h:current?.h || Math.min(400,innerHeight*.55)});
+    detach(id);
+    model.floats.push({id,...bounds});
+    commit();
+  }
+  function closeMenu() {
+    if (popupAnchor) popupAnchor.setAttribute('aria-expanded','false');
+    popup?.remove(); popup = popupAnchor = null;
+  }
+  function openMenu(anchor, title) {
+    closeMenu(); popupAnchor = anchor;
+    anchor.setAttribute('aria-expanded','true');
+    const box = popup = el('div','dock-menu');
+    box.setAttribute('role','dialog'); box.setAttribute('aria-label',title);
+    box.append(el('strong','dock-menu-heading',title));
+    document.body.append(box);
+    return box;
+  }
+  function positionMenu(anchor) {
+    const rect = anchor.getBoundingClientRect();
+    popup.style.left = limit(rect.right-popup.offsetWidth,6,innerWidth-popup.offsetWidth-6)+'px';
+    popup.style.top = limit(rect.bottom+5,6,innerHeight-popup.offsetHeight-6)+'px';
+    popup.querySelector('button,select')?.focus({preventScroll:true});
+  }
+  function menuAction(box,label,fn) {
+    const item = button('dock-menu-action',label,() => { closeMenu(); fn(); });
+    box.append(item);
+  }
+  function layoutMenu() {
+    if (popupAnchor === layoutButton) { closeMenu(); return; }
+    const box = openMenu(layoutButton,'工作区面板');
+    let heading;
+    for (const {id,title,section} of panels) {
+      if (section && section !== heading) {
+        box.append(el('span','dock-menu-caption',section));
+        heading = section;
+      }
+      const visible = !model.hidden.includes(id);
+      const toggle = button('dock-menu-action dock-check',title,() => {
+        closeMenu(); if (visible) hide(id); else reveal(id);
+      });
+      toggle.setAttribute('role','checkbox');
+      toggle.setAttribute('aria-checked',String(visible));
+      box.append(toggle);
+    }
+    box.append(el('hr','dock-menu-rule'));
+    menuAction(box,'恢复默认布局',() => {model = defaults(); zoom = null; commit();});
+    positionMenu(layoutButton);
+  }
+  function hide(id) { detach(id); model.hidden.push(id); commit(); }
+  function panelMenu(anchor,id) {
+    if (popupAnchor === anchor) { closeMenu(); return; }
+    const box = openMenu(anchor,catalog.get(id).title);
+    const floating = model.floats.some(f => f.id === id);
+    menuAction(box,zoom === id ? '还原面板大小' : '最大化面板',() => zoom === id ? restore() : maximize(id));
+    if (floating) menuAction(box,'停靠回工作区',() => place(id,firstId(model.tree),'right'));
+    else menuAction(box,'浮动面板',() => {
+      const r = bodies.get(id).getBoundingClientRect(); floatPanel(id,r.x+20,r.y);
+    });
+    const targets = panels.filter(p => p.id !== id && find(p.id));
+    if (targets.length) {
+      box.append(el('hr','dock-menu-rule'),el('span','dock-menu-caption','停靠到面板'));
+      const select = el('select','dock-target-select');
+      select.setAttribute('aria-label','停靠目标');
+      for (const p of targets) { const opt = el('option','',p.title);opt.value=p.id;select.append(opt); }
+      const choices = el('div','dock-choices');
+      for (const [side,label] of Object.entries(directions)) menuAction(choices,label,() => place(id,select.value,side));
+      box.append(select,choices);
+    }
+    box.append(el('hr','dock-menu-rule'));
+    menuAction(box,'隐藏面板',() => hide(id));
+    positionMenu(anchor);
+  }
+  document.addEventListener('pointerdown',event => {
+    if (popup && !popup.contains(event.target) && !popupAnchor.contains(event.target)) closeMenu();
+  });
+  document.addEventListener('keydown',event => {
+    if (event.key === 'Escape') {
+      if (pendingDrag) pendingDrag.cancel();
+      else if (popup) {const anchor = popupAnchor;closeMenu();anchor?.focus();}
+      else if (zoom) restore();
+    }
+  });
+  function reveal(id, targetId) {
+    if (!catalog.has(id)) return;
+    if (model.hidden.includes(id)) { place(id,targetId || firstId(model.tree),'center'); return; }
+    const stack = find(id);
+    if (stack) stack.active = id;
+    if (zoom && zoom !== id) zoom = null;
+    const index = model.floats.findIndex(f => f.id === id);
+    if (index >= 0) model.floats.push(...model.floats.splice(index,1));
+    commit();
+    if (matchMedia('(max-width:760px)').matches) bodies.get(id).parentElement.scrollIntoView({block:'nearest'});
+  }
+  function maximize(id) {
+    if (!catalog.has(id)) return;
+    if (model.hidden.includes(id)) reveal(id);
+    if (find(id)) find(id).active = id;
+    zoom = id; render();
+  }
+  function restore() { zoom = null; render(); }
+  function commit() { save(); render(); }
+  function hitTest(x,y,id) {
+    const element = document.elementFromPoint(x,y);
+    if (!model.tree && treeHost.contains(element)) {
+      return {side:'center',target:null,rect:treeHost.getBoundingClientRect(),empty:true};
+    }
+    const area = element?.closest('.dock-group');
+    if (!area || !treeHost.contains(area)) return null;
+    const rect = area.getBoundingClientRect();
+    const tx = (x-rect.left)/rect.width, ty = (y-rect.top)/rect.height;
+    const edges = [['left',tx],['right',1-tx],['top',ty],['bottom',1-ty]].sort((a,b) => a[1]-b[1]);
+    const side = edges[0][1] < .26 ? edges[0][0] : 'center';
+    const target = area.dataset.active;
+    if (find(id) === find(target) && find(id)?.tabs.length === 1) return {same:true,rect};
+    return {side,target,rect};
+  }
+  function showDrop(hit) {
+    preview.hidden = !hit || !!hit.same;
+    if (preview.hidden) return;
+    let {x,y,width,height} = hit.rect;
+    if (['left','right'].includes(hit.side)) {width /= 2; if(hit.side==='right') x+=width;}
+    if (['top','bottom'].includes(hit.side)) {height /= 2; if(hit.side==='bottom') y+=height;}
+    Object.assign(preview.style,{left:x+'px',top:y+'px',width:width+'px',height:height+'px'});
+    hint.textContent = hit.empty ? '停靠到工作区' : hit.side === 'center' ? directions.center : '停靠在'+directions[hit.side];
+  }
+  function startDrag(event,id,handle) {
+    if (event.button !== 0 || pendingDrag) return;
+    const {clientX:sx,clientY:sy,pointerId} = event;
+    const floating = handle.closest('.dock-float');
+    const rect = handle.closest('.dock-group').getBoundingClientRect();
+    let moved = false;
+    function move(e) {
+      if (e.pointerId !== pointerId) return;
+      if (!moved && Math.hypot(e.clientX-sx,e.clientY-sy) < 6) return;
+      if (!moved) {
+        moved = true; closeMenu(); ghost.hidden = false;
+        document.body.classList.add('dock-dragging');
+        if (floating) floating.classList.add('dock-in-drag');
+      }
+      const hit = e.shiftKey ? null : hitTest(e.clientX,e.clientY,id);
+      ghost.textContent = catalog.get(id).title + (hit ? '' : ' · 浮动');
+      ghost.style.left = limit(e.clientX+14,4,innerWidth-ghost.offsetWidth-4)+'px';
+      ghost.style.top = limit(e.clientY+14,4,innerHeight-ghost.offsetHeight-4)+'px';
+      showDrop(hit);
+    }
+    function cleanup() {
+      window.removeEventListener('pointermove',move,true);
+      window.removeEventListener('pointerup',end,true);
+      window.removeEventListener('pointercancel',cancel,true);
+      window.removeEventListener('blur',cancel);
+      if (handle.hasPointerCapture(pointerId)) handle.releasePointerCapture(pointerId);
+      document.body.classList.remove('dock-dragging');
+      floating?.classList.remove('dock-in-drag');
+      preview.hidden = ghost.hidden = true; pendingDrag = null;
+    }
+    function cancel(){ cleanup(); }
+    function end(e) {
+      if (e.pointerId !== pointerId) return;
+      const hit = moved && !e.shiftKey && hitTest(e.clientX,e.clientY,id);
+      cleanup();
+      if (!moved) return;
+      if (hit?.same) return;
+      if (hit) place(id,hit.target,hit.side);
+      else floatPanel(id,e.clientX-Math.min(sx-rect.x,180),e.clientY-Math.min(sy-rect.y,24));
+    }
+    pendingDrag = {cancel};
+    handle.setPointerCapture(pointerId);
+    window.addEventListener('pointermove',move,true);
+    window.addEventListener('pointerup',end,true);
+    window.addEventListener('pointercancel',cancel,true);
+    window.addEventListener('blur',cancel);
+  }
+  function createGroup(stack, floating = false) {
+    const frame = el('div','dock-group');
+    frame.dataset.active = stack.active;
+    const bar = el('div','dock-bar');
+    const tabs = el('div','dock-tabs');
+    tabs.setAttribute('role','tablist');
+    for (const id of stack.tabs) {
+      const tab = button('dock-tab',catalog.get(id).title,() => { if (stack.active !== id) reveal(id); });
+      if (catalog.get(id).feature) tab.dataset.feature = catalog.get(id).feature;
+      tab.setAttribute('role','tab');
+      tab.setAttribute('aria-controls',bodies.get(id).id);
+      tab.setAttribute('aria-selected',String(stack.active === id));
+      tab.title = '拖到面板边缘分栏，拖到中央合并标签，按住 Shift 拖动可自由浮动';
+      tab.addEventListener('pointerdown',event => startDrag(event,id,tab));
+      tab.addEventListener('keydown',event => {
+        if (!['ArrowLeft','ArrowRight'].includes(event.key)) return;
+        event.preventDefault();
+        const delta = event.key==='ArrowLeft' ? -1 : 1;
+        const next = stack.tabs[(stack.tabs.indexOf(id)+delta+stack.tabs.length)%stack.tabs.length];
+        reveal(next); bodies.get(next).parentElement.querySelector('[aria-selected="true"]').focus();
+      });
+      tabs.append(tab);
+      const body = bodies.get(id); body.hidden = stack.active !== id;
+      frame.append(body);
+    }
+    const grip = el('div','dock-grip'); grip.title = '拖动当前面板';
+    grip.addEventListener('pointerdown',e => startDrag(e,stack.active,grip));
+    const more = button('dock-more','⋯',() => panelMenu(more,stack.active));
+    more.setAttribute('aria-label',catalog.get(stack.active).title+'面板菜单');
+    more.setAttribute('aria-haspopup','dialog');
+    bar.append(tabs,grip,more); frame.prepend(bar);
+    if (zoom === stack.active) frame.classList.add('dock-maximized');
+    if (floating) frame.classList.add('dock-float');
+    return frame;
+  }
+  function splitter(parent,index,items) {
+    const row = parent.axis === 'row';
+    const handle = el('div','dock-divider'); handle.tabIndex = 0;
+    handle.setAttribute('role','separator');
+    handle.setAttribute('aria-label',row?'调整左右面板宽度':'调整上下面板高度');
+    handle.setAttribute('aria-orientation',row?'vertical':'horizontal');
+    function setPair(a,b,delta,span) {
+      if (span <= 0) return;
+      const min = Math.min(80,span*.25)/span*(a+b);
+      parent.sizes[index] = limit(a+delta/span*(a+b),min,a+b-min);
+      parent.sizes[index+1] = a+b-parent.sizes[index];
+      for (const i of [index,index+1]) items[i].style.flexGrow = parent.sizes[i];
+      handle.setAttribute('aria-valuenow',Math.round(parent.sizes[index]/(a+b)*100));
+    }
+    const length = node => node.getBoundingClientRect()[row?'width':'height'];
+    handle.setAttribute('aria-valuenow',Math.round(100*parent.sizes[index]/(parent.sizes[index]+parent.sizes[index+1])));
+    handle.addEventListener('pointerdown',e => {
+      if (e.button!==0) return;
+      e.preventDefault();handle.setPointerCapture(e.pointerId);
+      const a=parent.sizes[index],b=parent.sizes[index+1],span=length(items[index])+length(items[index+1]);
+      const axis=row?'clientX':'clientY',start=e[axis];
+      const move=ev=>setPair(a,b,ev[axis]-start,span);
+      handle.addEventListener('pointermove',move);
+      handle.addEventListener('lostpointercapture',()=>{handle.removeEventListener('pointermove',move);save();},{once:true});
+    });
+    handle.addEventListener('keydown',e => {
+      const keys=row?['ArrowLeft','ArrowRight']:['ArrowUp','ArrowDown'];
+      if (!keys.includes(e.key)) return;
+      e.preventDefault();
+      setPair(parent.sizes[index],parent.sizes[index+1],keys[0]===e.key?-20:20,length(items[index])+length(items[index+1])); save();
+    });
+    return handle;
+  }
+  function drawNode(node) {
+    if (node.tabs) return createGroup(node);
+    const container = el('div','dock-split dock-'+node.axis);
+    const items = node.children.map(drawNode);
+    items.forEach((item,index) => {
+      if (index) container.append(splitter(node,index-1,items));
+      item.style.flexGrow = node.sizes[index];
+      container.append(item);
+    });
+    return container;
+  }
+  function setFloatStyle(frame,f) {
+    const {x,y,w,h} = floatBounds(f);
+    Object.assign(frame.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});
+  }
+  function raiseFloat(id) {
+    const index = model.floats.findIndex(f => f.id === id);
+    if (index < 0 || index === model.floats.length-1) return;
+    model.floats.push(...model.floats.splice(index,1));
+    for (const frame of floatHost.children) frame.style.zIndex = 400 + model.floats.findIndex(f => f.id === frame.dataset.active);
+    save();
+    root.dispatchEvent(new Event('dockchange'));
+  }
+  function drawFloat(f) {
+    const frame = createGroup(group(f.id),true);
+    setFloatStyle(frame,f);
+    frame.addEventListener('pointerdown',() => raiseFloat(f.id),true);
+    const resize = el('div','dock-float-size');
+    resize.title = '调整浮动面板大小';
+    resize.addEventListener('pointerdown',event => {
+      if (event.button !== 0) return;
+      resize.setPointerCapture(event.pointerId); event.preventDefault();
+      const r=frame.getBoundingClientRect();
+      function moving(e) {
+        f.w=limit(r.width+e.clientX-event.clientX,Math.min(210,innerWidth-r.x-6),innerWidth-r.x-6);
+        f.h=limit(r.height+e.clientY-event.clientY,Math.min(132,innerHeight-r.y-6),innerHeight-r.y-6);
+        setFloatStyle(frame,f);
+      }
+      resize.addEventListener('pointermove',moving);
+      resize.addEventListener('lostpointercapture',()=>{resize.removeEventListener('pointermove',moving);save();},{once:true});
+    });
+    frame.append(resize);
+    return frame;
+  }
+  function render() {
+    closeMenu();
+    for (const id of model.hidden) {const body = bodies.get(id);body.hidden = true;parking.append(body);}
+    if (model.tree) treeHost.replaceChildren(drawNode(model.tree));
+    else {
+      const empty = el('div','dock-empty','工作区没有停靠的面板');
+      empty.append(button('dock-layout-button','恢复默认布局',() => {model=defaults();zoom=null;commit();}));
+      treeHost.replaceChildren(empty);
+    }
+    floatHost.replaceChildren(...model.floats.map((f,i) => {const frame=drawFloat(f);frame.style.zIndex=400+i;return frame;}));
+    treeHost.classList.toggle('dock-zooming',Boolean(zoom && find(zoom)));
+    root.dispatchEvent(new Event('dockchange'));
+  }
+  window.addEventListener('resize',() => {
+    for (const frame of floatHost.children) setFloatStyle(frame,model.floats.find(f => f.id===frame.dataset.active));
+    closeMenu();
+  });
+  render();
+  function selectLayout(nextKey, nextLayout) {
+    pendingDrag?.cancel();
+    layout = nextLayout;
+    storageKey = 'atom-studio.dock.v1.' + nextKey;
+    model = load();
+    zoom = null;
+    render();
+  }
+  return {reveal,maximize,restore,raiseFloat,selectLayout};
+}
+
+;
+const features = {
+  coupling: {name:'光纤耦合强化学习', subtitle:'训练并应用电机调参模型', href:'./Coupling-Lab.html', glyph:'↗'},
+  control: {name:'Docq 控制台', subtitle:'多尺度时序、连续采集与异常回溯', href:'./Docq-Control.html', glyph:'◈'},
+  flir: {name:'FLIR 相机', subtitle:'本地相机与回放', href:'./FLIR-Camera.html', glyph:'▣'},
+  sequence: {name:'时序编排', subtitle:'实验阶段与通道时序', href:'./Sequence-Studio.html', glyph:'▤'},
+  debug: {name:'连续调试', subtitle:'Shot 趋势与虚拟成像', href:'./Debug-Studio.html', glyph:'▦'},
+  pdh: {name:'PDH 锁频', subtitle:'光路与闭环响应', href:'./PDH-Lab.html', glyph:'∿'},
+  mot: {name:'3D MOT 模拟', subtitle:'逐束光场、镱原子捕获、双色时序与荧光成像', href:'./Yb-MOT-3D.html', glyph:'✧'}
+};
+const sessionHub = new Map();
+function hubRead(key, fallback) {
+  if(sessionHub.has(key)) return sessionHub.get(key);
+  try { return JSON.parse(localStorage.getItem('atom-hub.' + key)) ?? fallback; }
+  catch { return fallback; }
+}
+function hubWrite(key, value) {
+  try {localStorage.setItem('atom-hub.' + key, JSON.stringify(value));sessionHub.delete(key);}
+  catch {sessionHub.set(key,value);}
+}
+function profileKey() { return 'profile.' + encodeURIComponent(hubRead('active','本地账号')) + '.'; }
+function featurePublisher(id) {
+  const key = profileKey();
+  if(parent===window) hubWrite(key+'focus',id);
+  let pending;
+  function flush() {
+    if (!pending) return;
+    hubWrite(key+'snapshot.'+id,pending);
+    pending=null;
+  }
+  window.addEventListener('pagehide',flush);
+  return data => {
+    pending={...data,at:Date.now()};
+    flush();
+  };
+}
+function stillPlot(selector) {
+  const canvas=document.querySelector(selector);
+  if (!canvas || !canvas.width || !canvas.height) return null;
+  const thumb=document.createElement('canvas');
+  thumb.width=Math.min(720,canvas.width);
+  thumb.height=Math.round(canvas.height*thumb.width/canvas.width);
+  thumb.getContext('2d').drawImage(canvas,0,0,thumb.width,thumb.height);
+  return thumb.toDataURL('image/webp',0.8);
+}
+
+;
+const COUPLING_POLICY = 'docq/coupling-policy/v1';
+const COUPLING_HIDDEN = 24;
+
+const fiberDemo = {
+  id: 'fiber-demo',
+  label: '双轴光纤耦合仿真',
+  referenceMw: 1,
+  axes: ['x', 'y'].map(id => ({id, label: id.toUpperCase(), unit: '步', min: -24, max: 24, step: 2})),
+  start: [-14, 14]
+};
+
+function validCouplingSetup(setup) {
+  return typeof setup?.id === 'string' && setup.id.length > 0 &&
+    typeof setup.label === 'string' && setup.label.length > 0 &&
+    Number.isFinite(setup.referenceMw) && setup.referenceMw > 0 &&
+    Array.isArray(setup.axes) && setup.axes.length > 0 &&
+    new Set(setup.axes.map(axis => axis?.id)).size === setup.axes.length &&
+    setup.axes.every(axis => typeof axis?.id === 'string' && typeof axis.label === 'string' &&
+      typeof axis.unit === 'string' && [axis.min, axis.max, axis.step].every(Number.isFinite) &&
+      axis.step > 0 && axis.max - axis.min >= axis.step);
+}
+
+function validCouplingObservation(setup, observation) {
+  return Number.isFinite(observation?.powerMw) && observation.powerMw >= 0 &&
+    Number.isFinite(observation.powerMw / setup.referenceMw) &&
+    Array.isArray(observation.position) && observation.position.length === setup.axes.length &&
+    setup.axes.every(({min, max}, index) => {
+      const value = observation.position[index];
+      return Number.isFinite(value) && value >= min && value <= max;
+    });
+}
+
+function simulateCoupling(start = fiberDemo.start) {
+  let position = [...start];
+  function sample() {
+    const [x, y] = position;
+    // Gaussian mode overlap for two independently driven alignment axes.
+    const powerMw = 0.86 * Math.exp(-0.5 * (((x - 8) / 12) ** 2 + ((y + 8) / 14) ** 2));
+    return {position: [...position], powerMw};
+  }
+  return {
+    setup: fiberDemo,
+    sample,
+    move(axis, target) {
+      position[axis] = target;
+      return sample();
+    },
+    restart(random) {
+      position = fiberDemo.axes.map(({min, max, step}) =>
+        min + step * Math.floor(random() * (1 + (max - min) / step)));
+      return sample();
+    }
+  };
+}
+
+function couplingRandom(seed) {
+  return () => {
+    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+}
+
+function couplingMoves(setup, position) {
+  return setup.axes.flatMap(({step, min, max}, axis) =>
+    [-1, 1].flatMap((direction, offset) => {
+      const target = position[axis] + step * direction;
+      const tolerance = step * 1e-8;
+      return target >= min - tolerance && target <= max + tolerance
+        ? [{action: axis * 2 + offset, axis, target: Math.max(min, Math.min(max, target))}]
+        : [];
+    }));
+}
+
+function couplingInput(setup, observation) {
+  return [
+    ...setup.axes.map(({min, max}, axis) => 2 * (observation.position[axis] - min) / (max - min) - 1),
+    Math.min(2, observation.powerMw / setup.referenceMw),
+    1
+  ];
+}
+
+function createCouplingPolicy(setup, random) {
+  const axes = setup.axes.map(axis => axis.id);
+  const weights = (rows, columns) => Array.from({length: rows}, () =>
+    Array.from({length: columns}, () => (random() * 2 - 1) * 0.12));
+  return {
+    type: COUPLING_POLICY,
+    axes,
+    hidden: weights(COUPLING_HIDDEN, axes.length + 2),
+    output: weights(axes.length * 2, COUPLING_HIDDEN + 1)
+  };
+}
+
+function compatibleCouplingPolicy(policy, setup) {
+  const axes = setup.axes.map(axis => axis.id);
+  const validWeights = (weights, rows, columns) => Array.isArray(weights) && weights.length === rows &&
+    weights.every(row => Array.isArray(row) && row.length === columns && row.every(Number.isFinite));
+  return policy?.type === COUPLING_POLICY && Array.isArray(policy.axes) &&
+    policy.axes.length === axes.length && axes.every((id, index) => policy.axes[index] === id) &&
+    validWeights(policy.hidden, COUPLING_HIDDEN, axes.length + 2) &&
+    validWeights(policy.output, axes.length * 2, COUPLING_HIDDEN + 1);
+}
+
+function couplingPrediction(policy, input) {
+  const dot = (weights, values) => weights.reduce((sum, weight, index) => sum + weight * values[index], 0);
+  const hidden = [...policy.hidden.map(row => Math.tanh(dot(row, input))), 1];
+  return {hidden, values: policy.output.map(row => dot(row, hidden))};
+}
+
+function learnCouplingTransition(policy, targetPolicy, transition) {
+  const {input, action, reward, nextInput, nextActions} = transition;
+  const {hidden, values} = couplingPrediction(policy, input);
+  const nextValues = nextActions.length ? couplingPrediction(targetPolicy, nextInput).values : [];
+  const future = nextActions.length ? Math.max(...nextActions.map(index => nextValues[index])) : 0;
+  const error = Math.max(-1, Math.min(1, reward + 0.92 * future - values[action]));
+  const output = policy.output[action];
+  for (const [index, row] of policy.hidden.entries()) {
+    const gradient = error * output[index] * (1 - hidden[index] ** 2);
+    for (let column = 0; column < row.length; column++) row[column] += 0.012 * gradient * input[column];
+  }
+  for (let index = 0; index < output.length; index++) output[index] += 0.012 * error * hidden[index];
+}
+
+function bestCouplingMove(policy, setup, observation, moves) {
+  const {values} = couplingPrediction(policy, couplingInput(setup, observation));
+  return moves.reduce((best, move) => values[move.action] > values[best.action] ? move : best);
+}
+
+function couplingMeasure(setup, observation) {
+  if (!validCouplingObservation(setup, observation)) throw new Error('电机位置或光功率读数无效');
+  return {position: [...observation.position], powerMw: observation.powerMw};
+}
+
+function couplingPositionKey(setup, position) {
+  return setup.axes.map(({min, step}, index) => Math.round((position[index] - min) / step)).join(',');
+}
+
+async function runCoupling(environment, {policy, steps, seed = 42, onProgress = () => {}, signal}) {
+  const {setup} = environment;
+  const training = !policy;
+  const random = couplingRandom(seed);
+  const network = policy ?? createCouplingPolicy(setup, random);
+  if (!compatibleCouplingPolicy(network, setup)) throw new Error('模型的电机轴与当前装置不兼容');
+  const cancelled = () => signal?.throwIfAborted();
+  const observe = async operation => {
+    cancelled();
+    const observation = couplingMeasure(setup, await operation());
+    cancelled();
+    return observation;
+  };
+  const before = await observe(() => environment.sample());
+  let current = before;
+  let best = before;
+  let usedSteps = 0;
+  const trace = [before.powerMw];
+  const visited = new Set([couplingPositionKey(setup, before.position)]);
+  const replay = [];
+  let targetPolicy = training ? structuredClone(network) : null;
+  onProgress({usedSteps, current, best, trace});
+
+  for (let index = 0; index < steps; index++) {
+    const episodeEnd = training && environment.restart && (index + 1) % 24 === 0;
+    let moves = couplingMoves(setup, current.position);
+    if (!training) {
+      moves = moves.filter(({axis, target}) => {
+        const position = [...current.position];
+        position[axis] = target;
+        return !visited.has(couplingPositionKey(setup, position));
+      });
+    }
+    if (!moves.length) break;
+    const exploration = 0.82 - 0.70 * index / steps;
+    const move = training && random() < exploration
+      ? moves[Math.floor(random() * moves.length)]
+      : bestCouplingMove(network, setup, current, moves);
+    const next = await observe(() => environment.move(move.axis, move.target));
+    if (training) {
+      const nextActions = episodeEnd || index + 1 === steps
+        ? [] : couplingMoves(setup, next.position).map(item => item.action);
+      replay[index % 768] = {
+        input: couplingInput(setup, current),
+        action: move.action,
+        reward: (next.powerMw - current.powerMw) / setup.referenceMw,
+        nextInput: couplingInput(setup, next),
+        nextActions
+      };
+      for (let sample = 0; sample < 12; sample++) {
+        learnCouplingTransition(network, targetPolicy, replay[Math.floor(random() * replay.length)]);
+      }
+      if ((index + 1) % 48 === 0) targetPolicy = structuredClone(network);
+    }
+    current = next;
+    usedSteps++;
+    if (current.powerMw > best.powerMw) best = current;
+    if (!training) visited.add(couplingPositionKey(setup, current.position));
+    trace.push(current.powerMw);
+    if (!environment.restart || usedSteps % 32 === 0 || usedSteps === steps) {
+      onProgress({usedSteps, current, best, trace});
+      await new Promise(resolve => setTimeout(resolve, 0));
+    }
+    if (episodeEnd && usedSteps < steps) {
+      current = await observe(() => environment.restart(random));
+      if (current.powerMw > best.powerMw) best = current;
+    }
+  }
+
+  if (!usedSteps) throw new Error('当前位置没有在行程内的可用单步动作');
+
+  // Return to the best measured point using the same bounded motor increments.
+  for (const [axis, {step, min, max}] of setup.axes.entries()) {
+    const tolerance = step * 0.05;
+    for (let attempt = 0; attempt <= Math.ceil((max - min) / step); attempt++) {
+      const delta = best.position[axis] - current.position[axis];
+      if (Math.abs(delta) <= tolerance) break;
+      const target = current.position[axis] + Math.max(-step, Math.min(step, delta));
+      const next = await observe(() => environment.move(axis, target));
+      if (Math.abs(best.position[axis] - next.position[axis]) >= Math.abs(delta)) {
+        throw new Error('电机未能回到最佳实测位置');
+      }
+      current = next;
+    }
+    if (Math.abs(best.position[axis] - current.position[axis]) > tolerance) {
+      throw new Error('电机未能回到最佳实测位置');
+    }
+  }
+  const after = await observe(() => environment.sample());
+  onProgress({usedSteps, current: after, best, trace});
+  return {policy: network, before, after, best, usedSteps, trace, reward: (after.powerMw - before.powerMw) / setup.referenceMw};
+}
+
+;
+
+{
+  const find = name => document.getElementById('coupling-' + name);
+  const source = find('source');
+  const trainForm = find('train');
+  const applyForm = find('apply');
+  const modelSelect = applyForm.elements.namedItem('model');
+  const trainSteps = trainForm.elements.namedItem('steps');
+  const stopButton = find('stop');
+  const positionInputs = [find('x'), find('y')];
+  const localService = location.protocol === 'http:' && ['127.0.0.1', 'localhost'].includes(location.hostname);
+  const publish = featurePublisher('coupling');
+  const modelsKey = profileKey() + 'coupling.models';
+  const resultKey = profileKey() + 'coupling.result';
+  const operationLabel = {train: '新建学习', apply: '应用模型'};
+  const defaultTraining = {simulation: 2400, hardware: 96};
+  const modelDate = new Intl.DateTimeFormat('zh-CN', {month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit'});
+  let setup = fiberDemo;
+  let lastSource = source.value;
+  let configurationRequest = 0;
+  let job;
+
+  for (const [axis, input] of positionInputs.entries()) input.value = fiberDemo.start[axis];
+
+  function number(value) {
+    if (value && (Math.abs(value) < 0.001 || Math.abs(value) >= 1e6)) return value.toExponential(3);
+    return String(Number(value.toFixed(4)));
+  }
+
+  const power = value => number(value) + ' mW';
+  const axisValue = (value, axis) => number(value) + ' ' + axis.unit;
+
+  function status(message, state = '') {
+    find('status').textContent = message;
+    find('status').dataset.state = state;
+  }
+
+  function models() {
+    const saved = hubRead(modelsKey, []);
+    return Array.isArray(saved) ? saved : [];
+  }
+
+  function modelOptions(preferred = modelSelect.value) {
+    const compatible = setup ? models().filter(item => compatibleCouplingPolicy(item?.policy, setup)) : [];
+    modelSelect.replaceChildren();
+    if (!compatible.length) modelSelect.add(new Option('没有适用的已训练模型', ''));
+    for (const item of compatible.reverse()) {
+      const description = [item.name, item.sourceLabel];
+      if (Number.isFinite(item.createdAt)) description.push(modelDate.format(item.createdAt));
+      modelSelect.add(new Option(description.join(' · '), item.id));
+    }
+    if (compatible.some(item => item.id === preferred)) modelSelect.value = preferred;
+    refreshButtons();
+  }
+
+  function refreshButtons() {
+    source.disabled = Boolean(job);
+    find('reconnect').disabled = Boolean(job);
+    for (const input of document.querySelectorAll('#coupling-controls input, #coupling-apply select')) {
+      input.disabled = Boolean(job);
+    }
+    const ready = Boolean(setup && !job);
+    trainForm.querySelector('button').disabled = !ready;
+    applyForm.querySelector('button').disabled = !ready || !modelSelect.value;
+    stopButton.hidden = !job;
+    stopButton.disabled = Boolean(job?.controller.signal.aborted);
+  }
+
+  async function hardwareRequest(action, properties = {}, keepalive = false) {
+    const response = await fetch('/api/coupling', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({action, ...properties}),
+      keepalive,
+      signal: AbortSignal.timeout(5000)
+    });
+    if (!response.headers.get('content-type')?.includes('application/json')) {
+      throw new Error('本地 Docq 服务未加载强化学习接口');
+    }
+    const body = await response.json();
+    if (!response.ok) throw new Error(body.error);
+    return body;
+  }
+
+  async function switchSource() {
+    const request = ++configurationRequest;
+    const hardware = source.value === 'hardware';
+    if (Number(trainSteps.value) === defaultTraining[lastSource]) trainSteps.value = defaultTraining[source.value];
+    lastSource = source.value;
+    find('simulation').hidden = hardware;
+    find('hardware').hidden = !hardware;
+    find('local-link').hidden = localService;
+    find('reconnect').hidden = !localService;
+    setup = hardware ? null : fiberDemo;
+    modelOptions();
+    if (!hardware) return;
+    const connection = find('connection');
+    if (!localService) {
+      connection.textContent = '实机由连接电机和功率计的电脑上的 Docq 本地服务驱动。';
+      return;
+    }
+    connection.textContent = '正在读取设备配置…';
+    try {
+      const response = await hardwareRequest('describe');
+      if (request !== configurationRequest) return;
+      setup = response.setup;
+      const limits = setup.axes.map(axis => axis.label + ' ' + axisValue(axis.min, axis) + ' 至 ' +
+        axisValue(axis.max, axis) + '，单步 ' + axisValue(axis.step, axis));
+      connection.textContent = [setup.label, ...limits, '参考光功率 ' + power(setup.referenceMw)].join(' · ');
+      modelOptions();
+    } catch (error) {
+      if (request === configurationRequest) connection.textContent = error.message;
+    }
+  }
+
+  function drawTrace(trace) {
+    find('figure').hidden = !trace.length;
+    if (!trace.length) return;
+    const canvas = find('trace');
+    const ctx = canvas.getContext('2d');
+    const left = 84, top = 18, width = canvas.width - 104, height = canvas.height - 54;
+    const peak = Math.max(...trace) || 1;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.font = '16px system-ui';
+    ctx.fillStyle = '#b8cac3';
+    ctx.strokeStyle = '#334247';
+    for (const fraction of [0, 0.5, 1]) {
+      const y = top + height * (1 - fraction);
+      ctx.beginPath();
+      ctx.moveTo(left, y);
+      ctx.lineTo(left + width, y);
+      ctx.stroke();
+      ctx.fillText(number(peak * fraction), 8, y + 5);
+    }
+    ctx.fillText('0', left, canvas.height - 11);
+    ctx.textAlign = 'right';
+    ctx.fillText(String(trace.length - 1) + ' 步', left + width, canvas.height - 11);
+    ctx.textAlign = 'left';
+    ctx.strokeStyle = '#9ce5bd';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (const [index, point] of trace.entries()) {
+      const x = left + index * width / Math.max(1, trace.length - 1);
+      const y = top + height * (1 - point / peak);
+      if (index) ctx.lineTo(x, y);
+      else ctx.moveTo(x, y);
+    }
+    ctx.stroke();
+    ctx.lineWidth = 1;
+  }
+
+  function reportProgress({usedSteps, current, best, trace}) {
+    find('progress').value = usedSteps;
+    find('running').hidden = false;
+    find('running').textContent = usedSteps + ' / ' + job.steps + ' 步 · 当前 ' +
+      power(current.powerMw) + ' · 最佳 ' + power(best.powerMw);
+    drawTrace(trace);
+  }
+
+  function completedResult(result) {
+    const {before, after, best, trace, reward, axes, name, mode, label, usedSteps} = result;
+    const rows = axes.map((axis, index) => [axis.label, axisValue(before.position[index], axis),
+      axisValue(after.position[index], axis)]);
+    find('summary').hidden = false;
+    find('before-power').textContent = power(before.powerMw);
+    find('after-power').textContent = power(after.powerMw);
+    find('reward').textContent = (reward > 0 ? '+' : '') + number(reward);
+    status(mode === 'train' ? '训练完成，模型已保存' : '应用完成', 'complete');
+    find('outcome').textContent = [name, label, usedSteps + ' 步', '最佳读数 ' + power(best.powerMw)].join(' · ');
+    find('positions').replaceChildren(...rows.map(values => {
+      const row = document.createElement('tr');
+      for (const [index, value] of values.entries()) {
+        const cell = document.createElement(index === 0 ? 'th' : 'td');
+        if (!index) cell.scope = 'row';
+        cell.textContent = value;
+        row.append(cell);
+      }
+      return row;
+    }));
+    drawTrace(trace);
+    return rows;
+  }
+
+  function storeResult(result, task, mode, name, runSetup) {
+    const {policy, ...measurements} = result;
+    if (mode === 'train') {
+      const record = {id: crypto.randomUUID(), name, createdAt: Date.now(), sourceLabel: runSetup.label, policy};
+      hubWrite(modelsKey, [...models(), record]);
+      modelOptions(record.id);
+    }
+    if (mode === 'apply' && !task.hardware) {
+      for (const [axis, input] of positionInputs.entries()) input.value = result.after.position[axis];
+    }
+    const summary = {...measurements, name, mode, axes: runSetup.axes, label: runSetup.label};
+    hubWrite(resultKey, summary);
+    const rows = completedResult(summary);
+    publish({
+      title: operationLabel[mode] + ' · ' + name,
+      stats: [runSetup.label, power(summary.before.powerMw) + ' → ' + power(summary.after.powerMw),
+        '调参奖励 ' + find('reward').textContent],
+      rows: rows.map(([axis, before, after]) => [axis, before + ' → ' + after]),
+      plots: [{name: '动作后的光功率（mW）', src: stillPlot('#coupling-trace')}]
+    });
+  }
+
+  function requestStop(task) {
+    if (task.hardware && task.id) {
+      task.stopRequest ??= hardwareRequest('stop', {id: task.id}, true).catch(error => {
+        status('停止请求未送达，实机服务正在等待连接超时。' + error.message, 'error');
+        throw error;
+      });
+      return task.stopRequest;
+    }
+  }
+
+  async function runHardware(task, mode, policy) {
+    task.id = (await hardwareRequest('start', {mode, steps: task.steps, policy})).id;
+    for (;;) {
+      if (task.controller.signal.aborted) await requestStop(task);
+      const update = await hardwareRequest('status', {id: task.id});
+      if (update.progress) reportProgress(update.progress);
+      if (update.phase === 'complete') return update.result;
+      if (update.phase === 'stopped') throw new DOMException('已停止', 'AbortError');
+      if (update.phase === 'error') throw new Error(update.error);
+      if (update.phase === 'stopping') status(update.error || '正在停止…');
+      await new Promise(resolve => setTimeout(resolve, 200));
+    }
+  }
+
+  async function start(mode, form) {
+    if (job || !setup) return;
+    const fields = new FormData(form);
+    const steps = Number(fields.get('steps'));
+    const hardware = source.value === 'hardware';
+    const saved = mode === 'apply' ? models().find(item => item?.id === fields.get('model')) : undefined;
+    const name = mode === 'train' ? fields.get('name').trim() : saved?.name;
+    if (!name) {
+      status(mode === 'train' ? '请输入模型名称' : '请选择已训练模型', 'error');
+      return;
+    }
+    if (mode === 'apply' && !compatibleCouplingPolicy(saved?.policy, setup)) {
+      status('请选择适用于当前装置的模型', 'error');
+      return;
+    }
+    if (!hardware && !positionInputs.every(input => input.reportValidity())) return;
+    const startPosition = positionInputs.map(input => input.valueAsNumber);
+    const runSetup = setup;
+    const task = {steps, hardware, controller: new AbortController()};
+    job = task;
+    refreshButtons();
+    find('summary').hidden = true;
+    find('running').hidden = true;
+    find('figure').hidden = true;
+    find('progress').hidden = false;
+    find('progress').max = steps;
+    find('progress').value = 0;
+    status(hardware ? '正在运行实机任务' : mode === 'train' ? '正在训练' : '正在应用模型');
+    try {
+      const result = hardware
+        ? await runHardware(task, mode, saved?.policy)
+        : await runCoupling(simulateCoupling(startPosition), {
+          policy: saved?.policy, steps, onProgress: reportProgress, signal: task.controller.signal
+        });
+      storeResult(result, task, mode, name, runSetup);
+    } catch (error) {
+      if (error.name === 'AbortError') status('已停止');
+      else {
+        status(error.message, 'error');
+        void requestStop(task)?.catch(() => {});
+      }
+    } finally {
+      find('progress').hidden = true;
+      find('running').hidden = true;
+      job = null;
+      refreshButtons();
+    }
+  }
+
+  for (const [mode, form] of [['train', trainForm], ['apply', applyForm]]) {
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      void start(mode, form);
+    });
+  }
+  source.addEventListener('change', switchSource);
+  modelSelect.addEventListener('change', refreshButtons);
+  find('reconnect').addEventListener('click', switchSource);
+  stopButton.addEventListener('click', () => {
+    if (!job) return;
+    job.controller.abort();
+    status('正在停止…');
+    refreshButtons();
+    void requestStop(job)?.catch(() => {});
+  });
+  window.addEventListener('pagehide', () => {
+    if (!job) return;
+    job.controller.abort();
+    void requestStop(job)?.catch(() => {});
+  });
+  window.addEventListener('storage', event => {
+    if (event.key === 'atom-hub.' + modelsKey) modelOptions();
+  });
+  if (inStudioWorkspace()) mountDockChild('coupling');
+  const lastResult = hubRead(resultKey, null);
+  if (lastResult) completedResult(lastResult);
+  void switchSource();
+}
+</script>
+</head>
+<body class="coupling-page">
+  <header class="coupling-header">
+    <a class="coupling-brand" href="./Atom-Studio.html"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+PHJlY3Qgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4IiByeD0iMTIiIGZpbGw9IiMxNzI4MjMiLz48ZyBmaWxsPSJub25lIiBzdHJva2U9IiM4YWUzYmYiIHN0cm9rZS13aWR0aD0iMi4yIj48ZWxsaXBzZSBjeD0iMjQiIGN5PSIyNCIgcng9IjE3IiByeT0iNyIgdHJhbnNmb3JtPSJyb3RhdGUoLTQ1IDI0IDI0KSIvPjxlbGxpcHNlIGN4PSIyNCIgY3k9IjI0IiByeD0iMTciIHJ5PSI3IiB0cmFuc2Zvcm09InJvdGF0ZSg0NSAyNCAyNCkiLz48L2c+PGNpcmNsZSBjeD0iMjQiIGN5PSIyNCIgcj0iMyIgZmlsbD0iIzhhZTNiZiIvPjwvc3ZnPgo=" alt="">Docq</a>
+    <h1>强化学习 · 光纤耦合</h1>
+    <a class="coupling-workspace-link" href="./Workspace.html?feature=coupling">联合工作区</a>
+  </header>
+  <main class="coupling-workbench">
+    <section class="coupling-panel" id="coupling-controls" aria-label="调参任务">
+      <h2>运行环境</h2>
+      <label for="coupling-source">电机与功率计</label>
+      <select id="coupling-source">
+        <option value="simulation">双轴光纤耦合仿真</option>
+        <option value="hardware">实机</option>
+      </select>
+      <div id="coupling-simulation" class="coupling-fields">
+        <label>X 起点（步）<input id="coupling-x" type="number" min="-24" max="24" step="2" required></label>
+        <label>Y 起点（步）<input id="coupling-y" type="number" min="-24" max="24" step="2" required></label>
+      </div>
+      <div id="coupling-hardware" hidden>
+        <p id="coupling-connection" role="status"></p>
+        <a id="coupling-local-link" href="http://127.0.0.1:4173/coupling.html" hidden>在本地服务中打开</a>
+        <button id="coupling-reconnect" type="button" hidden>重新读取设备配置</button>
+      </div>
+
+      <form id="coupling-train">
+        <h2>新建学习</h2>
+        <label>模型名称<input name="name" type="text" required maxlength="60" value="光纤耦合模型"></label>
+        <label>训练步数<input name="steps" type="number" min="1" max="4096" step="1" value="2400" required></label>
+        <button class="coupling-primary" type="submit">开始训练</button>
+      </form>
+      <form id="coupling-apply">
+        <h2>应用已训练模型</h2>
+        <div>
+          <label for="coupling-model">模型</label>
+          <select id="coupling-model" name="model" required></select>
+        </div>
+        <label>应用步数上限<input name="steps" type="number" min="1" max="120" step="1" value="36" required></label>
+        <button class="coupling-primary" type="submit">应用模型</button>
+      </form>
+    </section>
+
+    <section class="coupling-panel" id="coupling-result" aria-label="耦合结果">
+      <div class="coupling-result-header">
+        <h2>耦合结果</h2>
+        <button type="button" id="coupling-stop" hidden>停止</button>
+      </div>
+      <p id="coupling-status" role="status">等待运行</p>
+      <progress id="coupling-progress" aria-label="动作进度" hidden></progress>
+      <p id="coupling-running" hidden></p>
+      <div id="coupling-summary" hidden>
+        <dl class="coupling-metrics">
+          <div><dt>起始光功率</dt><dd id="coupling-before-power">—</dd></div>
+          <div><dt>结束光功率</dt><dd id="coupling-after-power">—</dd></div>
+          <div><dt>调参奖励</dt><dd id="coupling-reward" title="光功率变化 ÷ 参考光功率">—</dd></div>
+        </dl>
+        <p id="coupling-outcome"></p>
+        <table>
+          <thead><tr><th scope="col">电机轴</th><th scope="col">起点</th><th scope="col">结束位置</th></tr></thead>
+          <tbody id="coupling-positions"></tbody>
+        </table>
+      </div>
+      <figure id="coupling-figure" hidden>
+        <figcaption>动作后的光功率（mW）</figcaption>
+        <canvas id="coupling-trace" width="780" height="230" role="img" aria-label="光功率随动作次数变化"></canvas>
+      </figure>
+    </section>
+  </main>
+</body>
+</html>

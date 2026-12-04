@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>强化学习 · 光纤耦合 · Docq</title>
+  <link rel="icon" href="./favicon.svg">
+  <link rel="stylesheet" href="./coupling.css">
+  <link rel="stylesheet" href="./dock.css">
+  <script type="module" src="./coupling.js"></script>
+</head>
+<body class="coupling-page">
+  <header class="coupling-header">
+    <a class="coupling-brand" href="./index.html"><img src="./favicon.svg" alt="">Docq</a>
+    <h1>强化学习 · 光纤耦合</h1>
+    <a class="coupling-workspace-link" href="./workspace.html?feature=coupling">联合工作区</a>
+  </header>
+  <main class="coupling-workbench">
+    <section class="coupling-panel" id="coupling-controls" aria-label="调参任务">
+      <h2>运行环境</h2>
+      <label for="coupling-source">电机与功率计</label>
+      <select id="coupling-source">
+        <option value="simulation">双轴光纤耦合仿真</option>
+        <option value="hardware">实机</option>
+      </select>
+      <div id="coupling-simulation" class="coupling-fields">
+        <label>X 起点（步）<input id="coupling-x" type="number" min="-24" max="24" step="2" required></label>
+        <label>Y 起点（步）<input id="coupling-y" type="number" min="-24" max="24" step="2" required></label>
+      </div>
+      <div id="coupling-hardware" hidden>
+        <p id="coupling-connection" role="status"></p>
+        <a id="coupling-local-link" href="http://127.0.0.1:4173/coupling.html" hidden>在本地服务中打开</a>
+        <button id="coupling-reconnect" type="button" hidden>重新读取设备配置</button>
+      </div>
+
+      <form id="coupling-train">
+        <h2>新建学习</h2>
+        <label>模型名称<input name="name" type="text" required maxlength="60" value="光纤耦合模型"></label>
+        <label>训练步数<input name="steps" type="number" min="1" max="4096" step="1" value="2400" required></label>
+        <button class="coupling-primary" type="submit">开始训练</button>
+      </form>
+      <form id="coupling-apply">
+        <h2>应用已训练模型</h2>
+        <div>
+          <label for="coupling-model">模型</label>
+          <select id="coupling-model" name="model" required></select>
+        </div>
+        <label>应用步数上限<input name="steps" type="number" min="1" max="120" step="1" value="36" required></label>
+        <button class="coupling-primary" type="submit">应用模型</button>
+      </form>
+    </section>
+
+    <section class="coupling-panel" id="coupling-result" aria-label="耦合结果">
+      <div class="coupling-result-header">
+        <h2>耦合结果</h2>
+        <button type="button" id="coupling-stop" hidden>停止</button>
+      </div>
+      <p id="coupling-status" role="status">等待运行</p>
+      <progress id="coupling-progress" aria-label="动作进度" hidden></progress>
+      <p id="coupling-running" hidden></p>
+      <div id="coupling-summary" hidden>
+        <dl class="coupling-metrics">
+          <div><dt>起始光功率</dt><dd id="coupling-before-power">—</dd></div>
+          <div><dt>结束光功率</dt><dd id="coupling-after-power">—</dd></div>
+          <div><dt>调参奖励</dt><dd id="coupling-reward" title="光功率变化 ÷ 参考光功率">—</dd></div>
+        </dl>
+        <p id="coupling-outcome"></p>
+        <table>
+          <thead><tr><th scope="col">电机轴</th><th scope="col">起点</th><th scope="col">结束位置</th></tr></thead>
+          <tbody id="coupling-positions"></tbody>
+        </table>
+      </div>
+      <figure id="coupling-figure" hidden>
+        <figcaption>动作后的光功率（mW）</figcaption>
+        <canvas id="coupling-trace" width="780" height="230" role="img" aria-label="光功率随动作次数变化"></canvas>
+      </figure>
+    </section>
+  </main>
+</body>
+</html>

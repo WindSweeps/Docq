@@ -65,7 +65,8 @@ export function mountDockChild(feature) {
     const name = dest.pathname.split('/').pop().toLowerCase();
     const route = {'index.html':'hub','atom-studio.html':'hub','sequence.html':'sequence','sequence-studio.html':'sequence',
       'debug.html':'debug','debug-studio.html':'debug','pdh.html':'pdh','pdh-lab.html':'pdh',
-      'mot.html':'mot','yb-mot-3d.html':'mot','flir.html':'flir','flir-camera.html':'flir','workspace.html':'mixed'}[name];
+      'mot.html':'mot','yb-mot-3d.html':'mot','flir.html':'flir','flir-camera.html':'flir','workspace.html':'mixed',
+      'coupling.html':'coupling','coupling-lab.html':'coupling'}[name];
     if (!route || dest.origin !== new URL(document.baseURI).origin) return;
     event.preventDefault();
     send('navigate',{view:dest.searchParams.get('feature') || route});
