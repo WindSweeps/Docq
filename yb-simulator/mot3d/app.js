@@ -1,4 +1,5 @@
 import * as Physics from "./physics.js";
+import {createSimulationWorker} from './simulation-worker.js';
 import { DEFAULT_FLUX } from "./fluorescence.js";
 import {connectModeLink, inputRows, publishResult, reading} from './studio-snapshot.js';
 import { mountFluorescence } from "./fluorescence-view.js";
@@ -326,7 +327,7 @@ function runSimulation() {
     const message = { id: jobId, params };
     if (!worker) {
       message.shader = $("#mot-compute").textContent;
-      worker = new Worker(new URL("./sim-worker.js", import.meta.url), { type: "module" });
+      worker = createSimulationWorker(new URL("./sim-worker.js", import.meta.url));
       worker.onmessage = receiveSimulation;
       worker.onerror = event => {
         if (event.currentTarget !== worker) return;

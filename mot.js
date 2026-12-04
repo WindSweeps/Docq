@@ -21,7 +21,8 @@ import {featurePublisher,hubRead,profileKey} from './hub-store.js';
       ({...panel,element:document.querySelector(panel.selector)}))
   });
   const frameLayer = document.getElementById('mot-engines');
-  const parentOrigin = new URL(document.baseURI).origin;
+  const hostURL = new URL(document.baseURI);
+  const parentOrigin = /^https?:$/.test(hostURL.protocol) ? hostURL.origin : '*';
   const initialMode = new URLSearchParams(location.search).get('mode');
   if (!embedded && Object.hasOwn(models,initialMode)) dock.reveal(models[initialMode].id,'motBlue');
 
@@ -114,14 +115,14 @@ import {featurePublisher,hubRead,profileKey} from './hub-store.js';
   window.addEventListener('scroll',scheduleSync,{capture:true,passive:true});
   window.addEventListener('resize',scheduleSync);
   window.addEventListener('message',event => {
-    if (parentOrigin !== 'null' && event.origin !== parentOrigin) return;
+    if (parentOrigin !== '*' && event.origin !== parentOrigin) return;
     const sender = Object.values(models).find(model => model.frame?.contentWindow === event.source);
     if (!sender) return;
     const message = event.data;
     if (message?.type === 'yb-mot-view' && Object.hasOwn(models,message.mode)) {
       dock.reveal(models[message.mode].id);
     } else if (message?.type === 'yb-mot-focus') {
-      if (embedded) parent.postMessage({studioDock:'focus',id:sender.id},parentOrigin === 'null' ? '*' : parentOrigin);
+      if (embedded) parent.postMessage({studioDock:'focus',id:sender.id},parentOrigin);
       else {dock.raiseFloat(sender.id);scheduleSync();}
     } else if (message?.type === 'yb-mot-result' && Array.isArray(message.snapshot?.stats)) {
       const snapshot = {...message.snapshot,at:Date.now()};

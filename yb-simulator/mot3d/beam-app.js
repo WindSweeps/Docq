@@ -1,4 +1,5 @@
 import { createBeamConfig } from './beam-configs.js';
+import {createSimulationWorker} from './simulation-worker.js';
 import { compile, radiation } from './beam-physics.js';
 import { availableEngines } from './beam-engines.js';
 import { createBeamScene } from './beam-scene.js';
@@ -337,7 +338,7 @@ function updatePhysics() {
   byId('scattering').textContent = displayNumber(origin.totalRate / 1e6);
   status('pending', '正在计算 ' + settings.n + ' 条原子轨迹…');
   debounce = setTimeout(() => {
-    const pending = new Worker(new URL('./beam-worker.js', import.meta.url), {type: 'module'});
+    const pending = createSimulationWorker(new URL('./beam-worker.js', import.meta.url));
     worker = pending;
     pending.onmessage = ({data}) => {
       if (pending !== worker) return;
@@ -349,7 +350,7 @@ function updatePhysics() {
       if (pending !== worker) return;
       pending.terminate();
       worker = null;
-      status('error', '轨迹计算失败。' + event.message);
+      status('error', event.message || '轨迹计算线程未能运行。');
     };
     pending.postMessage(params);
   }, 160);
