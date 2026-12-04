@@ -1,0 +1,94 @@
+.beam-page main { max-width: 1720px; padding: 14px clamp(10px, 1.7vw, 28px); }
+.beam-page .topbar { min-height: 72px; padding: 12px clamp(16px, 2vw, 32px); }
+.beam-page .header-actions { position: relative; }
+.beam-page #sequence-layout-menu .layout-menu { right: 0; left: auto; z-index: 10; }
+.layout-buttons, .block-heading, .list-foot, .scene-tools, .scene-key, .view-options, .transport, .simulation-notes {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+}
+.layout-buttons, .block-heading, .list-foot, .scene-tools, .simulation-notes { justify-content: space-between; }
+.beam-page #sequence-dock { height: max(32rem, calc(100dvh - 102px)); }
+.beam-page #sequence-dock .dockview-theme-dark { --dv-tabs-and-actions-container-font-size: var(--meta); }
+.edit-block, .scene-tools { padding: 14px 18px; border-bottom: 1px solid var(--line-soft); }
+.beam-page h2, .beam-page fieldset legend, .beam-page #conditions summary {
+  margin: 0; color: var(--text); font-size: var(--body); font-weight: 600; line-height: 1.4;
+}
+.beam-page .accent { color: var(--cyan); border-color: #37646e; background: #102a32; }
+.config-choice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: var(--meta); color: var(--muted); }
+.config-choice select { flex: 1 1 12rem; width: 100%; font: var(--body)/1.4 var(--sans); }
+#config-source summary { cursor: pointer; }
+#config-source p { margin: 6px 0; }
+.scene-key .blue-key { color: #8daefc; }
+.scene-key .green-key { color: #8cddb0; }
+#beam-list button[data-wavelength="556"] { border-bottom: 2px solid #8cddb0; }
+#beam-list button[data-wavelength="399"] { border-bottom: 2px solid #8daefc; }
+#beam-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 8px; }
+#beam-list button small { white-space: nowrap; font-weight: 400; }
+#beam-list button, .view-options button {
+  min-height: 32px; border: 1px solid var(--line); border-radius: 4px; padding: 4px 10px;
+  background: var(--panel-deep); color: var(--muted); font: var(--meta)/1.5 var(--mono);
+}
+#beam-list button[aria-pressed="true"], .view-options button[aria-pressed="true"] {
+  color: var(--cyan); border-color: var(--cyan); background: #14303a; font-weight: 700;
+}
+#beam-list button:hover, .view-options button:hover { border-color: var(--muted); }
+.list-foot, .field-note, .vector-line, .scene-key, .simulation-notes, #beam-empty {
+  color: var(--muted); font-size: var(--meta); line-height: 1.6;
+}
+.link-action { border: 0; background: transparent; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; padding: 4px 0; font-size: var(--meta); }
+.link-action:hover { color: var(--cyan); }
+#selected-name { font-family: var(--mono); color: var(--cyan); }
+.beam-page fieldset { margin: 14px 0 0; padding: 0; border: 0; min-width: 0; }
+.beam-page fieldset legend { padding: 0 0 6px; font-size: var(--meta); }
+.beam-page fieldset legend span, .field-grid label > span { color: var(--muted); font: var(--meta)/1.4 var(--mono); }
+.field-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px 12px; }
+.field-grid.three { grid-template-columns: repeat(3, minmax(0,1fr)); }
+.field-grid label { min-width: 0; font-size: var(--meta); color: var(--muted); }
+.field-grid input[type=number], .field-grid select {
+  display: block; width: 100%; min-height: 34px; margin-top: 4px; color: var(--text); font-size: var(--body); font-variant-numeric: tabular-nums;
+}
+.field-grid input[type=number] { appearance: auto; -moz-appearance: auto; }
+.field-grid input[type=number]::-webkit-inner-spin-button,
+.field-grid input[type=number]::-webkit-outer-spin-button { -webkit-appearance: auto; opacity: 1; }
+.field-grid input:invalid { border-color: var(--amber); }
+.field-grid input[type=checkbox] { accent-color: var(--cyan); }
+.field-note, .vector-line { margin: 6px 0 0; }
+.vector-line output { color: var(--text); font-family: var(--mono); }
+.optical { margin-top: 12px; }
+.beam-page #conditions summary { cursor: pointer; font-size: var(--meta); }
+#beam-scene { display: flex; flex-direction: column; min-height: 100%; height: 100%; }
+.scene-tools { gap: 8px; }
+.view-options { gap: 4px; }
+#beam-viewport { position: relative; flex: 1 0 195px; width: 100%; overflow: hidden; background: var(--panel-deep); }
+#beam-viewport canvas { display: block; }
+.scene-key, .transport, .simulation-notes { padding: 7px 16px; }
+.scene-key { gap: 4px 14px; border-block: 1px solid var(--line-soft); }
+.scene-key .atom-key { color: var(--amber); }
+.transport { flex-wrap: nowrap; }
+.transport button { flex: 0 0 auto; }
+.transport input { flex: 1; min-width: 30px; margin: 0; }
+.transport output { min-width: 6em; text-align: right; font: var(--meta)/1.5 var(--mono); }
+.simulation-metrics { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); border-block: 1px solid var(--line-soft); }
+.simulation-metrics > div { min-width: 0; padding: 8px 16px; }
+.simulation-metrics > div + div { border-left: 1px solid var(--line-soft); }
+.simulation-metrics span, .simulation-metrics small { display: block; color: var(--muted); font: var(--meta)/1.5 var(--sans); }
+.simulation-metrics output { display: block; color: var(--text); font: var(--body)/1.5 var(--mono); }
+.simulation-metrics #retained { color: var(--amber); }
+#sim-status[data-phase="error"], #sim-status[data-phase="invalid"] { color: var(--amber); }
+@container (max-width: 335px) {
+  .edit-block, .scene-tools, .simulation-metrics > div { padding-inline: 10px; }
+  .field-grid { gap: 8px 6px; }
+  .simulation-metrics { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .simulation-metrics > div:last-child { grid-column: 1 / -1; border-left: 0; }
+}
+@container (max-width: 240px) {
+  .field-grid, .field-grid.three, .simulation-metrics { grid-template-columns: 1fr; }
+  .transport { flex-wrap: wrap; }
+}
+@media (max-width: 800px) {
+  .beam-page main { padding: 8px; }
+  .beam-page #sequence-dock { height: max(30rem, calc(100dvh - 100px)); }
+}
+@media (max-width: 500px) {
+  .beam-page .topbar { gap: 6px; }
+  .beam-page .header-actions { width: auto; padding: 0; gap: 4px; }
+}

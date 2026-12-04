@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#09121c">
+  <title>逐束光场模拟 · Yb 3D MOT</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./vendor/dockview/dockview.css">
+  <link rel="stylesheet" href="./sequence-dock.css">
+  <link rel="stylesheet" href="./beams.css">
+</head>
+<body class="beam-page">
+  <a class="skip-link" href="#beam-editor">跳到光束编辑</a>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">Yb</span><div><h1>逐束光场模拟</h1><p>¹⁷⁴Yb · 接收 MOT</p></div></div>
+    <div class="header-actions">
+      <a class="button quiet" id="open-blue" href="./index.html">蓝 MOT 工作台</a>
+      <details id="sequence-layout-menu">
+        <summary class="button quiet">面板布局</summary>
+        <form class="layout-menu">
+          <label>面板<select name="panel"></select></label>
+          <label>操作<select name="placement">
+            <option value="show">显示面板</option><option value="center">合并为标签页</option>
+            <option value="left">放在左侧</option><option value="right">放在右侧</option>
+            <option value="top">放在上方</option><option value="bottom">放在下方</option>
+            <option value="float">在工作区内浮动</option>
+          </select></label>
+          <label hidden>目标面板<select name="target"></select></label>
+          <div class="layout-buttons"><button type="button" id="sequence-layout-reset" class="small-button">恢复默认布局</button><button class="button" type="submit">应用</button></div>
+        </form>
+      </details>
+    </div>
+  </header>
+  <main>
+    <div id="sequence-dock" role="region" aria-label="逐束光场工作区"></div>
+    <div id="sequence-panel-source" hidden>
+      <section id="beam-editor" aria-label="光束编辑">
+        <div class="edit-block">
+          <label class="config-choice" for="beam-config">光场配置<select id="beam-config">
+            <option value="angled-slower-green">Angled slower + 绿 MOT</option>
+            <option value="blue-mot">399 nm 蓝 MOT</option>
+          </select></label>
+          <details id="config-source" class="field-note" hidden><summary>预设几何与参数来源</summary>
+            <p>两束 399 nm 线偏振光在原点上游 18 mm 相交，分别与 −X 成 22.5°。556 nm 六束光共用 MOT 原点，沿用本工作台的 120° 斜光几何与水平 Y 向主线圈。预设取 Y 向梯度 4.9 G/cm。</p>
+            <p>Höhn 给出了<a href="https://edoc.ub.uni-muenchen.de/34662/1/Hoehn_Tim.pdf#page=62" target="_blank" rel="noopener">减速光几何</a>、<a href="https://edoc.ub.uni-muenchen.de/34662/1/Hoehn_Tim.pdf#page=85" target="_blank" rel="noopener">减速光失谐</a>和<a href="https://edoc.ub.uni-muenchen.de/34662/1/Hoehn_Tim.pdf#page=88" target="_blank" rel="noopener">绿光装载条件</a>。减速光的单束功率和束腰半径取自 <a href="https://edoc.ub.uni-muenchen.de/34813/1/Staub_Etienne.pdf#page=66" target="_blank" rel="noopener">Staub 第 54 页</a>。</p>
+          </details>
+        </div>
+        <div class="edit-block">
+          <div class="block-heading"><h2>光束列表</h2><button type="button" id="add-beam" class="small-button accent">＋ 添加光束</button></div>
+          <div id="beam-list" role="group" aria-label="选择光束"></div>
+          <div class="list-foot"><span><output id="beam-count"></output> · 合计 <output id="total-power"></output></span><button type="button" id="reset-beams" class="link-action">恢复当前配置</button></div>
+        </div>
+        <p id="beam-empty" class="edit-block" hidden>当前没有光束。添加光束后可设置束腰中心和传播方向。</p>
+        <div id="beam-fields">
+          <div class="edit-block">
+            <div class="block-heading"><h2 id="selected-name"></h2><button type="button" id="remove-beam" class="link-action">移除光束</button></div>
+            <fieldset><legend>束腰中心 <span>mm</span></legend>
+              <div class="field-grid three">
+                <label>X<input id="center-x" aria-label="束腰中心 X，mm" type="number" step="0.01" required></label>
+                <label>Y<input id="center-y" aria-label="束腰中心 Y，mm" type="number" step="0.01" required></label>
+                <label>Z<input id="center-z" aria-label="束腰中心 Z，mm" type="number" step="0.01" required></label>
+              </div>
+            </fieldset>
+            <fieldset><legend>传播方向</legend>
+              <div class="field-grid">
+                <label>方位角 φ <span>°</span><input id="azimuth" aria-label="方位角，度" type="number" min="-180" max="180" step="0.01" required></label>
+                <label>仰角 θ <span>°</span><input id="elevation" aria-label="仰角，度" type="number" min="-90" max="90" step="0.01" required></label>
+              </div>
+              <p class="field-note">方位角从 +X 朝 +Y 增大，仰角从 XY 平面朝 +Z 增大。</p>
+              <p class="vector-line">单位方向 <output id="direction-readout"></output></p>
+            </fieldset>
+          </div>
+          <div class="edit-block">
+            <h2>光学参数</h2>
+            <div class="field-grid optical">
+              <label>跃迁波长<select id="wavelength"><option value="399">399 nm · 蓝光</option><option value="556">556 nm · 绿光</option></select></label>
+              <label>束腰半径 w₀ <span>mm</span><input id="waist" type="number" min="0.1" max="100" step="0.01" required></label>
+              <label>单束功率 <span>mW</span><input id="power" type="number" min="0" max="10000" step="0.01" required></label>
+              <label>失谐 Δ <span>MHz</span><input id="detuning" type="number" min="-500" max="500" step="0.01" required></label>
+              <label>偏振<select id="helicity"><option value="-1">圆偏振 h = −1</option><option value="1">圆偏振 h = +1</option><option value="0">线偏振</option></select></label>
+              <label id="linear-angle-field" hidden>线偏振角 <span>°</span><input id="polarization-angle" type="number" step="0.01" min="-180" max="180" required disabled></label>
+            </div>
+            <p class="field-note">w₀ 为强度 1/e² 半径，手性沿本束传播方向定义。</p>
+            <p id="linear-angle-note" class="field-note" hidden>0° 沿 +Z 在光束横截面上的投影，竖直光束取 +X。正角绕传播方向按右手规则旋转。</p>
+            <p class="vector-line">束腰峰值 <output id="peak-intensity"></output></p>
+          </div>
+        </div>
+        <details id="conditions" class="edit-block"><summary>磁场、冷束与积分设置</summary>
+          <div class="field-grid optical" id="conditions-fields"></div>
+        </details>
+      </section>
+      <section id="beam-scene" aria-label="光束与轨迹">
+        <div class="scene-tools"><h2>光束与原子轨迹</h2>
+          <div class="view-options" role="group" aria-label="视角">
+            <button type="button" data-view="iso" aria-pressed="true">三维</button><button type="button" data-view="xy" aria-pressed="false">XY</button><button type="button" data-view="xz" aria-pressed="false">XZ</button><button type="button" data-view="yz" aria-pressed="false">YZ</button>
+          </div>
+        </div>
+        <div id="beam-viewport" aria-label="光束中心、传播方向与原子轨迹的三维视图"></div>
+        <div class="scene-key"><span class="blue-key" id="blue-key">399 nm</span><span class="green-key" id="green-key" hidden>556 nm</span><span>圆环 · 束腰</span><span>箭头 · 传播方向</span><span class="atom-key">原子轨迹</span><span>X · 冷束入射　Z · 竖直向上</span></div>
+        <div class="transport"><button class="small-button" type="button" id="play" disabled>播放轨迹</button><input id="timeline" type="range" min="0" max="1" value="0" step="1" aria-label="轨迹时刻" disabled><output id="frame-time">— ms</output></div>
+        <div class="simulation-metrics">
+          <div><span>留存轨迹</span><output id="retained">—</output></div>
+          <div><span>留存比例</span><output id="fraction">—</output></div>
+          <div><span>原点散射率 <small>10⁶ s⁻¹，v = 0</small></span><output id="scattering">—</output></div>
+        </div>
+        <div class="simulation-notes"><span id="sim-status" data-phase="pending" role="status">正在载入模拟</span><span id="hold-criterion"></span></div>
+      </section>
+    </div>
+    <noscript>请启用 JavaScript 以运行轨迹模拟。</noscript>
+  </main>
+  <script type="module" src="./beam-app.js"></script>
+</body>
+</html>

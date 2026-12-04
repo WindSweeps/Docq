@@ -60,6 +60,6 @@
   #views button {padding:5px 7px;font-size:12px}
   #workspace-actions {margin-left:auto}
   .studio-workspace .dock-tree .dock-body {height:clamp(220px,45dvh,360px)}
-  .studio-workspace .dock-tree .dock-group:is([data-active=motBlue],[data-active=motSequence]) .dock-body {height:80dvh}
+  .studio-workspace .dock-tree .dock-group:is([data-active=motBlue],[data-active=motSequence],[data-active=motBeams]) .dock-body {height:80dvh}
   .studio-workspace .dock-group:is([data-active=seqRun],[data-active=pdhRun],[data-active=shotRun]) .dock-body {height:150px}
 }

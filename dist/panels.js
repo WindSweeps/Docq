@@ -29,6 +29,7 @@ export const studioPanels = [
   {id:'diagnostics', feature:'pdh', title:'锁定诊断', selector:'#diagnostics'},
   {id:'motBlue', feature:'mot', title:'399 nm 蓝 MOT', selector:'#mot-blue'},
   {id:'motSequence', feature:'mot', title:'双色 MOT 实验时序', selector:'#mot-sequence'},
+  {id:'motBeams', feature:'mot', title:'逐束光场 · Angled slower + 绿 MOT', selector:'#mot-beams'},
   {id:'motResults', feature:'mot', title:'MOT 运行快照', selector:'#mot-results'}
 ];
 
@@ -56,7 +57,7 @@ export const studioViews = {
     ]}
   ]}},
   mot: {title:'3D MOT 模拟', layout:{axis:'row',sizes:[78,22],children:[
-    {tabs:['motBlue','motSequence']},'motResults'
+    {tabs:['motBlue','motSequence','motBeams']},'motResults'
   ]}},
   hub: {title:'实验总览', layout:{axis:'row',sizes:[52,27,21],children:['focus','catalog','pinned']}}
 };

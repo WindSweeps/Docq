@@ -661,6 +661,7 @@ const studioPanels = [
   {id:'diagnostics', feature:'pdh', title:'锁定诊断', selector:'#diagnostics'},
   {id:'motBlue', feature:'mot', title:'399 nm 蓝 MOT', selector:'#mot-blue'},
   {id:'motSequence', feature:'mot', title:'双色 MOT 实验时序', selector:'#mot-sequence'},
+  {id:'motBeams', feature:'mot', title:'逐束光场 · Angled slower + 绿 MOT', selector:'#mot-beams'},
   {id:'motResults', feature:'mot', title:'MOT 运行快照', selector:'#mot-results'}
 ];
 
@@ -688,7 +689,7 @@ const studioViews = {
     ]}
   ]}},
   mot: {title:'3D MOT 模拟', layout:{axis:'row',sizes:[78,22],children:[
-    {tabs:['motBlue','motSequence']},'motResults'
+    {tabs:['motBlue','motSequence','motBeams']},'motResults'
   ]}},
   hub: {title:'实验总览', layout:{axis:'row',sizes:[52,27,21],children:['focus','catalog','pinned']}}
 };
@@ -1262,7 +1263,7 @@ const features = {
   sequence: {name:'时序编排', subtitle:'实验阶段与通道时序', href:'./Sequence-Studio.html', glyph:'▤'},
   debug: {name:'连续调试', subtitle:'Shot 趋势与虚拟成像', href:'./Debug-Studio.html', glyph:'▦'},
   pdh: {name:'PDH 锁频', subtitle:'光路与闭环响应', href:'./PDH-Lab.html', glyph:'∿'},
-  mot: {name:'3D MOT 模拟', subtitle:'镱原子捕获、双色时序与荧光成像', href:'./Yb-MOT-3D.html', glyph:'✧'}
+  mot: {name:'3D MOT 模拟', subtitle:'逐束光场、镱原子捕获、双色时序与荧光成像', href:'./Yb-MOT-3D.html', glyph:'✧'}
 };
 const sessionHub = new Map();
 function hubRead(key, fallback) {

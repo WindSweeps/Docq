@@ -51,6 +51,7 @@ async function startMotModules(modules) {
 
 async function buildMotPage(directory,name) {
   let html = await readFile(path.join(directory,name),'utf8');
+  const usesDockview = html.includes('href="./vendor/dockview/dockview.css"');
   for (const link of [...html.matchAll(/<link rel="stylesheet" href="([^"]+)">/g)]) {
     const css = await readFile(path.resolve(directory,link[1]),'utf8');
     html = html.replace(link[0],() => '<style>'+css+'</style>');
@@ -75,7 +76,7 @@ async function buildMotPage(directory,name) {
     html = html.replace('</body>',() => '<script type="module">'+linkDocuments+'</script></body>');
   }
   const notices = [await readFile(path.resolve(directory,'../anatomy-demo/vendor/THREE-LICENSE.txt'),'utf8')];
-  if (name === 'sequence.html') notices.push(await readFile(path.join(directory,'vendor/dockview/LICENSE'),'utf8'));
+  if (usesDockview) notices.push(await readFile(path.join(directory,'vendor/dockview/LICENSE'),'utf8'));
   html = html.replace('</head>',() => '<script type="application/json" id="vendor-licenses">'+
     JSON.stringify(notices).replaceAll('<','\\u003c')+'</script></head>');
   return html;
@@ -83,6 +84,8 @@ async function buildMotPage(directory,name) {
 
 export async function buildMotPages(dist) {
   const directory = path.join(dist,'yb-simulator','mot3d');
-  const [blue,sequence] = await Promise.all(['index.html','sequence.html'].map(name => buildMotPage(directory,name)));
-  return {blue,sequence};
+  const [blue,sequence,beams] = await Promise.all(
+    ['index.html','sequence.html','beams.html'].map(name => buildMotPage(directory,name))
+  );
+  return {blue,sequence,beams};
 }
