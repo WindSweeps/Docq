@@ -4,7 +4,7 @@ export const features = {
   sequence: {name:'时序编排', subtitle:'实验阶段与通道时序', href:'./sequence.html', glyph:'▤'},
   debug: {name:'连续调试', subtitle:'Shot 趋势与虚拟成像', href:'./debug.html', glyph:'▦'},
   pdh: {name:'PDH 锁频', subtitle:'光路与闭环响应', href:'./pdh.html', glyph:'∿'},
-  mot: {name:'3D MOT 模拟', subtitle:'镱原子捕获、双色时序与荧光成像', href:'./mot.html', glyph:'✧'}
+  mot: {name:'3D MOT 模拟', subtitle:'逐束光场、镱原子捕获、双色时序与荧光成像', href:'./mot.html', glyph:'✧'}
 };
 const sessionHub = new Map();
 export function hubRead(key, fallback) {

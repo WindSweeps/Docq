@@ -604,6 +604,7 @@ function storageAvailable() {
 function wireActions() {
   $("#open-sequence").addEventListener("click", rememberSequenceInputs);
   connectModeLink($("#open-sequence"),'sequence');
+  connectModeLink($("#open-beams"),'beams');
   $("#gravity-toggle").addEventListener("change", (event) => { params.gravity = event.target.checked; parametersChanged(); });
   $("#recoil-toggle").addEventListener("change", (event) => { params.recoil = event.target.checked; parametersChanged(); });
   $("#main-axis").addEventListener("change", (event) => { params.mainAxis = event.target.value; syncControls(); parametersChanged(); });

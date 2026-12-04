@@ -9,7 +9,8 @@ import {featurePublisher,hubRead,profileKey} from './hub-store.js';
   const embedded = inStudioWorkspace();
   const models = {
     blue:{id:'motBlue',surface:document.getElementById('mot-blue'),title:'399 nm 蓝 MOT',entry:'./yb-simulator/mot3d/index.html'},
-    sequence:{id:'motSequence',surface:document.getElementById('mot-sequence'),title:'双色 MOT 实验时序',entry:'./yb-simulator/mot3d/sequence.html'}
+    sequence:{id:'motSequence',surface:document.getElementById('mot-sequence'),title:'双色 MOT 实验时序',entry:'./yb-simulator/mot3d/sequence.html'},
+    beams:{id:'motBeams',surface:document.getElementById('mot-beams'),title:'逐束光场 · Angled slower + 绿 MOT',entry:'./yb-simulator/mot3d/beams.html'}
   };
   const offline = document.getElementById('mot-offline-pages');
   const bundledPages = offline ? JSON.parse(offline.textContent) : null;
@@ -21,6 +22,8 @@ import {featurePublisher,hubRead,profileKey} from './hub-store.js';
   });
   const frameLayer = document.getElementById('mot-engines');
   const parentOrigin = new URL(document.baseURI).origin;
+  const initialMode = new URLSearchParams(location.search).get('mode');
+  if (!embedded && Object.hasOwn(models,initialMode)) dock.reveal(models[initialMode].id,'motBlue');
 
   function textNode(tag,value) {
     const node = document.createElement(tag);
