@@ -1,52 +1,41 @@
 import {readFile} from 'node:fs/promises';
 import path from 'node:path';
+import {rollup} from 'rollup';
+import {importMetaAssets} from '@web/rollup-plugin-import-meta-assets';
 
-// Preserve the simulator's native module boundaries. Dedicated workers and the
-// scene's lazy import need real module URLs even when the page runs from file:.
-async function moduleGraph(entry) {
-  const ids = new Map();
-  const pending = new Set();
-  const modules = [];
-  async function visit(filename) {
-    if (ids.has(filename)) return ids.get(filename);
-    if (pending.has(filename)) throw new Error('Circular MOT module dependency: '+filename);
-    pending.add(filename);
-    const source = await readFile(filename,'utf8');
-    const refs = [];
-    // The vendored modules use literal relative paths for static imports,
-    // import('./render.js'), and new Worker(new URL('./worker.js', ...)).
-    const specifiers = /\b(?:from\s*|import\s*(?:\(\s*)?|new\s+URL\(\s*)(['"])(\.{1,2}\/[^'"\r\n]+\.js)\1/g;
-    for (const match of source.matchAll(specifiers)) {
-      const specifier = match[2];
-      const offset = match.index + match[0].length - specifier.length - 1;
-      const dependency = await visit(path.resolve(path.dirname(filename),specifier));
-      refs.push([offset,specifier.length,dependency]);
-    }
-    pending.delete(filename);
-    const id = modules.length;
-    ids.set(filename,id);
-    modules.push({source,refs});
-    return id;
-  }
-  await visit(entry);
-  return modules;
-}
+const contentTypes = {'.js':'text/javascript', '.svg':'image/svg+xml', '.wgsl':'text/plain', '.md':'text/plain;charset=utf-8'};
 
-// Serialized into each simulator document by the build. Blob URLs live for the
-// document's lifetime, which also covers workers started on later runs.
-async function startMotModules(modules) {
-  const urls = [];
-  for (const {source,refs} of modules) {
-    let cursor = 0;
-    const parts = [];
-    for (const [offset,length,dependency] of refs) {
-      parts.push(source.slice(cursor,offset),urls[dependency]);
-      cursor = offset+length;
+// 每个 Worker 独立打包。其着色器的 URL 在该 Worker 中创建，随 Worker 一起释放。
+async function bundleScript(filename) {
+  const bundle = await rollup({
+    input:filename,
+    plugins:[
+      importMetaAssets({
+        transform: (contents,assetPath) =>
+          path.extname(assetPath) === '.js' ? bundleScript(assetPath) : contents,
+      }),
+      {
+        name:'docq-offline-urls',
+        resolveFileUrl({fileName}) { return '__docqOfflineURLs['+JSON.stringify(fileName)+']'; },
+      },
+    ],
+  });
+  try {
+    const {output} = await bundle.generate({format:'es', inlineDynamicImports:true});
+    const resources = {};
+    const entry = output.find(file => file.type === 'chunk' && file.isEntry);
+    for (const file of output) {
+      if (file.type === 'chunk') continue;
+      const type = contentTypes[path.extname(file.fileName)];
+      if (!type) throw new Error('Unknown MOT resource type: '+file.fileName);
+      resources[file.fileName] = [Buffer.from(file.source).toString('utf8'),type];
     }
-    parts.push(source.slice(cursor));
-    urls.push(URL.createObjectURL(new Blob(parts,{type:'text/javascript'})));
+    const prepare = 'const __docqOfflineURLs = Object.fromEntries(Object.entries('+
+      JSON.stringify(resources)+').map(([name,[text,type]]) => [name,URL.createObjectURL(new Blob([text],{type}))]));\n';
+    return prepare + entry.code;
+  } finally {
+    await bundle.close();
   }
-  await import(urls[urls.length-1]);
 }
 
 async function buildMotPage(directory,name) {
@@ -58,9 +47,10 @@ async function buildMotPage(directory,name) {
   }
   const file = /<script type="module" src="([^"]+)"[^>]*><\/script>/g;
   for (const tag of [...html.matchAll(file)]) {
-    const modules = await moduleGraph(path.resolve(directory,tag[1]));
-    const data = JSON.stringify(modules).replaceAll('<','\\u003c');
-    html = html.replace(tag[0],() => '<script type="module">await ('+startMotModules.toString()+')('+data+');</script>');
+    const code = await bundleScript(path.resolve(directory,tag[1]));
+    const data = JSON.stringify(code).replaceAll('<','\\u003c');
+    html = html.replace(tag[0],() => '<script type="module">await import(URL.createObjectURL(new Blob(['+
+      data+'],{type:"text/javascript"})));</script>');
   }
   const documents = {};
   for (const match of html.matchAll(/href="(\.\/[^"]+\.md)"/g)) {

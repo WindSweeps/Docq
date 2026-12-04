@@ -19,7 +19,7 @@
 - 总览包含当前专注快照、可拖动排序的功能目录和个人收藏。使用本地静态服务可以让各页面共享账号、收藏和快照。直接打开文件时，跨页面存储取决于浏览器对本地文件的处理方式。
 - 打开 `Workspace.html` 进入联合工作区。文件内含总览、时序、调试、PDH 和 3D MOT 面板，可离线操作。独立入口 `Atom-Studio.html`（总览）、`Sequence-Studio.html`（时序）、`Debug-Studio.html`（调试）、`PDH-Lab.html`（锁频）和 `Yb-MOT-3D.html`（镱原子磁光阱）可放在同一目录以便互相跳转。
 - 开发预览：在此目录运行 `node server.mjs`，浏览器打开 `http://127.0.0.1:4173`。本地服务同时提供 SynthNV 插件调用入口。
-- 运行 `node build-standalone.mjs` 生成离线工作区和六个独立入口，其中 `FLIR-Camera.html` 是相机面板。
+- 在仓库根目录运行 `npm install` 安装构建依赖，再运行 `node build-standalone.mjs` 生成离线工作区和各功能的独立入口。
 - 全部测试：`npm test`（或 `node --test tests/*.test.mjs`）。
 
 
@@ -38,6 +38,8 @@
 「逐束光场」默认打开 Angled slower + 绿 MOT。两束 399 nm 减速光在原点上游 18 mm 相交，六束 556 nm 光的束腰位于原点。选中任一束即可调整束腰中心、指向、功率、失谐和偏振，也可以增加光束或切换到原有的六束蓝 MOT 配置。通过 `mot.html?mode=beams` 可直接进入；离线版在 `Yb-MOT-3D.html` 和 `Workspace.html` 提供同一面板。
 
 「MOT 运行快照」保存最近一次完整计算的结果。逐束光场快照包含所用配置、每束光的参数、留存轨迹和原点散射率，可与时序或 PDH 面板并排查看。
+
+启动本地服务后，运行 `npm run test:mot-beams` 可用 Chrome 检查网页和两个离线入口。可通过 `DOCQ_TEST_URL` 指定其他服务地址。
 
 ## FLIR 相机
 

@@ -1,4 +1,5 @@
 import { DEFAULTS, compile, derive, magneticCenterMM } from './physics.js';
+import {createSimulationWorker} from './simulation-worker.js';
 import { compileSequence, sequenceAt, songSequence, SEQUENCE_FIELDS } from './sequence.js';
 import {connectModeLink, inputRows, publishResult, reading} from './studio-snapshot.js';
 import { mountSequenceEditor } from './sequence-ui.js';
@@ -253,9 +254,9 @@ function recalculate() {
       worker = null;
       status('计算未完成 · ' + message, true);
     }
-    try { worker = new Worker(new URL('./sequence-worker.js', import.meta.url), {type:'module'}); }
+    try { worker = createSimulationWorker(new URL('./sequence-worker.js', import.meta.url)); }
     catch (e) { fail(e.message); return; }
-    worker.onerror = event => { event.preventDefault(); fail(event.message); };
+    worker.onerror = event => { event.preventDefault(); fail(event.message || '计算线程未能运行。'); };
     worker.onmessage = ({data}) => {
       if (data.id !== job || data.id !== id) return;
       if (data.error) { fail(data.error); return; }

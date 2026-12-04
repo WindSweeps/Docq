@@ -33,7 +33,9 @@ function panelTab(scope, id) {
 }
 
 async function complete(inner, retained, count, preset) {
-  await inner.locator('#sim-status[data-phase=ready]').waitFor({state: 'attached', timeout: 90000});
+  const status = inner.locator('#sim-status:is([data-phase=ready],[data-phase=error])');
+  await status.waitFor({state: 'attached', timeout: 90000});
+  assert.equal(await status.getAttribute('data-phase'), 'ready', await status.textContent());
   assert.equal(await inner.locator('#beam-config').inputValue(), preset);
   assert.equal(await inner.locator('#beam-list button').count(), count);
   assert.equal(await inner.locator('#retained').textContent(), retained);
