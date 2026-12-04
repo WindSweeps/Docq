@@ -3,6 +3,7 @@ import {createSimulationWorker} from './simulation-worker.js';
 import { compile, radiation } from './beam-physics.js';
 import { availableEngines } from './beam-engines.js';
 import { createBeamScene } from './beam-scene.js';
+import { createCameraView } from './beam-camera-view.js';
 import { mountWorkspaceDock } from './beam-dock.js';
 import { connectModeLink, inputRows, publishResult, reading } from './studio-snapshot.js';
 
@@ -15,6 +16,7 @@ const drafts = new Map();
 let selected = 0;
 let nextBeamNumber = beams.length + 1;
 let result = null;
+let completedSnapshot = null;
 let worker = null;
 let debounce = 0;
 let animation = 0;
@@ -29,11 +31,13 @@ const displayNumber = value => value.toLocaleString('zh-CN', {maximumFractionDig
 connectModeLink(byId('open-blue'), 'blue');
 
 mountWorkspaceDock({
-  panels: [['editor', '光束编辑', 'beam-editor'], ['scene', '三维场景', 'beam-scene']],
+  panels: [['editor', '光束编辑', 'beam-editor'], ['scene', '三维场景', 'beam-scene'], ['camera', '荧光相机', 'beam-camera']],
   storagePrefix: 'yb-mot3d-beams-layout-v1-',
+  extendLayout: {id: 'camera', beside: 'editor'},
   placePanels(add, compact, host) {
     const editor = add('editor');
     add('scene', editor, compact ? 'within' : 'right');
+    add('camera', editor, 'within', true);
     if (!compact) editor.api.setSize({width: Math.min(460, Math.round(host.clientWidth * .37))});
     editor.api.setActive();
   },
@@ -46,7 +50,34 @@ function selectBeam(index) {
   if (byId('sim-status').dataset.phase === 'invalid') updatePhysics();
 }
 
-scene = createBeamScene(byId('beam-viewport'), {onSelect: selectBeam});
+const placement = byId('camera-placement');
+const views = [...document.querySelectorAll('[data-view]')];
+function markView(view) {
+  views.forEach(item => item.setAttribute('aria-pressed', String(item.dataset.view === view)));
+}
+function changePlacement(mode) {
+  placement.value = mode || 'none';
+  byId('camera-placement-note').hidden = !mode;
+  markView(scene.setPlacementMode(mode));
+}
+scene = createBeamScene(byId('beam-viewport'), {
+  onSelect: selectBeam,
+  onCameraPlace(kind, point) {
+    cameraView.place(kind, point);
+    changePlacement(null);
+  },
+});
+const cameraView = createCameraView({
+  onPoseChange(camera) {
+    scene.setCameraPose(camera);
+    placement.disabled = !camera;
+    if (!camera) changePlacement(null);
+  },
+  onInspectionChange() { if (!animation) saveSnapshot(); },
+  onFrameChange: inspectFrame,
+  isPlaying: () => Boolean(animation),
+});
+placement.addEventListener('change', () => changePlacement(placement.value === 'none' ? null : placement.value));
 
 function paintBeamList() {
   const buttons = beams.map((beam, index) => {
@@ -250,13 +281,20 @@ function setFrame(index) {
   timeline.style.setProperty('--fill', (100 * index / (result.frameCount - 1)) + '%');
   byId('frame-time').textContent = (result.times[index] * 1000).toFixed(2) + ' ms';
   scene.setFrame(index);
+  cameraView.setFrame(index);
 }
-byId('timeline').addEventListener('input', event => {
+function inspectFrame(index) {
   stopPlayback();
-  setFrame(event.target.valueAsNumber);
-});
+  setFrame(index);
+  saveSnapshot();
+}
+byId('timeline').addEventListener('input', event => inspectFrame(event.target.valueAsNumber));
 byId('play').addEventListener('click', () => {
-  if (animation) return stopPlayback();
+  if (animation) {
+    stopPlayback();
+    saveSnapshot();
+    return;
+  }
   const last = result.frameCount - 1;
   const start = Number(byId('timeline').value) === last ? 0 : Number(byId('timeline').value);
   const started = performance.now();
@@ -264,15 +302,18 @@ byId('play').addEventListener('click', () => {
   function tick(now) {
     const index = Math.min(last, start + Math.floor((now - started) * last / 6500));
     setFrame(index);
-    if (index === last) stopPlayback();
+    if (index === last) {
+      stopPlayback();
+      saveSnapshot();
+    }
     else animation = requestAnimationFrame(tick);
   }
   animation = requestAnimationFrame(tick);
 });
-const views = [...document.querySelectorAll('[data-view]')];
 for (const button of views) button.addEventListener('click', () => {
+  if (button.dataset.view === 'iso' && placement.value !== 'none') changePlacement(null);
   scene.setView(button.dataset.view);
-  views.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+  markView(button.dataset.view);
 });
 
 function beamSnapshot(data, configName, origin) {
@@ -300,8 +341,16 @@ function beamSnapshot(data, configName, origin) {
   };
 }
 
+function saveSnapshot() {
+  if (!completedSnapshot) return;
+  const image = cameraView.snapshot();
+  if (image) publishResult({...completedSnapshot, rows: [...completedSnapshot.rows, ...image.rows], plots: image.plots});
+}
+
 function showResult(data, configName, origin) {
   result = data;
+  completedSnapshot = beamSnapshot(data, configName, origin);
+  cameraView.setResult(data);
   scene.setResult(data);
   byId('retained').textContent = data.summary.retained + ' / ' + data.n;
   byId('fraction').textContent = (data.summary.retainedFraction * 100).toFixed(2) + '%';
@@ -311,7 +360,7 @@ function showResult(data, configName, origin) {
   byId('timeline').disabled = false;
   byId('play').disabled = false;
   setFrame(data.frameCount - 1);
-  publishResult(beamSnapshot(data, configName, origin));
+  saveSnapshot();
   status('ready', '计算完成 · CPU · ' + (data.summary.elapsedMS / 1000).toFixed(2) + ' s');
 }
 
@@ -322,6 +371,8 @@ function updatePhysics() {
   stopPlayback();
   if (result) scene.setResult(null);
   result = null;
+  completedSnapshot = null;
+  cameraView.setResult(null);
   byId('timeline').disabled = true;
   byId('play').disabled = true;
   byId('retained').textContent = byId('fraction').textContent = byId('scattering').textContent = '—';

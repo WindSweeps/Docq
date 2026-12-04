@@ -291,6 +291,7 @@ export function simulate(input = {}, options = {}) {
   const domainRadius = .15; // computational termination sphere, not a physical aperture
   const frames = new Float32Array(frameCount*n*3), frameAlive = new Uint8Array(frameCount*n);
   const framePhotons = new Float32Array(frameCount*n);
+  const inactiveTimes = new Float64Array(n).fill(Infinity);
   const frameGreenPhotons = p.beams && new Float32Array(frameCount*n);
   const times = Float64Array.from({ length: frameCount }, (_, i) => duration*i/(frameCount-1));
   const finalPositions = new Float64Array(n*3), finalVelocities = new Float64Array(n*3);
@@ -370,6 +371,7 @@ export function simulate(input = {}, options = {}) {
           darkState[i] = target;
         }
         live = inDomain && !entersDark;
+        if (!live) inactiveTimes[i] = time - dt + brightFraction * dt;
         if (time >= holdStart-1e-15 && (!live || Math.hypot(x,y,z)>=radius || Math.hypot(vx,vy,vz)>=speedLimit)) held = false;
       }
       while (nextFrame < frameCount && times[nextFrame] <= time+1e-14) {
@@ -392,7 +394,7 @@ export function simulate(input = {}, options = {}) {
   }
   return finishSimulation(c, initial, {
     n, frameCount, frames, frameAlive, framePhotons, ...(frameGreenPhotons && {frameGreenPhotons}),
-    times, finalPositions, finalVelocities, alive, retained, darkState,
+    times, inactiveTimes, finalPositions, finalVelocities, alive, retained, darkState,
   }, started);
 }
 
