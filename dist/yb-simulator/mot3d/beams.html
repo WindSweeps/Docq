@@ -93,10 +93,14 @@
       </section>
       <section id="beam-scene" aria-label="光束与轨迹">
         <div class="scene-tools"><h2>光束与原子轨迹</h2>
+          <label class="config-choice">场景点选<select id="camera-placement">
+            <option value="none">选择光束</option><option value="position">放置相机</option><option value="target">放置瞄准点</option>
+          </select></label>
           <div class="view-options" role="group" aria-label="视角">
             <button type="button" data-view="iso" aria-pressed="true">三维</button><button type="button" data-view="xy" aria-pressed="false">XY</button><button type="button" data-view="xz" aria-pressed="false">XZ</button><button type="button" data-view="yz" aria-pressed="false">YZ</button>
           </div>
         </div>
+        <p id="camera-placement-note" class="field-note" hidden>选择投影视图并点击位置。垂直于该平面的坐标保持当前数值。</p>
         <div id="beam-viewport" aria-label="光束中心、传播方向与原子轨迹的三维视图"></div>
         <div class="scene-key"><span class="blue-key" id="blue-key">399 nm</span><span class="green-key" id="green-key" hidden>556 nm</span><span>圆环 · 束腰</span><span>箭头 · 传播方向</span><span class="atom-key">原子轨迹</span><span>X · 冷束入射　Z · 竖直向上</span></div>
         <div class="transport"><button class="small-button" type="button" id="play" disabled>播放轨迹</button><input id="timeline" type="range" min="0" max="1" value="0" step="1" aria-label="轨迹时刻" disabled><output id="frame-time">— ms</output></div>
@@ -106,6 +110,40 @@
           <div><span>原点散射率 <small>10⁶ s⁻¹，v = 0</small></span><output id="scattering">—</output></div>
         </div>
         <div class="simulation-notes"><span id="sim-status" data-phase="pending" role="status">正在载入模拟</span><span id="hold-criterion"></span></div>
+      </section>
+      <section id="beam-camera" aria-label="荧光相机">
+        <div class="edit-block">
+          <div class="block-heading"><h2>冷却荧光图像</h2><label class="config-choice">探测波段<select id="camera-band">
+            <option value="both">399 + 556 nm</option><option value="399">399 nm</option><option value="556">556 nm</option>
+          </select></label></div>
+          <figure class="camera-figure">
+            <canvas id="camera-image" width="128" height="128" aria-label="当前曝光的冷却荧光灰度图"></canvas>
+            <figcaption><output id="camera-scale"></output><br>灰度线性显示，白色对应当前峰值。</figcaption>
+          </figure>
+          <div class="camera-counts">
+            <div><span>期望光电子数</span><output id="camera-signal">—</output></div>
+            <div><span>峰值 / (e⁻/像素)</span><output id="camera-peak">—</output></div>
+          </div>
+          <label class="camera-time">曝光结束时刻 <output id="camera-time">—</output>
+            <input id="camera-timeline" type="range" min="0" max="1" value="0" step="1" disabled>
+          </label>
+          <p class="field-note">实际曝光区间 <output id="camera-window">—</output></p>
+          <p id="camera-status" class="field-note" role="status" data-phase="empty">等待轨迹计算</p>
+        </div>
+        <div class="edit-block" id="camera-settings">
+          <h2>相机位置与成像参数</h2>
+          <fieldset><legend>相机位置 <span>mm</span></legend><div class="field-grid three" id="camera-position"></div></fieldset>
+          <fieldset><legend>瞄准点 <span>mm</span></legend><div class="field-grid three" id="camera-target"></div></fieldset>
+          <p class="field-note"><a href="#beam-scene">在三维场景中放置相机或瞄准点</a></p>
+          <div class="field-grid optical">
+            <label>视场全角 <span>°</span><input id="camera-fov" type="number" step="any" required></label>
+            <label>入瞳直径 <span>mm</span><input id="camera-aperture" type="number" min="0" step="any" required></label>
+            <label>曝光时间 <span>ms</span><input id="camera-exposure" type="number" step="any" required></label>
+            <label>总探测效率 <span>%</span><input id="camera-efficiency" type="number" min="0" max="100" step="any" required></label>
+            <label>点扩散 σ <span>像素</span><input id="camera-psf" type="number" min="0" max="32" step="any" required></label>
+          </div>
+          <p class="field-note">每条轨迹代表一个原子。总探测效率包含光学透过率与量子效率。图像按各向同性发射计算期望信号。</p>
+        </div>
       </section>
     </div>
     <noscript>请启用 JavaScript 以运行轨迹模拟。</noscript>

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
+import {checkCamera, checkNarrowCamera, expectCameraImage} from './mot-camera-checks.mjs';
 
 const base = new URL(process.env.DOCQ_TEST_URL || 'http://127.0.0.1:4173/');
 const runtime = fileURLToPath(new URL('../artifacts/mot-beams-browser/', import.meta.url));
@@ -40,6 +41,7 @@ async function complete(inner, retained, count, preset) {
   assert.equal(await inner.locator('#beam-config').inputValue(), preset);
   assert.equal(await inner.locator('#beam-list button').count(), count);
   assert.equal(await inner.locator('#retained').textContent(), retained);
+  await inner.locator('#camera-status[data-phase=ready]').waitFor({state: 'attached'});
 }
 
 async function publishedResult(parent, inner) {
@@ -47,6 +49,24 @@ async function publishedResult(parent, inner) {
   assert.ok(snapshot.title && snapshot.stats.length && snapshot.rows.length);
   const result = parent.locator('#mot-results');
   await result.locator('h2').filter({hasText: snapshot.title}).waitFor({state: 'attached'});
+  await result.evaluate((element, expected) => new Promise((resolve, reject) => {
+    function match() {
+      const rows = [...element.querySelectorAll('tr')].map(row => [...row.cells].map(cell => cell.textContent));
+      const plots = [...element.querySelectorAll('figure img')].map(image => image.getAttribute('src'));
+      if (JSON.stringify(rows) !== JSON.stringify(expected.rows) ||
+          JSON.stringify(plots) !== JSON.stringify(expected.plots)) return;
+      clearTimeout(timer);
+      observer.disconnect();
+      resolve();
+    }
+    const observer = new MutationObserver(match);
+    const timer = setTimeout(() => {
+      observer.disconnect();
+      reject(new Error('父面板未显示当前运行的参数和图像'));
+    }, 10000);
+    observer.observe(element, {childList: true, subtree: true, attributes: true});
+    match();
+  }), {rows: snapshot.rows, plots: snapshot.plots.map(plot => plot.src)});
   assert.deepEqual(await result.locator('.mot-summary span').allTextContents(), snapshot.stats);
   assert.deepEqual(await result.locator('tr').evaluateAll(rows =>
     rows.map(row => [...row.cells].map(cell => cell.textContent))), snapshot.rows);
@@ -67,7 +87,10 @@ async function testStandalone(url, direct) {
     const inner = page.frameLocator('iframe[name="atom-yb-beams"]');
     await complete(inner, '15 / 192', 8, 'angled-slower-green');
     assert.equal(await inner.locator('#condition-engine').inputValue(), 'rate-equations');
-    await publishedResult(page, inner);
+    if (direct || url.protocol === 'file:') {
+      await checkCamera(page, page, inner, publishedResult);
+      await checkNarrowCamera(page, inner);
+    } else await expectCameraImage(page, inner, publishedResult);
     await inner.locator('#beam-config').selectOption('blue-mot');
     await complete(inner, '39 / 192', 6, 'blue-mot');
     await inner.locator('#beam-config').selectOption('angled-slower-green');
@@ -79,13 +102,15 @@ async function testStandalone(url, direct) {
     await inner.locator('#center-x').fill('-17.25');
     await inner.locator('#center-x').press('Tab');
     await inner.locator('#sim-status[data-phase=ready]').waitFor({state: 'attached'});
-    const saved = await publishedResult(page, inner);
+    const saved = await expectCameraImage(page, inner, publishedResult);
     assert.ok(JSON.stringify(saved.rows).includes('-17.25'), '快照缺少修改后的减速光束腰中心');
     if (url.protocol !== 'file:') {
       await page.goto(new URL('index.html', base).href);
       await page.locator('#focus h3').filter({hasText: saved.title}).waitFor();
       assert.deepEqual(await page.locator('#focus .stats span').allTextContents(), saved.stats);
       assert.ok((await page.locator('#focus table').textContent()).includes('-17.25'));
+      const image = saved.plots.find(plot => /荧光/.test(plot.name));
+      assert.ok((await page.locator('#focus img').evaluateAll(items => items.map(item => item.getAttribute('src')))).includes(image.src));
     }
     return title;
   } finally {
@@ -104,7 +129,7 @@ async function testWorkspace(url, title) {
     const mot = page.frameLocator('iframe[name="atom-workspace-mot"]');
     const inner = mot.frameLocator('iframe[name="atom-yb-beams"]');
     await complete(inner, '15 / 192', 8, 'angled-slower-green');
-    await publishedResult(mot, inner);
+    await expectCameraImage(mot, inner, publishedResult);
     await inner.locator('#beam-config').selectOption('blue-mot');
     await complete(inner, '39 / 192', 6, 'blue-mot');
   } finally {
@@ -119,7 +144,7 @@ try {
   await testStandalone(new URL('../Yb-MOT-3D.html', import.meta.url), false);
   await testWorkspace(new URL('../Workspace.html', import.meta.url), title);
   assert.deepEqual(browserFailures, []);
-  console.log('在线和离线 Docq 通过八束配置 15/192、蓝 MOT 39/192、快照与联合工作区选取检查。');
+  console.log('在线和离线 Docq 通过荧光相机、八束配置 15/192、蓝 MOT 39/192、快照与联合工作区检查。');
 } finally {
   await browser.close();
 }

@@ -1,5 +1,6 @@
-import { Matrix4, OrthographicCamera, Vector3 } from '../anatomy-demo/vendor/three-r160.module.js';
+import { Matrix4, OrthographicCamera, Plane, Raycaster, Vector3 } from '../anatomy-demo/vendor/three-r160.module.js';
 import { OrbitControls } from '../anatomy-demo/vendor/OrbitControls-r160.js';
+import { cameraBasis } from './beam-camera-model.js';
 import { rayleighRangeMM } from './beam-geometry.js';
 
 const cameraDirections = {
@@ -13,6 +14,7 @@ function beamColor(beam, selected) {
 }
 const axisColors = ['#8bdbeb', '#b8ddb1', '#f6c181'];
 const worldAxes = [new Vector3(1, 0, 0), new Vector3(0, 1, 0), new Vector3(0, 0, 1)];
+const cameraColor = '#f2a9d0';
 
 function beamGeometry(beam) {
   const center = new Vector3(...beam.centerMM);
@@ -35,10 +37,26 @@ function beamGeometry(beam) {
   };
 }
 
-export function createBeamScene(host, {onSelect} = {}) {
+function cameraGeometry(pose) {
+  const basis = cameraBasis(pose);
+  const right = new Vector3(...basis.right), up = new Vector3(...basis.up);
+  const position = new Vector3(...pose.positionMM), target = new Vector3(...pose.targetMM);
+  const halfWidth = position.distanceTo(target) * Math.tan(pose.fovDeg * Math.PI / 360);
+  const corners = [[-1,-1], [1,-1], [1,1], [-1,1]].map(([x, y]) =>
+    target.clone().addScaledVector(right, x * halfWidth).addScaledVector(up, y * halfWidth));
+  const radius = pose.apertureMM / 2;
+  const lens = Array.from({length: 33}, (_, i) => {
+    const angle = 2 * Math.PI * i / 32;
+    return position.clone().addScaledVector(right, radius * Math.cos(angle)).addScaledVector(up, radius * Math.sin(angle));
+  });
+  return {position, target, corners, lens};
+}
+
+export function createBeamScene(host, {onSelect, onCameraPlace} = {}) {
   const canvas = document.createElement('canvas');
   canvas.tabIndex = 0;
-  canvas.setAttribute('aria-label', '三维光束与原子轨迹。点击箭头或名称选择光束，拖动旋转，滚轮缩放。方向键旋转，加减键缩放，Home 键恢复视角。');
+  const navigationLabel = '三维光束、原子轨迹与成像相机。点击箭头或名称选择光束，拖动旋转，滚轮缩放。方向键旋转，加减键缩放，Home 键恢复视角。';
+  canvas.setAttribute('aria-label', navigationLabel);
   Object.assign(canvas.style, {display: 'block', position: 'absolute', inset: '0', width: '100%', height: '100%', userSelect: 'none'});
   if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
   host.append(canvas);
@@ -55,6 +73,7 @@ export function createBeamScene(host, {onSelect} = {}) {
   let geometries = [], selected = -1, result = null, frame = 0, activeView = 'iso';
   let width = 0, height = 0, fitRadius = 38, pixelsPerMM = 1, drawId = 0;
   let hits = [], press = null;
+  let imaging = null, placementMode = null;
 
   function project(x, y, z) {
     const m = projection.elements;
@@ -89,6 +108,43 @@ export function createBeamScene(host, {onSelect} = {}) {
       line(plane(i, -30), plane(i, 30));
     }
     ctx.globalAlpha = 1;
+  }
+
+  function drawCameraField() {
+    if (!imaging) return;
+    const {position, target, corners, lens} = imaging;
+    const apex = screen(position);
+    ctx.save();
+    ctx.strokeStyle = ctx.fillStyle = cameraColor;
+    ctx.lineWidth = 1;
+    ctx.globalAlpha = 0.065;
+    ctx.beginPath();
+    ctx.moveTo(...screen(corners[0]));
+    for (const corner of corners.slice(1)) ctx.lineTo(...screen(corner));
+    ctx.closePath(); ctx.fill();
+    ctx.globalAlpha = 0.65; ctx.stroke();
+    ctx.globalAlpha = 0.42;
+    for (const corner of corners) line(apex, screen(corner));
+    ctx.globalAlpha = 0.9;
+    ctx.setLineDash([5, 4]); line(apex, screen(target));
+    ctx.setLineDash([]); ctx.lineWidth = 1.6; ring(lens);
+    ctx.restore();
+  }
+
+  function drawCameraMarkers() {
+    if (!imaging) return;
+    const [x, y] = screen(imaging.position), [tx, ty] = screen(imaging.target);
+    ctx.save();
+    ctx.lineWidth = 1.6; ctx.strokeStyle = cameraColor; ctx.fillStyle = '#0b1725';
+    ctx.beginPath(); ctx.arc(x, y, 4, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(tx, ty - 5); ctx.lineTo(tx + 5, ty);
+    ctx.lineTo(tx, ty + 5); ctx.lineTo(tx - 5, ty); ctx.closePath(); ctx.stroke();
+    ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+    const label = '相机', labelWidth = ctx.measureText(label).width;
+    const labelX = x + 8 + labelWidth < width ? x + 8 : x - 8 - labelWidth;
+    ctx.lineWidth = 3; ctx.strokeStyle = '#0b1725'; ctx.strokeText(label, labelX, y);
+    ctx.fillStyle = cameraColor; ctx.fillText(label, labelX, y);
+    ctx.restore();
   }
 
   function tube(g, index) {
@@ -230,12 +286,14 @@ export function createBeamScene(host, {onSelect} = {}) {
     drawGrid();
     geometries.forEach((g, i) => { if (i !== selected) tube(g, i); });
     if (geometries[selected]) tube(geometries[selected], selected);
+    drawCameraField();
     const [ox, oy] = project(0, 0, 0);
     ctx.strokeStyle = '#dce6ed'; ctx.lineWidth = 1;
     line([ox-6,oy], [ox-2,oy]); line([ox+2,oy], [ox+6,oy]);
     line([ox,oy-6], [ox,oy-2]); line([ox,oy+2], [ox,oy+6]);
     drawAtoms();
     geometries.forEach(drawMarker);
+    drawCameraMarkers();
     drawScale();
   }
   function invalidate() {
@@ -261,6 +319,45 @@ export function createBeamScene(host, {onSelect} = {}) {
     camera.zoom = 1;
     camera.updateProjectionMatrix(); controls.update(); invalidate();
   }
+  function fitScene() {
+    const beamExtent = geometries.reduce((radius, g) => Math.max(radius, g.center.length()+beamLengthMM+g.beam.waistMM), 0);
+    fitRadius = beamExtent < 38 ? 38 : Math.ceil((beamExtent+4)/10)*10;
+    if (imaging) {
+      for (const point of [...imaging.lens, ...imaging.corners]) fitRadius = Math.max(fitRadius, point.length() + 4);
+    }
+    resize();
+  }
+  function setPlacementMode(mode) {
+    if (mode !== null && mode !== 'position' && mode !== 'target') throw new RangeError('请选择相机位置或瞄准点。');
+    placementMode = mode;
+    press = null;
+    controls.enableRotate = !mode;
+    canvas.style.cursor = mode ? 'crosshair' : 'grab';
+    if (mode) {
+      if (activeView === 'iso') activeView = 'xy';
+      const distance = camera.position.distanceTo(controls.target);
+      camera.position.set(...cameraDirections[activeView]).setLength(distance).add(controls.target);
+      controls.update();
+    }
+    canvas.setAttribute('aria-label', mode ? '在当前视图点击设置' + (mode === 'position' ? '相机位置' : '瞄准点') + '，垂直于平面的坐标保持不变。' : navigationLabel);
+    invalidate();
+    return activeView;
+  }
+  function placeCamera(event) {
+    if (!imaging) return;
+    const box = canvas.getBoundingClientRect();
+    const axis = activeView === 'yz' ? 0 : activeView === 'xz' ? 1 : 2;
+    const anchor = imaging[placementMode];
+    const plane = new Plane().setFromNormalAndCoplanarPoint(worldAxes[axis], anchor);
+    const ray = new Raycaster();
+    camera.updateMatrixWorld();
+    ray.setFromCamera({x: 2 * (event.clientX-box.left) / box.width - 1, y: 1 - 2 * (event.clientY-box.top) / box.height}, camera);
+    const point = ray.ray.intersectPlane(plane, new Vector3());
+    if (point) {
+      point.setComponent(axis, anchor.getComponent(axis));
+      onCameraPlace?.(placementMode, point.toArray());
+    }
+  }
   function targetAt(event) {
     const box = canvas.getBoundingClientRect(), x = event.clientX-box.left, y = event.clientY-box.top;
     let closest = -1, distance = 9;
@@ -282,12 +379,13 @@ export function createBeamScene(host, {onSelect} = {}) {
   });
   canvas.addEventListener('pointermove', event => {
     if (press && Math.hypot(press[0]-event.clientX, press[1]-event.clientY) > 4) press = null;
-    canvas.style.cursor = event.buttons ? 'grabbing' : targetAt(event) >= 0 ? 'pointer' : 'grab';
+    canvas.style.cursor = placementMode ? 'crosshair' : event.buttons ? 'grabbing' : targetAt(event) >= 0 ? 'pointer' : 'grab';
   });
   canvas.addEventListener('pointercancel', () => { press = null; });
   canvas.addEventListener('pointerup', event => {
     if (!press) return;
     press = null;
+    if (placementMode) { placeCamera(event); return; }
     const index = targetAt(event);
     if (index >= 0) onSelect?.(index);
   });
@@ -296,7 +394,7 @@ export function createBeamScene(host, {onSelect} = {}) {
     else if (['+', '=', '-'].includes(event.key)) {
       camera.zoom = Math.max(controls.minZoom, Math.min(controls.maxZoom, camera.zoom * (event.key === '-' ? 0.8 : 1.25)));
       camera.updateProjectionMatrix();
-    } else if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) {
+    } else if (!placementMode && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) {
       const offset = camera.position.clone().sub(controls.target), length = offset.length();
       const yaw = Math.atan2(offset.y, offset.x) + (event.key === 'ArrowLeft' ? -0.1 : event.key === 'ArrowRight' ? 0.1 : 0);
       const elevation = Math.max(-1.57, Math.min(1.57, Math.asin(offset.z/length) + (event.key === 'ArrowUp' ? 0.1 : event.key === 'ArrowDown' ? -0.1 : 0)));
@@ -311,10 +409,14 @@ export function createBeamScene(host, {onSelect} = {}) {
   return {
     setBeams(beams, selectedIndex) {
       geometries = beams.map(beamGeometry); selected = selectedIndex;
-      const extent = geometries.reduce((radius, g) => Math.max(radius, g.center.length()+beamLengthMM+g.beam.waistMM), 0);
-      fitRadius = extent < 38 ? 38 : Math.ceil((extent+4)/10)*10;
-      resize();
+      fitScene();
     },
+    setCameraPose(pose) {
+      imaging = pose ? cameraGeometry(pose) : null;
+      if (!imaging && placementMode) setPlacementMode(null);
+      fitScene();
+    },
+    setPlacementMode,
     setResult(value) { result = value; frame = value ? value.frameCount - 1 : 0; invalidate(); },
     setFrame(index) { if (result) frame = Math.max(0, Math.min(result.frameCount-1, Math.round(index))); invalidate(); },
     setView,

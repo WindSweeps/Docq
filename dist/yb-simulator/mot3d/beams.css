@@ -74,6 +74,17 @@
 .simulation-metrics output { display: block; color: var(--text); font: var(--body)/1.5 var(--mono); }
 .simulation-metrics #retained { color: var(--amber); }
 #sim-status[data-phase="error"], #sim-status[data-phase="invalid"] { color: var(--amber); }
+#camera-placement-note { padding: 0 16px 6px; }
+.scene-tools .config-choice select, #beam-camera .config-choice select { flex: 0 1 auto; width: auto; }
+.camera-figure { margin: 12px 0; }
+#camera-image { display: block; width: min(100%, 320px); height: auto; margin-inline: auto; background: black; border: 1px solid var(--line); image-rendering: pixelated; }
+.camera-figure figcaption, .camera-counts span, .camera-time { color: var(--muted); font-size: var(--meta); line-height: 1.6; }
+.camera-figure figcaption { margin-top: 5px; text-align: center; }
+.camera-counts { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; padding-block: 8px; border-block: 1px solid var(--line-soft); }
+.camera-counts output { display: block; font: var(--body)/1.5 var(--mono); color: var(--text); }
+.camera-time { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; margin-top: 8px; }
+.camera-time input { width: 100%; margin: 4px 0; }
+#camera-status[data-phase="invalid"] { color: var(--amber); }
 @container (max-width: 335px) {
   .edit-block, .scene-tools, .simulation-metrics > div { padding-inline: 10px; }
   .field-grid { gap: 8px 6px; }

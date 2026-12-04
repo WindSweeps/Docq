@@ -22,7 +22,7 @@ function validLayout(layout, expected) {
   return ids.length === expected.length && expected.every(([id]) => ids.includes(id));
 }
 
-export function mountWorkspaceDock({panels, storagePrefix, placePanels}) {
+export function mountWorkspaceDock({panels, storagePrefix, placePanels, extendLayout}) {
   const host = document.getElementById('sequence-dock');
   const menu = document.getElementById('sequence-layout-menu');
   const form = menu.querySelector('form');
@@ -97,6 +97,10 @@ export function mountWorkspaceDock({panels, storagePrefix, placePanels}) {
       const saved = JSON.parse(localStorage.getItem(storagePrefix + profile));
       if (validLayout(saved, panels)) {
         dock.fromJSON(saved);
+        restored = true;
+      } else if (extendLayout && validLayout(saved, panels.filter(([id]) => id !== extendLayout.id))) {
+        dock.fromJSON(saved);
+        add(extendLayout.id, dock.getPanel(extendLayout.beside), 'within', true);
         restored = true;
       }
     } catch { /* 过期或被浏览器截断的布局从默认排列重新开始。 */ }
